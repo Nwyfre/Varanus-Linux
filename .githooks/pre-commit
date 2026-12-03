@@ -1,0 +1,6 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Runs tools/check on staged files. Enable once per clone:
+#   git config core.hooksPath .githooks
+# Bypass in an emergency with `git commit --no-verify` (Claude must not).
+exec "$(git rev-parse --show-toplevel)/tools/check" --staged

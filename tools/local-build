@@ -1,0 +1,48 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Build one package directory locally with obs-build (the same build script OBS
+# uses) against current Tumbleweed. No OBS account needed. Our obs/prjconf, if
+# present, is appended to Tumbleweed's build config so macros/flags match OBS.
+#
+#   tools/local-build settings                 # builds settings/*.spec
+#   tools/local-build settings -- --define 'foo 1'
+#
+# RPMs land in build-out/<pkg>/ (gitignored); the build log is build-out/<pkg>/build.log.
+# Every build starts from a clean root; downloaded RPMs are cached in the docker
+# volume varanus-buildcache, so repeat builds are fast.
+# For exact OBS parity (project repos, Optflags) use `osc build` once auth works.
+set -euo pipefail
+
+REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+[[ $# -ge 1 && -d "$1" ]] || { echo "usage: $0 <package-dir> [-- build-args...]" >&2; exit 2; }
+pkgdir=$(realpath --relative-to="$REPO" "$1"); shift
+[[ "${1:-}" == "--" ]] && shift
+name=$(basename "$pkgdir")
+mapfile -t specs < <(cd "$REPO/$pkgdir" && ls -- *.spec 2>/dev/null)
+[[ ${#specs[@]} -eq 1 ]] || { echo "need exactly one .spec in $pkgdir (found ${#specs[@]})" >&2; exit 2; }
+TW_REPO=${TW_REPO:-https://download.opensuse.org/tumbleweed/repo/oss/}
+
+mkdir -p "$REPO/build-out/$name"
+# shellcheck disable=SC2016  # expanded inside the container
+exec "$REPO/tools/tw" --build bash -c '
+  set -euo pipefail
+  pkgdir=$1 name=$2 spec=$3 twrepo=$4; shift 4
+  conf=/tmp/dist.conf
+  cat /usr/lib/build/configs/tumbleweed.conf > "$conf"
+  [[ -f /work/obs/prjconf ]] && { echo; cat /work/obs/prjconf; } >> "$conf"
+  root=/var/tmp/build-root/$name
+  # Sources are copied so obs-build cannot touch the repo working tree.
+  rm -rf /tmp/src && cp -a "/work/$pkgdir" /tmp/src
+  cd /tmp/src
+  rm -rf "/work/build-out/$name"/*
+  # --changelog turns <name>.changes into %changelog, as OBS does.
+  build --clean --changelog --root "$root" --dist "$conf" --repository "$twrepo" "$@" "$spec" \
+    || { cp "$root/.build.log" "/work/build-out/$name/build.log"; exit 1; }
+  cp "$root/.build.log" "/work/build-out/$name/build.log"
+  for d in "$root"/home/abuild/rpmbuild "$root"/usr/src/packages; do
+    [[ -d "$d" ]] && find "$d"/RPMS "$d"/SRPMS -name "*.rpm" -exec cp -t "/work/build-out/$name/" {} +
+  done
+  echo "== rpmlint (from build log):"
+  grep -E ": (E|W): " "/work/build-out/$name/build.log" | sed "s/^\[ *[0-9]*s\] //" || echo "clean"
+  ls -1 "/work/build-out/$name"
+' local-build "$pkgdir" "$name" "${specs[0]}" "$TW_REPO" "$@"

@@ -1,0 +1,62 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Run a command inside the Varanus tools container (current Tumbleweed + osc,
+# obs-build, linters). The repo is mounted at /work and the command runs in the
+# same relative directory you call it from.
+#
+#   tools/tw osc results home:<user>:Varanus:Core
+#   tools/tw bash -c 'rpmlint *.spec | head'
+#   tools/tw --build build --dist tumbleweed ...   # privileged, for obs-build/osc build
+#   tools/tw --rebuild                             # refresh the image (Tumbleweed moves daily)
+#   tools/tw                                       # interactive shell
+#
+# Files the container creates as root under the repo are given back to you on exit.
+set -euo pipefail
+
+IMAGE=varanus-tw:latest
+REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+CF="$REPO/tools/container/Containerfile"
+WANT_SHA=$(sha256sum "$CF" | cut -c1-16)
+
+build_image() {
+  echo "tw: building $IMAGE (takes a few minutes)..." >&2
+  docker build --pull -q -t "$IMAGE" --label "varanus.containerfile.sha=$WANT_SHA" \
+    -f "$CF" "$REPO/tools/container" >&2
+}
+
+privileged=()
+# Download caches persist across runs (osc build, obs-build, zypper metadata).
+caches=(-v varanus-pkgcache:/var/tmp/osbuild-packagecache -v varanus-buildcache:/var/cache/build
+        -v varanus-zyppcache:/var/cache/zypp)
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --build)   privileged=(--privileged); shift ;;
+    --rebuild) build_image; shift; [[ $# -eq 0 ]] && exit 0 ;;
+    --)        shift; break ;;
+    *)         break ;;
+  esac
+done
+
+have_sha=$(docker image inspect -f '{{index .Config.Labels "varanus.containerfile.sha"}}' "$IMAGE" 2>/dev/null || true)
+if [[ "$have_sha" != "$WANT_SHA" ]]; then
+  build_image
+else
+  created=$(docker image inspect -f '{{.Created}}' "$IMAGE")
+  age_days=$(( ($(date +%s) - $(date -d "$created" +%s)) / 86400 ))
+  (( age_days >= 7 )) && echo "tw: image is ${age_days}d old; run 'tools/tw --rebuild' to track Tumbleweed" >&2
+fi
+
+# osc credentials and cookies live on the host and are mounted, never copied.
+mkdir -p "$HOME/.config/osc" "$HOME/.local/state/osc"
+rel=$(realpath --relative-to="$REPO" "$PWD")
+[[ "$rel" == ..* ]] && rel=.
+
+tty=(-i); [[ -t 0 && -t 1 ]] && tty=(-it)
+[[ $# -eq 0 ]] && set -- bash
+
+exec docker run --rm "${tty[@]}" "${privileged[@]}" "${caches[@]}" \
+  -v "$REPO:/work" -w "/work/$rel" \
+  -v "$HOME/.config/osc:/root/.config/osc" \
+  -v "$HOME/.local/state/osc:/root/.local/state/osc" \
+  -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e TERM="${TERM:-xterm}" \
+  "$IMAGE" bash -c '"$@"; rc=$?; find /work /root/.config/osc /root/.local/state/osc -xdev -uid 0 -exec chown -h "$HOST_UID:$HOST_GID" {} + 2>/dev/null; exit $rc' tw "$@"

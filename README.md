@@ -25,7 +25,24 @@ Varanus Linux is an independent project and is not affiliated with or endorsed b
 | `images/` | KIWI live ISO description |
 | `.github/workflows/` | Scheduled upstream checks, ISO boot tests, `osc release` |
 | `docs/` | Design notes and decisions |
+| `tests/` | Reproducible experiments and package tests |
+| `tools/` | Dev tooling: `tw` (Tumbleweed tools container), `check`, `local-build`, `tw-pkg` |
+| `.claude/` | Claude Code config: rules, skills, hooks, agents |
+| `.githooks/` | Git hooks (`git config core.hooksPath .githooks`) |
 | `osc/` | osc working copies (gitignored) |
+| `build-out/` | Local build output (gitignored) |
+
+## Development
+
+Requires Docker. Everything that needs Tumbleweed tooling runs in a container:
+
+```bash
+git config core.hooksPath .githooks   # once per clone: lint on commit
+tools/check                           # lint the repo
+tools/local-build tests/local-build   # toolchain smoke test (builds an RPM)
+tools/tw-pkg info gamemode            # query current Tumbleweed
+tools/tw                              # shell in the tools container
+```
 
 ## License
 

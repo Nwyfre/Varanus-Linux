@@ -4,3 +4,12 @@
 # local build output
 *.rpm
 /build-root/
+
+# local build output from tools/local-build / osc build
+/build-out/
+_buildconfig-*
+_buildinfo-*.xml
+
+# personal Claude Code settings and notes (not shared)
+/.claude/settings.local.json
+/CLAUDE.local.md

@@ -1,0 +1,29 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Query current Tumbleweed package metadata (runs in the tools container).
+#
+#   tools/tw-pkg info steam gamemode        version, repo, Requires/Recommends/Supplements
+#   tools/tw-pkg search scx                 name search (-s style, with versions)
+#   tools/tw-pkg provides 'libvulkan.so.1'  who provides a capability / file
+#   tools/tw-pkg files ananicy-cpp          file list (downloads the RPM)
+#   tools/tw-pkg rdeps libfoo               what requires/recommends it
+set -euo pipefail
+[[ $# -ge 2 ]] || { sed -n '3,10p' "$0" >&2; exit 2; }
+cmd=$1; shift
+REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+# shellcheck disable=SC2016  # expanded inside the container
+exec "$REPO/tools/tw" bash -c '
+  set -euo pipefail
+  cmd=$1; shift
+  zypper -n -q --gpg-auto-import-keys ref >/dev/null
+  case "$cmd" in
+    info)     zypper -n info --requires --recommends --supplements --provides "$@" ;;
+    search)   zypper -n se -s "$@" ;;
+    provides) zypper -n se -s --provides --match-exact "$@" ;;
+    files)    d=$(mktemp -d); zypper -n --pkg-cache-dir "$d" download "$@" >/dev/null
+              find "$d" -name "*.rpm" -exec sh -c "for r; do echo \"== \$r\"; rpm -qlp \"\$r\"; done" _ {} + ;;
+    rdeps)    for p; do echo "== requires $p:"; zypper -n se -s --requires-pkg "$p" || true
+                         echo "== recommends $p:"; zypper -n se -s --recommends-pkg "$p" || true; done ;;
+    *)        echo "unknown command $cmd" >&2; exit 2 ;;
+  esac
+' tw-pkg "$cmd" "$@"

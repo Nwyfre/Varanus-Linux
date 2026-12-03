@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Repo linter for Varanus. Host checks run everywhere; container linters
+(shellcheck, actionlint, rpmlint, spec-cleaner) run through tools/tw.
+
+  tools/check                 all tracked + new files
+  tools/check FILE...         just these files
+  tools/check --staged        files staged for commit (used by .githooks/pre-commit)
+  tools/check --host-only     skip the container linters (fast)
+
+Exit 1 on errors. Warnings are printed but don't fail.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+os.chdir(REPO)
+
+errors: list[str] = []
+warnings: list[str] = []
+err = lambda f, m: errors.append(f"{f}: {m}")
+warn = lambda f, m: warnings.append(f"{f}: {m}")
+
+XML_NAMES = {"_service", "_constraints", "_link", "_multibuild", "_aggregate", "_meta"}
+SECRET_RES = [
+    (re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})"), "GitHub token"),
+    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "private key"),
+    (re.compile(r"^\s*(pass|passx|password|credentials_mgr_class)\s*=", re.M), "osc credential line"),
+]
+# Can't be built or shipped on public OBS (patent-encumbered / non-redistributable).
+ENCUMBERED = re.compile(r"\b(x264|x265|libdvdcss|fdk-aac|libfaac|unrar|nvidia-(video|gl|compute)-G0\d|NVIDIA-Linux-x86_64)\b", re.I)
+
+
+def git_files(staged: bool) -> list[str]:
+    if staged:
+        out = subprocess.run(["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"],
+                             capture_output=True, text=True, check=True).stdout
+    else:
+        out = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"],
+                             capture_output=True, text=True, check=True).stdout
+    return [f for f in out.splitlines() if Path(f).is_file()]
+
+
+def kind(f: str) -> str:
+    p = Path(f)
+    if p.suffix == ".sh":
+        return "shell"
+    if p.suffix in {".xml", ".kiwi"} or p.name in XML_NAMES or (f.startswith("obs/") and p.name.endswith(".meta")):
+        return "xml"
+    if p.suffix == ".spec":
+        return "spec"
+    if p.suffix == ".changes":
+        return "changes"
+    if p.suffix == ".py":
+        return "python"
+    if p.suffix == ".json":
+        return "json"
+    if f.startswith(".github/workflows/") and p.suffix in {".yml", ".yaml"}:
+        return "workflow"
+    try:
+        head = p.open("rb").read(64)
+    except OSError:
+        return "other"
+    if head.startswith(b"#!") and b"bash" in head.split(b"\n")[0] or head.startswith(b"#!/bin/sh"):
+        return "shell"
+    if head.startswith(b"#!") and b"python" in head.split(b"\n")[0]:
+        return "python"
+    return "other"
+
+
+def text(f: str) -> str | None:
+    try:
+        return Path(f).read_text(errors="strict")
+    except (UnicodeDecodeError, OSError):
+        return None
+
+
+def host_checks(files: list[str], kinds: dict[str, str]) -> None:
+    for f in files:
+        t = text(f)
+        if t is None:
+            continue
+        k = kinds[f]
+        if not f.startswith(("docs/", "tools/check")):
+            for rx, what in SECRET_RES:
+                if what == "osc credential line" and k in {"shell", "python", "spec"}:
+                    continue
+                if rx.search(t):
+                    err(f, f"looks like it contains a {what}; never commit secrets")
+        if k == "shell":
+            r = subprocess.run(["bash", "-n", f], capture_output=True, text=True)
+            if r.returncode:
+                err(f, "bash -n: " + r.stderr.strip())
+        elif k == "python":
+            r = subprocess.run([sys.executable, "-m", "py_compile", f], capture_output=True, text=True)
+            if r.returncode:
+                err(f, "py_compile: " + r.stderr.strip().splitlines()[-1])
+        elif k == "json":
+            try:
+                json.loads(t)
+            except ValueError as e:
+                err(f, f"invalid JSON: {e}")
+        elif k == "xml" and shutil.which("xmllint"):
+            r = subprocess.run(["xmllint", "--noout", f], capture_output=True, text=True)
+            if r.returncode:
+                err(f, "xmllint: " + r.stderr.strip())
+        if k == "spec":
+            spec_checks(f, t)
+        if k in {"spec", "xml"} and (m := ENCUMBERED.search(t)):
+            warn(f, f"mentions '{m.group(0)}': patent-encumbered/non-redistributable software can't be built on public OBS")
+
+
+def spec_checks(f: str, t: str) -> None:
+    name = re.search(r"^Name:\s*(\S+)", t, re.M)
+    if name and "opensuse" in name.group(1).lower():
+        err(f, "package name contains 'openSUSE' (trademark); use the varanus- prefix")
+    if not re.search(r"^License:", t, re.M):
+        err(f, "missing License: tag")
+    if not re.search(r"SPDX-License-Identifier|^# Copyright", t, re.M):
+        warn(f, "no copyright/SPDX header comment")
+    if re.search(r"(%\{?_sysconfdir\}?|/etc)/zypp/zypp\.conf\b(?!\.d)", t):
+        err(f, "touches /etc/zypp/zypp.conf; ship a vendor drop-in in %{_distconfdir}/zypp/zypp.conf.d/ instead")
+    changes = Path(f).with_suffix(".changes")
+    if not changes.exists():
+        warn(f, f"no {changes.name} next to the spec (create it with 'tools/tw osc vc')")
+    files_sections = re.findall(r"^%files\b.*?(?=^%(?:files|changelog)\b|\Z)", t, re.M | re.S)
+    if any(re.search(r"^(%config\S*\s+)?(/etc/|%\{?_sysconfdir\}?/)", sec, re.M) for sec in files_sections):
+        warn(f, "installs files in /etc; vendor defaults belong in /usr/lib or %{_distconfdir} (/etc is the admin's)")
+
+
+def container_checks(files: list[str], kinds: dict[str, str]) -> None:
+    by = lambda k: [f for f in files if kinds[f] == k]
+    shell, wf, specs = by("shell"), by("workflow"), by("spec")
+    if not (shell or wf or specs):
+        return
+    if not shutil.which("docker"):
+        warn("tools/check", "docker not found; skipped shellcheck/actionlint/rpmlint")
+        return
+    q = lambda fs: " ".join(map(sh_quote, fs))
+    script = []
+    if shell:
+        script.append(f"echo @@shellcheck; shellcheck -f gcc {q(shell)}")
+    if wf:
+        script.append(f"echo @@actionlint; actionlint -no-color {q(wf)}")
+    if specs:
+        # On a bare spec rpmlint only sees spec-level issues; OBS runs it fully on built RPMs.
+        script.append(f"echo @@rpmlint; rpmlint {q(specs)} 2>&1")
+        for s in specs:
+            script.append(f"echo @@spec-cleaner {sh_quote(s)}; spec-cleaner -d --diff-prog 'diff -u' {sh_quote(s)} 2>&1 | head -c 1")
+    r = subprocess.run([str(REPO / "tools/tw"), "bash", "-c", "; ".join(script) + "; true"],
+                       capture_output=True, text=True)
+    if r.returncode or "@@" not in r.stdout:
+        warn("tools/check", "container linters failed to run: " + r.stderr.strip()[-300:])
+        return
+    section = ""
+    for line in r.stdout.splitlines():
+        if line.startswith("@@"):
+            section = line[2:]
+            continue
+        if not line.strip():
+            continue
+        if section == "shellcheck":
+            (errors if re.search(r": (error|warning): ", line) else warnings).append(line)
+        elif section == "actionlint":
+            if re.match(r"^\S+:\d+:\d+: ", line):
+                errors.append(line)
+        elif section == "rpmlint":
+            if ": E: " in line:
+                errors.append(line)
+            elif ": W: " in line:
+                warnings.append(line)
+        elif section.startswith("spec-cleaner"):
+            warn(section.split(" ", 1)[1].strip("'"), "spec-cleaner would reformat it (see: tools/tw spec-cleaner -d --diff-prog 'diff -u' FILE)")
+
+
+def sh_quote(s: str) -> str:
+    return "'" + s.replace("'", "'\\''") + "'"
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    staged = "--staged" in args
+    host_only = "--host-only" in args
+    paths = [a for a in args if not a.startswith("--")]
+    files = [str(Path(p).resolve().relative_to(REPO)) for p in paths] if paths else git_files(staged)
+    # osc/ and build-out/ are generated; skill templates hold @PLACEHOLDERS@ on purpose.
+    files = [f for f in files if not f.startswith(("osc/", "build-out/")) and "/templates/" not in f]
+    kinds = {f: kind(f) for f in files}
+    host_checks(files, kinds)
+    if not host_only:
+        container_checks(files, kinds)
+    for w in warnings:
+        print(f"warning: {w}")
+    for e in errors:
+        print(f"ERROR:   {e}")
+    print(f"check: {len(files)} files, {len(errors)} errors, {len(warnings)} warnings")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

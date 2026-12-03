@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+# Varanus tools container: osc, obs-build and linters on current Tumbleweed,
+# so local builds and checks match OBS. Built and run by tools/tw.
+FROM docker.io/opensuse/tumbleweed:latest
+
+# Recommends stay off (the image default), matching how Varanus itself behaves.
+# So what `build` and `osc` merely Recommend but really need is listed explicitly:
+# obs-build can't download repos without LWP, and it calls hostname; osc build runs
+# `sudo build` even as root.
+RUN zypper -n refresh \
+ && zypper -n install --no-recommends \
+      osc build obs-service-tar_scm obs-service-obs_scm obs-service-download_files \
+      obs-service-set_version obs-service-recompress obs-service-format_spec_file \
+      obs-service-source_validator obs-service-verify_file obs-scm-bridge \
+      'perl(LWP::UserAgent)' 'perl(LWP::Protocol::https)' 'perl(URI)' 'perl(Pod::Usage)' \
+      'perl(Date::Parse)' 'perl(Date::Language)' 'perl(Time::Zone)' 'perl(XML::Parser)' \
+      'perl(Archive::Tar)' 'perl(Config::IniFiles)' 'perl(YAML::LibYAML)' \
+      hostname sudo bsdtar ca-certificates openssh-clients diffstat git-lfs \
+      rpm-build rpmlint spec-cleaner quilt \
+      ShellCheck libxml2-tools jq git-core rsync curl tar gzip xz zstd which \
+      python3-kiwi \
+ && zypper -n clean -a
+
+# actionlint isn't packaged in Tumbleweed. Pinned release, verified by checksum.
+ARG ACTIONLINT_VERSION=1.7.7
+ARG ACTIONLINT_SHA256=023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757
+RUN curl -fsSL -o /tmp/al.tgz \
+      "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+ && echo "${ACTIONLINT_SHA256}  /tmp/al.tgz" | sha256sum -c - \
+ && tar -xzf /tmp/al.tgz -C /usr/local/bin actionlint \
+ && rm /tmp/al.tgz
+
+# git refuses to work in a repo owned by another uid (the host user) without this.
+RUN git config --system --add safe.directory '*'
+
+WORKDIR /work
