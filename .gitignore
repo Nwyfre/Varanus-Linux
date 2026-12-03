@@ -13,3 +13,7 @@ _buildinfo-*.xml
 # personal Claude Code settings and notes (not shared)
 /.claude/settings.local.json
 /CLAUDE.local.md
+
+# Python bytecode
+__pycache__/
+*.pyc

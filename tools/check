@@ -97,9 +97,10 @@ def host_checks(files: list[str], kinds: dict[str, str]) -> None:
             if r.returncode:
                 err(f, "bash -n: " + r.stderr.strip())
         elif k == "python":
-            r = subprocess.run([sys.executable, "-m", "py_compile", f], capture_output=True, text=True)
-            if r.returncode:
-                err(f, "py_compile: " + r.stderr.strip().splitlines()[-1])
+            try:  # compile in memory; py_compile would write __pycache__ into the repo
+                compile(t, f, "exec")
+            except SyntaxError as e:
+                err(f, f"python syntax error line {e.lineno}: {e.msg}")
         elif k == "json":
             try:
                 json.loads(t)
