@@ -1,0 +1,6 @@
+# osc working copies (re-creatable with `osc checkout`)
+/osc/
+
+# local build output
+*.rpm
+/build-root/
