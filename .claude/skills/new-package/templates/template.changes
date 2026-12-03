@@ -1,0 +1,4 @@
+-------------------------------------------------------------------
+@DATE_UTC@ - @GIT_NAME@ <@GIT_EMAIL@>
+
+- Initial package @NAME@ @VERSION@

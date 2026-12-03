@@ -1,0 +1,32 @@
+---
+paths:
+  - "obs/**"
+  - "**/_service"
+  - "**/_constraints"
+  - "**/_link"
+  - "**/_multibuild"
+  - "**/_aggregate"
+  - ".obs/**"
+---
+
+# OBS project files
+
+- `obs/` is the source of truth for project config: `obs/<subproject>.meta.xml` (project
+  meta) and `obs/<subproject>.prjconf`. Apply with
+  `tools/tw osc meta prj -F obs/<sub>.meta.xml <project>` / `osc meta prjconf -F ...`.
+  Those writes go to the public server, so the guard hook asks the user first. Never
+  edit meta on the web UI or via `osc meta -e` without mirroring it back here.
+- Only ever write to `home:<user>:Varanus*` projects. Read-only access to `openSUSE:*`.
+- Repository names describe the CPU target: `x86_64_v3` now; `x86_64_v4`, `znver4` later.
+  Scope optimisation flags in prjconf with `%if "%_repository" == "x86_64_v3"` so new
+  targets mean new repositories, not restructuring. i586 keeps baseline flags.
+- Every prjconf macro or flag gets a comment: what it does and why we need it.
+- Nothing patent-encumbered or non-redistributable on public OBS (codecs, NVIDIA blob).
+- XML must be well-formed (`tools/check` runs xmllint).
+- `_constraints` for heavy packages (kernel): ask for disk/memory, don't pin workers.
+- `_link`s to openSUSE:Factory in `:Optimized` are curated. Each needs a reason (in
+  `docs/` or the link's commit message) for why rebuilding it for v3 pays off.
+- OBS semantics (prjconf syntax, `%_repository`, `Macros:` blocks, service modes, scmsync,
+  workflows) are in `.claude/skills/osc/obs-reference.md`. Read it before writing OBS
+  config. build.opensuse.org workers have no network, so never use download services in
+  `buildtime` mode.

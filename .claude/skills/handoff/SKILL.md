@@ -25,19 +25,25 @@ have in context, and use `--stat` instead of full diffs.
    - A design choice was made or reversed → `docs/decisions.md`, with a date and a one-line reason.
    - Something was verified by experiment or research → a short note in
      `docs/research/<topic>.md`, plus a way to reproduce it (script in `tests/` if there is one).
-   - A durable convention or rule emerged → one line in `CLAUDE.md`. Keep it short;
-     it is loaded every turn. Put procedures in skills, not in CLAUDE.md.
+   - A durable convention emerged → put it where it loads only when needed: file-type
+     conventions in `.claude/rules/<area>.md`, procedures in a skill, and only hard
+     project-wide rules as one line in `CLAUDE.md` (loaded every turn).
+   - A workflow changed (tools/, hooks, skills) → update the skill/rule that
+     describes it in the same commit.
    - Never record secrets, tokens, or passwords anywhere.
 
-4. **Commit.** Stage only the session's relevant files by name (no `git add -A`).
+4. **Check.** Run `tools/check` on the changed files and fix errors. If
+   `.claude/hooks/` changed, `python3 .claude/hooks/test_guards.py` must pass.
+
+5. **Commit.** Stage only the session's relevant files by name (no `git add -A`).
    Check that nothing secret or generated is staged (`osc/` is gitignored).
    Write a conventional message (`feat:`, `fix:`, `docs:`, `chore:` …) describing what
    changed and why. End it with the attribution trailer required by the current
    environment, if there is one. Split unrelated changes into separate commits.
 
-5. **Push.** Run `git push origin HEAD`. If the push fails (auth, rejected), report it.
+6. **Push.** Run `git push origin HEAD`. If the push fails (auth, rejected), report it.
    Don't force-push.
 
-6. **Report to the user** in at most 5 lines: what was finished, what's next (from
+7. **Report to the user** in at most 5 lines: what was finished, what's next (from
    Next up), and anything that needs their action. Suggest `/clear` or a new
    session before the next task.

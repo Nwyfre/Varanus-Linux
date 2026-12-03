@@ -1,0 +1,16 @@
+<services>
+  <!-- Run locally with: tools/tw osc service manualrun -->
+  <service name="obs_scm" mode="manual">
+    <param name="url">@GIT_URL@</param>
+    <param name="scm">git</param>
+    <param name="revision">@TAG_OR_COMMIT@</param>
+    <param name="versionformat">@PARENT_TAG@</param>
+    <param name="versionrewrite-pattern">v(.*)</param>
+  </service>
+  <service name="tar" mode="manual"/>
+  <service name="recompress" mode="manual">
+    <param name="file">*.tar</param>
+    <param name="compression">zst</param>
+  </service>
+  <service name="set_version" mode="manual"/>
+</services>

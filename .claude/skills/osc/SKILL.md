@@ -1,0 +1,82 @@
+---
+name: osc
+description: Build and inspect Varanus packages and OBS projects - local builds with obs-build, osc commands (results, build logs, meta/prjconf, osc build) run in the Tumbleweed tools container, and first-time osc credential setup. Use for anything touching OBS, osc, obs-build, or building an RPM.
+argument-hint: "[what to do, e.g. 'build settings' or 'results Core']"
+---
+
+# OBS and building
+
+For OBS semantics (prjconf syntax, service modes, `<scmsync>`, `.obs/workflows.yml`,
+tokens), read `obs-reference.md` next to this file before writing OBS config.
+
+All Tumbleweed tooling runs in the tools container through `tools/tw` (the Bash guard
+blocks host `osc`/`zypper`/`rpmbuild`). The image rebuilds itself when
+`tools/container/Containerfile` changes. `tools/tw --rebuild` refreshes it (do it when
+the SessionStart note says it's stale).
+
+## Build a package locally (no OBS account needed)
+
+```bash
+tools/check <pkgdir>                 # lint first
+tools/local-build <pkgdir>           # obs-build vs current Tumbleweed (+ obs/prjconf if present)
+tools/tw rpm -qlp  build-out/<pkg>/<name>-*.noarch.rpm    # files
+tools/tw rpm -qp --requires --recommends build-out/<pkg>/<name>-*.rpm
+```
+- The output names the RPMs and lists rpmlint findings. Full log: `build-out/<pkg>/build.log`.
+  On failure read the log's tail and search it for `error:`; don't dump the whole log.
+- Fresh root each build. Downloads are cached in the `varanus-buildcache` volume.
+- Limitation: standalone obs-build doesn't set `%_repository`, so prjconf blocks
+  guarded by `%if "%_repository" == "x86_64_v3"` (our Optflags) don't apply locally.
+  Use `osc build` against the project to test optimised builds.
+- Toolchain smoke test: `tools/local-build tests/local-build` must yield `varanus-smoke-*.rpm`.
+- Install-test a built RPM in a throwaway container:
+  `docker run --rm -v "$PWD/build-out/<pkg>:/rpms:ro" opensuse/tumbleweed bash -c 'zypper -n --no-gpg-checks in /rpms/*.noarch.rpm && <verify command>'`
+
+## osc (logged in as `johnny_swingdice`)
+
+Read-only, safe to run any time:
+```bash
+tools/tw osc results <project> [<package>]
+tools/tw osc buildlog <project> <package> <repo> <arch> | tail -100
+tools/tw osc ls <project>
+tools/tw osc meta prj <project>          # compare with obs/<sub>.meta.xml
+tools/tw osc meta prjconf <project>
+```
+Writes (the guard hook makes the user confirm each one; tell them what it will change):
+```bash
+tools/tw osc meta prj -F obs/<sub>.meta.xml <project>
+tools/tw osc meta prjconf -F obs/<sub>.prjconf <project>
+```
+Working copies go in `osc/` (gitignored, throwaway). Edits always happen in the repo
+package dir and get copied over (`rsync -a --delete --exclude=.osc <pkgdir>/ osc/<project>/<pkg>/`).
+Packages are meant to reach OBS from GitHub (scmsync and/or `.obs/workflows.yml`; the
+choice is open in decisions.md), so `osc commit` should be rare.
+
+### osc build (verified 2026-12-03)
+Uses the server's real build config (rpmlint filters, `.changes` → `%changelog`, and
+`%_repository`, so prjconf guards apply). Run it from the package dir; no checkout needed:
+```bash
+cd <pkgdir> && ../tools/tw --build osc build --alternative-project=<project> --local-package \
+  --clean --noservice -k /work/build-out/<pkg> <repo> x86_64 <name>.spec
+```
+- Plain Tumbleweed: `--alternative-project=openSUSE:Factory` with repo `snapshot`.
+  Ours: `home:johnny_swingdice:Varanus:<Sub>` with repo `x86_64_v3`.
+- osc asks once per project whether to trust its packages. The user persists that by
+  running the build once in their own terminal and choosing `1` for
+  `openSUSE:Tumbleweed` (it's stored in their oscrc, which Claude must not edit). Until
+  then, prefix `echo 2 |` (trust this time). Only do that for `openSUSE:*` and our own
+  `home:johnny_swingdice:Varanus*` projects, never `--trust-all-projects`.
+- osc drops `_buildconfig-*` / `_buildinfo-*.xml` in the package dir (gitignored).
+- In a checkout under `osc/`, the short form works: `osc build <repo> x86_64`.
+
+> Still unverified: SCM sync from GitHub to OBS. Fix this skill on first real use.
+
+## First-time setup (user action, once)
+
+1. Create an account at https://idp.opensuse.org.
+2. In their own terminal (not via Claude; osc prompts for the password):
+   `tools/tw osc -A https://api.opensuse.org ls home:<user>`. Done 2026-12-03.
+   When osc asks for a credentials manager, pick the config-file option, since the
+   container has no keyring. Config lands in `~/.config/osc/oscrc` on the host.
+3. Claude never reads `~/.config/osc` (permission deny rule); check success with
+   `tools/tw osc whois`.
