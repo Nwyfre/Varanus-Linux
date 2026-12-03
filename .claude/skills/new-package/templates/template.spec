@@ -1,7 +1,7 @@
 #
 # spec file for package @NAME@
 #
-# Copyright (c) @YEAR@ Varanus Linux contributors
+# Copyright (c) @YEAR@ Apeirux Studio LLC and Varanus Linux contributors
 # SPDX-License-Identifier: MIT
 #
 # The MIT license above covers this spec file. The License: tag below

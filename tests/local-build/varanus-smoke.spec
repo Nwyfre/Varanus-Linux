@@ -1,7 +1,7 @@
 #
 # spec file for package varanus-smoke
 #
-# Copyright (c) 2026 Varanus Linux contributors
+# Copyright (c) 2026 Apeirux Studio LLC and Varanus Linux contributors
 # SPDX-License-Identifier: MIT
 #
 # Toolchain smoke test: `tools/local-build tests/local-build` must produce an
