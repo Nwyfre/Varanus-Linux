@@ -89,3 +89,13 @@ compression. Skip TLP, which conflicts with power-profiles-daemon.
 ## Open
 - Installer: Calamares (we'd package it) or Agama.
 - Full rebuild vs curated list for `:Optimized`. Start curated.
+- How package sources get from GitHub to OBS (found 2026-12-03 in the OBS User Guide,
+  ch. 8 + 28; summary in `.claude/skills/osc/obs-reference.md`):
+  - **Per-package `<scmsync>`** in package meta (`…/Varanus-Linux?subdir=settings#main`):
+    OBS builds straight from the repo. No `osc commit`, no `_link` merging.
+  - **Whole-project scmsync** with `_manifest` + `_config` (prjconf in git): least
+    duplication, but the guide calls project-level scmsync "even more limited".
+  - **`.obs/workflows.yml`** + obs_scm `_service` (`trigger_services` on push, PR test
+    builds via `branch_package`): richer CI, more token and webhook setup.
+  The options combine (scmsync for sources, workflows for PR builds). Every option needs
+  a public repo and a GitHub webhook (user action). Decide before the first package goes to OBS.

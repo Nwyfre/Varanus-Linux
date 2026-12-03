@@ -3,19 +3,25 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. openSUSE account (user action, at idp.opensuse.org)
-2. `osc` in a Tumbleweed container, captured as an `/osc` project skill
-3. OBS project skeleton in `obs/`
+1. (user action, optional) Persist trust for `openSUSE:Tumbleweed` in osc: run one
+   `osc build` in your own terminal and pick `1` at the trust prompt (see /osc skill)
+2. Decide how sources get from GitHub to OBS (scmsync vs workflows; open in decisions.md),
+   then write the OBS project skeleton in `obs/`
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (private; origin uses HTTPS + repo-local `gh` credential helper)
 - [x] License: MIT + SPDX exceptions + TRADEMARKS.md
 - [x] `/handoff` project skill
 - [x] First commit + push
-- [ ] (user action) `gh auth refresh -h github.com -s workflow`. Without it, pushes
-      touching `.github/workflows/` are rejected. Needed before Phase 1's GitHub Action
-- [ ] openSUSE account (user)
-- [ ] `osc` in a Tumbleweed container; document as a project skill
+- [x] `gh` token has the `workflow` scope (pushes touching `.github/workflows/` work)
+- [x] Claude workflow: lean CLAUDE.md, path-scoped rules, skills (/osc /new-package
+      /experiment /tw-pkg /decide /check /handoff), guard + lint hooks, package-reviewer agent
+- [x] Tools container `tools/tw` (osc, obs-build, linters); `tools/check`, `tools/local-build`
+      (verified with the `tests/local-build` smoke spec), `tools/tw-pkg`; git pre-commit hook
+- [x] OBS User Guide distilled into `.claude/skills/osc/obs-reference.md`
+- [x] openSUSE account (user)
+- [x] osc login as `johnny_swingdice`; `osc build` from `tools/tw` verified with the smoke spec
+- [ ] Decide GitHub → OBS source delivery (scmsync / workflows.yml)
 - [ ] OBS project skeleton: meta + prjconf in `obs/`, applied with `osc meta`
 - [ ] Make the GitHub repo public (needed before OBS pulls sources)
 
