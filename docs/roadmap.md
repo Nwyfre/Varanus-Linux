@@ -12,6 +12,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] License: MIT + SPDX exceptions + TRADEMARKS.md
 - [x] `/handoff` project skill
 - [x] First commit + push
+- [ ] (user action) `gh auth refresh -h github.com -s workflow`. Without it, pushes
+      touching `.github/workflows/` are rejected. Needed before Phase 1's GitHub Action
 - [ ] openSUSE account (user)
 - [ ] `osc` in a Tumbleweed container; document as a project skill
 - [ ] OBS project skeleton: meta + prjconf in `obs/`, applied with `osc meta`
