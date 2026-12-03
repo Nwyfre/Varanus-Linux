@@ -5,11 +5,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Next up
 1. (user action, optional) Persist trust for `openSUSE:Tumbleweed` in osc: run one
    `osc build` in your own terminal and pick `1` at the trust prompt (see /osc skill)
-2. Decide how sources get from GitHub to OBS (scmsync vs workflows; open in decisions.md),
-   then write the OBS project skeleton in `obs/`
+2. OBS project skeleton in `obs/` (`home:johnny_swingdice:Varanus` + `:Core`), then the
+   first scmsync package (`varanus-settings` is the natural first one)
 
 ## Phase 0: Setup
-- [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (private; origin uses HTTPS + repo-local `gh` credential helper)
+- [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
 - [x] License: MIT + SPDX exceptions + TRADEMARKS.md
 - [x] `/handoff` project skill
 - [x] First commit + push
@@ -21,9 +21,15 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] OBS User Guide distilled into `.claude/skills/osc/obs-reference.md`
 - [x] openSUSE account (user)
 - [x] osc login as `johnny_swingdice`; `osc build` from `tools/tw` verified with the smoke spec
-- [ ] Decide GitHub → OBS source delivery (scmsync / workflows.yml)
+- [x] Decide GitHub → OBS source delivery: per-package scmsync + `.obs/workflows.yml`
+- [ ] (user action) GitHub fine-grained token (Contents: read, Commit statuses: read+write),
+      then `osc token --create --operation workflow --scm-token …` in your own terminal,
+      then a GitHub webhook to `https://build.opensuse.org/trigger/workflow?id=<id>`
+      (Pull requests + Pushes). See `.claude/skills/osc/obs-reference.md`
+- [ ] `.obs/workflows.yml`: sync packages on push to main; verify `trigger_services`
+      re-syncs scmsync packages (fallback: per-package runservice webhook)
 - [ ] OBS project skeleton: meta + prjconf in `obs/`, applied with `osc meta`
-- [ ] Make the GitHub repo public (needed before OBS pulls sources)
+- [x] GitHub repo public (2026-12-03), so OBS can clone it
 
 ## Phase 1: kernel-cachyos
 - [ ] Spec from upstream + CachyOS patchset/config, adapted for openSUSE (SELinux, dracut, module signing)

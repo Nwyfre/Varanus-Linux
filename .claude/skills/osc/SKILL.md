@@ -49,8 +49,10 @@ tools/tw osc meta prjconf -F obs/<sub>.prjconf <project>
 ```
 Working copies go in `osc/` (gitignored, throwaway). Edits always happen in the repo
 package dir and get copied over (`rsync -a --delete --exclude=.osc <pkgdir>/ osc/<project>/<pkg>/`).
-Packages are meant to reach OBS from GitHub (scmsync and/or `.obs/workflows.yml`; the
-choice is open in decisions.md), so `osc commit` should be rare.
+Package sources reach OBS through per-package scmsync from GitHub (decisions.md
+"Source delivery"), so `osc commit` isn't used for packages. After a push, check with
+`tools/tw osc results <project> <pkg>`. A new package needs its meta applied once:
+`tools/tw osc meta pkg -F obs/packages/<pkg>.meta.xml <project> <pkg>` (asks the user).
 
 ### osc build (verified 2026-12-03)
 Uses the server's real build config (rpmlint filters, `.changes` → `%changelog`, and

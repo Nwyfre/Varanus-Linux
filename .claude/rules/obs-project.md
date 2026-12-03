@@ -30,3 +30,7 @@ paths:
   workflows) are in `.claude/skills/osc/obs-reference.md`. Read it before writing OBS
   config. build.opensuse.org workers have no network, so never use download services in
   `buildtime` mode.
+- Package meta: `obs/packages/<pkg>.meta.xml` with
+  `<scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=<dir>#main</scmsync>`
+  (decision "Source delivery"). Package sources are never `osc commit`ted. The build
+  description must sit at the top of `<dir>`.

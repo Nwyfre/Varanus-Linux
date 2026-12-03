@@ -187,7 +187,13 @@ def main() -> int:
     staged = "--staged" in args
     host_only = "--host-only" in args
     paths = [a for a in args if not a.startswith("--")]
-    files = [str(Path(p).resolve().relative_to(REPO)) for p in paths] if paths else git_files(staged)
+    if paths:
+        # Directories expand to the tracked + new files inside them.
+        prefixes = [str(Path(p).resolve().relative_to(REPO)) for p in paths]
+        files = [f for f in git_files(False)
+                 if any(pre == "." or f == pre or f.startswith(pre.rstrip("/") + "/") for pre in prefixes)]
+    else:
+        files = git_files(staged)
     # osc/ and build-out/ are generated; skill templates hold @PLACEHOLDERS@ on purpose.
     files = [f for f in files if not f.startswith(("osc/", "build-out/")) and "/templates/" not in f]
     kinds = {f: kind(f) for f in files}

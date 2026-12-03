@@ -33,8 +33,8 @@ fallback convention. Per-file SPDX exceptions: kernel patches/config are
 ### Build infrastructure: public OBS (build.opensuse.org)
 OBS builds, signs, and publishes all packages, repos, and the ISO. A few gaps get
 small external helpers:
-- **GitHub** hosts the source of truth (this repo). OBS pulls from it via SCM/CI
-  integration (`.obs/workflows.yml`).
+- **GitHub** hosts the source of truth (this repo). OBS builds straight from it via
+  per-package scmsync (see "Source delivery" below).
 - **GitHub Actions** handles scheduled polling of upstream (CachyOS `linux-cachyos`,
   kernel.org), because OBS has no cron. It also runs QEMU boot tests on the ISO
   before `osc release`.
@@ -52,6 +52,25 @@ home:<user>:Varanus           container project, metadata only
   :Images      KIWI live ISO
   :Release     the single published repo users add; tested builds released here
 ```
+
+### Source delivery: per-package scmsync from GitHub (2026-12-03)
+Each OBS package's meta points at its directory in this repo:
+`<scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=<dir>#main</scmsync>`.
+OBS clones and builds it directly, so there's no `osc commit` and no duplicate sources.
+- `.obs/workflows.yml` (one OBS workflow token + one GitHub webhook to
+  `/trigger/workflow?id=<token-id>`) tells OBS about pushes, and later runs PR test builds
+  with `branch_package`, which pins the PR's commit in the branched package's scmsync
+  and reports results as GitHub commit statuses.
+- Prjconf and project meta stay in `obs/` and are applied with `osc meta`, not via
+  whole-project scmsync (`_config`), which the OBS guide calls more limited.
+- Requires a public repo. Upstream tarballs must come from git, LFS or `manual`-mode
+  services, since build.opensuse.org workers have no network.
+- To verify on the first package: that `trigger_services` on push re-syncs an scmsync
+  package. The fallback is a per-package runservice webhook (`/trigger/webhook?id=`).
+
+Alternatives considered: whole-project scmsync with `_manifest` + `_config` (least
+duplication, more limited); `osc commit` from `osc/` checkouts (duplicate source of truth).
+Reason: keeps this repo the only source of truth with the least moving parts.
 
 ### Kernel: separate `kernel-cachyos` package
 It is built from upstream sources plus the CachyOS patchset and config, adapted for
@@ -89,13 +108,3 @@ compression. Skip TLP, which conflicts with power-profiles-daemon.
 ## Open
 - Installer: Calamares (we'd package it) or Agama.
 - Full rebuild vs curated list for `:Optimized`. Start curated.
-- How package sources get from GitHub to OBS (found 2026-12-03 in the OBS User Guide,
-  ch. 8 + 28; summary in `.claude/skills/osc/obs-reference.md`):
-  - **Per-package `<scmsync>`** in package meta (`…/Varanus-Linux?subdir=settings#main`):
-    OBS builds straight from the repo. No `osc commit`, no `_link` merging.
-  - **Whole-project scmsync** with `_manifest` + `_config` (prjconf in git): least
-    duplication, but the guide calls project-level scmsync "even more limited".
-  - **`.obs/workflows.yml`** + obs_scm `_service` (`trigger_services` on push, PR test
-    builds via `branch_package`): richer CI, more token and webhook setup.
-  The options combine (scmsync for sources, workflows for PR builds). Every option needs
-  a public repo and a GitHub webhook (user action). Decide before the first package goes to OBS.
