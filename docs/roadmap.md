@@ -3,10 +3,13 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. (user action, optional) Persist trust for `openSUSE:Tumbleweed` in osc: run one
-   `osc build` in your own terminal and pick `1` at the trust prompt (see /osc skill)
-2. OBS project skeleton in `obs/` (`home:johnny_swingdice:Varanus` + `:Core`), then the
-   first scmsync package (`varanus-settings` is the natural first one)
+1. OBS project skeleton in `obs/`: `home:johnny_swingdice:Varanus` (container) + `:Core`
+   meta and prjconf (`x86_64_v3` repo, path `openSUSE:Factory/snapshot`); apply with
+   `osc meta` (/osc skill; read `obs-reference.md` first)
+2. `varanus-settings` as the first scmsync package (/new-package). Verify each
+   `system-config.md` item against current Tumbleweed with /tw-pkg before writing it
+3. (user action) GitHub fine-grained token + OBS workflow token + webhook (Phase 0 item),
+   needed before `.obs/workflows.yml` can sync packages on push
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -30,6 +33,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       re-syncs scmsync packages (fallback: per-package runservice webhook)
 - [ ] OBS project skeleton: meta + prjconf in `obs/`, applied with `osc meta`
 - [x] GitHub repo public (2026-12-03), so OBS can clone it
+- [ ] (user action, optional) Persist osc trust for `openSUSE:Tumbleweed`: run one
+      `osc build` in your own terminal and pick `1` at the trust prompt (see /osc skill)
 
 ## Phase 1: kernel-cachyos
 - [ ] Spec from upstream + CachyOS patchset/config, adapted for openSUSE (SELinux, dracut, module signing)
