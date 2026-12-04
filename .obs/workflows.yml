@@ -13,6 +13,9 @@ sync_on_push:
     - trigger_services:
         project: home:johnny_swingdice:Varanus:Core
         package: varanus-settings
+    - trigger_services:
+        project: home:johnny_swingdice:Varanus:Core
+        package: varanus-base
   filters:
     event: push
     branches:

@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply once (after base/ is pushed to main):
+     tools/tw osc meta pkg -F obs/packages/varanus-base.meta.xml home:johnny_swingdice:Varanus:Core varanus-base -->
+<package name="varanus-base" project="home:johnny_swingdice:Varanus:Core">
+  <title>varanus-base</title>
+  <description>Varanus Linux essential packages (metapackage). Built from base/ in https://github.com/Nwyfre/Varanus-Linux</description>
+  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=base#main</scmsync>
+</package>

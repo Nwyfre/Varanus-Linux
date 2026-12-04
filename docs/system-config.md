@@ -14,7 +14,15 @@ Stock Tumbleweed values for each item: `docs/research/tw-defaults.md`.
       (0.2.0; docs/research/zram.md)
 - [ ] sched-ext via `scx_loader` (`scx` is packaged); `ananicy-cpp` + CachyOS rules
       (not packaged; `:Gaming`)
-- [ ] PipeWire low-latency profile; GameMode
+- [x] Audio stack as hard Requires in varanus-base 0.1.0: pipewire, wireplumber,
+      pipewire-pulseaudio, pipewire-alsa (wireplumber only Recommends the PulseAudio
+      server that Proton/winepulse uses). No global low-latency profile: Tumbleweed's
+      PipeWire 1.6.12 already serves low-latency requests (min-quantum 32, PulseAudio
+      clients down to 256/48000 = 5.3 ms), so lowering the default quantum would only add
+      CPU wakeups and crackle risk (checked 2026-12-04)
+- [x] GameMode in varanus-base 0.1.0, with the 32-bit libgamemodeauto and libgamemode.
+      Its polkit rule and `limits.d` renice apply only to the `gamemode` group, so the
+      installer must add the first user (`usermod -aG gamemode $USER` for existing users)
 - [ ] `memlock` limit: needs a concrete consumer. `nofile` needs nothing: systemd's
       default 1024:524288 already covers esync
 - [ ] Btrfs zstd compression (installer/KIWI fstab, not a settings file); fontconfig tweaks

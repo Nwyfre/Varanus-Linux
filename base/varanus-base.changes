@@ -1,0 +1,9 @@
+-------------------------------------------------------------------
+Fri Dec  4 14:26:20 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package varanus-base 0.1.0:
+  * Requires varanus-settings
+  * Requires pipewire, wireplumber, pipewire-pulseaudio, pipewire-alsa
+    (wireplumber and pipewire-pulseaudio only Recommend them)
+  * Requires gamemode and the 32-bit libgamemodeauto.so.0 and
+    libgamemode.so.0 (libgamemodeauto0-32bit doesn't require the latter)

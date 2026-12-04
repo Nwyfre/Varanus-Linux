@@ -3,7 +3,11 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Next `system-config.md` items for varanus-settings (verify against Tumbleweed first)
+1. Push `base/` (varanus-base 0.1.0), then apply its meta (the guard asks the user):
+   `tools/tw osc meta pkg -F obs/packages/varanus-base.meta.xml home:johnny_swingdice:Varanus:Core varanus-base`,
+   and check `tools/tw osc results home:johnny_swingdice:Varanus:Core varanus-base`
+2. sched-ext: scx_loader default (scx_lavd proposed, bpfland as alternative; verify the
+   `scx` 1.1.5 package first) + systemd presets, then ananicy-cpp in `:Gaming`
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -51,7 +55,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       page-cluster 0; local build + install test pass, built on OBS `:Core` (2026-12-04)
 - [ ] varanus-settings: remaining `system-config.md` items
 - [ ] Run `tests/varanus-settings/verify.sh` on a booted Varanus system
-- [ ] varanus-base (hard requires on essentials)
+- [x] varanus-base 0.1.0: requires varanus-settings, the PipeWire audio stack and GameMode
+      (incl. 32-bit libs); local build + `tests/varanus-base/install-test.sh` pass (2026-12-04)
+- [ ] (optional) Report to Tumbleweed: `libgamemodeauto0-32bit` doesn't require
+      `libgamemode0-32bit` (the 64-bit pair does), so 32-bit GameMode breaks without it
 - [ ] x86-64-v3 CPU check (refuse on unsupported CPUs)
 - [ ] "Unpattern" helper for existing Tumbleweed users
 - [ ] Recommends audit for gaming packages
@@ -66,6 +73,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Phase 5: Images + release
 - [ ] varanus-desktop-kde, branding, release package
 - [ ] Installer decision (Calamares vs Agama)
+- [ ] Installer/first-boot: add the first user to the `gamemode` group (GameMode's
+      polkit rule and renice limit only apply to it; docs/system-config.md)
 - [ ] KIWI live ISO (one description with a profile per desktop)
 - [ ] First-boot helper (Packman / NVIDIA opt-in)
 - [ ] QEMU boot test in GitHub Actions → `osc release` into `:Release`
