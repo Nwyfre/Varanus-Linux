@@ -11,7 +11,7 @@ Pattern to follow: `docs/research/pattern-reinstall.md` + `tests/pattern-reinsta
 1. **State the question and the expected outcome** in one line each. If the answer
    would change a decision, say which one (decisions.md heading).
 2. **Quick facts first.** If package metadata answers it, use `tools/tw-pkg`
-   (info / provides / files / rdeps) and skip the full experiment.
+   (info / provides / files / rdeps / plan) and skip the full experiment.
 3. **Write `tests/<topic>/test.sh`.** Self-contained bash that prints one clear result
    line per case (`[case] -> result`). Compare a baseline against each variant. Keep
    noise out of the output (`-q`, `>/dev/null`) except what proves the result.

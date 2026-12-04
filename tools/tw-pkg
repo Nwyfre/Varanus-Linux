@@ -7,8 +7,10 @@
 #   tools/tw-pkg provides 'libvulkan.so.1'  who provides a capability / file
 #   tools/tw-pkg files ananicy-cpp          file list (downloads the RPM)
 #   tools/tw-pkg rdeps libfoo               what requires/recommends it
+#   tools/tw-pkg plan steam ./foo.rpm       dry-run install as on Varanus (Requires only),
+#                                           plus what stock TW would add via Recommends
 set -euo pipefail
-[[ $# -ge 2 ]] || { sed -n '3,10p' "$0" >&2; exit 2; }
+[[ $# -ge 2 ]] || { sed -n '3,12p' "$0" >&2; exit 2; }
 cmd=$1; shift
 REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 # shellcheck disable=SC2016  # expanded inside the container
@@ -24,6 +26,19 @@ exec "$REPO/tools/tw" bash -c '
               find "$d" -name "*.rpm" -exec sh -c "for r; do echo \"== \$r\"; rpm -qlp \"\$r\"; done" _ {} + ;;
     rdeps)    for p; do echo "== requires $p:"; zypper -n se -s --requires-pkg "$p" || true
                          echo "== recommends $p:"; zypper -n se -s --recommends-pkg "$p" || true; done ;;
+    plan)     # Dry-run solve on a clean Tumbleweed. Recommends are set explicitly, so the
+              # result does not depend on the zypp drop-ins shipped in the container image.
+              solve() { local out rc=0
+                out=$(zypper -n -x in -D --allow-unsigned-rpm "$@" 2>&1) || rc=$?
+                if (( rc )); then sed -n "s/.*<message type=\"error\">\(.*\)<\/message>.*/\1/p" <<<"$out" \
+                  | sed "s/&apos;/\x27/g; s/&quot;/\"/g; s/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g" >&2; return "$rc"; fi
+                sed -n "/<to-install>/,/<\/to-install>/ s/.*<solvable type=\"\([^\"]*\)\" name=\"\([^\"]*\)\" edition=\"\([^\"]*\)\".*/\2 \3 (\1)/p" <<<"$out" \
+                  | sed "s/ (package)\$//" | sort; }
+              req=$(solve --no-recommends "$@"); rec=$(solve --recommends "$@")
+              echo "== installs on Varanus (Requires only): $(grep -c . <<<"$req")"; sed "s/^/  /" <<<"$req"
+              extra=$(comm -13 <(echo "$req") <(echo "$rec"))
+              echo "== stock Tumbleweed would also pull via Recommends: $(grep -c . <<<"$extra" || true)"
+              [[ -z $extra ]] || sed "s/^/  /" <<<"$extra" ;;
     *)        echo "unknown command $cmd" >&2; exit 2 ;;
   esac
 ' tw-pkg "$cmd" "$@"
