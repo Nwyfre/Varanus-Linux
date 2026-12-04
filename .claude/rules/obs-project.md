@@ -20,6 +20,10 @@ paths:
 - Repository names describe the CPU target: `x86_64_v3` now; `x86_64_v4`, `znver4` later.
   Scope optimisation flags in prjconf with `%if "%_repository" == "x86_64_v3"` so new
   targets mean new repositories, not restructuring. i586 keeps baseline flags.
+- CPU-target Optflags live only in `obs/core.prjconf` (no `%_is_this_project` guard).
+  Every other subproject's repository lists `home:johnny_swingdice:Varanus:Core` (same
+  repository name) in its `<path>`, before `openSUSE:Factory/snapshot`, to inherit them.
+  Don't copy Optflags into other prjconfs (decisions.md "CPU-target flags").
 - Every prjconf macro or flag gets a comment: what it does and why we need it.
 - Nothing patent-encumbered or non-redistributable on public OBS (codecs, NVIDIA blob).
 - XML must be well-formed (`tools/check` runs xmllint).

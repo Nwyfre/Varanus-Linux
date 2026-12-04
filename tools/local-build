@@ -1,8 +1,8 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Build one package directory locally with obs-build (the same build script OBS
-# uses) against current Tumbleweed. No OBS account needed. Our obs/prjconf, if
-# present, is appended to Tumbleweed's build config so macros/flags match OBS.
+# uses) against current Tumbleweed. No OBS account needed. Our obs/core.prjconf (the
+# base layer other subprojects inherit) is appended to Tumbleweed's build config.
 #
 #   tools/local-build settings                 # builds settings/*.spec
 #   tools/local-build settings -- --define 'foo 1'
@@ -29,7 +29,7 @@ exec "$REPO/tools/tw" --build bash -c '
   pkgdir=$1 name=$2 spec=$3 twrepo=$4; shift 4
   conf=/tmp/dist.conf
   cat /usr/lib/build/configs/tumbleweed.conf > "$conf"
-  [[ -f /work/obs/prjconf ]] && { echo; cat /work/obs/prjconf; } >> "$conf"
+  [[ -f /work/obs/core.prjconf ]] && { echo; cat /work/obs/core.prjconf; } >> "$conf"
   root=/var/tmp/build-root/$name
   # Sources are copied so obs-build cannot touch the repo working tree.
   rm -rf /tmp/src && cp -a "/work/$pkgdir" /tmp/src

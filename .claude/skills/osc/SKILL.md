@@ -18,7 +18,7 @@ the SessionStart note says it's stale).
 
 ```bash
 tools/check <pkgdir>                 # lint first
-tools/local-build <pkgdir>           # obs-build vs current Tumbleweed (+ obs/prjconf if present)
+tools/local-build <pkgdir>           # obs-build vs current Tumbleweed (+ obs/core.prjconf)
 tools/tw rpm -qlp  build-out/<pkg>/<name>-*.noarch.rpm    # files
 tools/tw rpm -qp --requires --recommends build-out/<pkg>/<name>-*.rpm
 ```

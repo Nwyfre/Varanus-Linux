@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT
+# Expected, unfilterable: "E: sysctl-file-unauthorized (Badness: 10)" for
+# 60-varanus-gaming.conf. openSUSE's security team whitelists sysctl.d files for SUSE
+# products, and rpmlint won't let rpmlintrc silence badness-scored security errors.
+# Badness only fails builds under rpmlint-strict, which Factory's prjconf enables only
+# for openSUSE:Factory* projects, so it doesn't fail ours. Each setting is reviewed in
+# docs/decisions.md and commented in the file itself.
+
+# libzypp(econf) is a capability (libzypp reads zypp.conf.d drop-ins), not a shared
+# library. Tumbleweed's zypp-no-recommends requires it the same way.
+addFilter("explicit-lib-dependency libzypp\(econf\)")

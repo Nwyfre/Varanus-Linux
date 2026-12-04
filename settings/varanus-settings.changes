@@ -1,0 +1,8 @@
+-------------------------------------------------------------------
+Fri Dec  4 00:32:20 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package varanus-settings 0.1.0:
+  * zypp drop-in: solver.onlyRequires = true
+  * sysctl: vm.max_map_count = 1048576, kernel.split_lock_mitigate = 0
+  * udev: BFQ I/O scheduler for rotational disks
+  * modules-load: ntsync for Wine/Proton

@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# Build config for home:johnny_swingdice:Varanus:Core.
+# Apply: tools/tw osc meta prjconf -F obs/core.prjconf home:johnny_swingdice:Varanus:Core
+# OBS appends this after openSUSE:Factory's prjconf. Projects that path to :Core's
+# x86_64_v3 repository (e.g. :Gaming, :Optimized) inherit it, so CPU-target flags live
+# here once. Deliberately no %_is_this_project guard, for that reason.
+
+%if "%_repository" == "x86_64_v3"
+# Optflags are keyed per arch: this line replaces Factory's "Optflags: x86_64
+# -fcf-protection". It copies Factory's own x86_64_v3 entry, so the only change from
+# Tumbleweed is -march=x86-64-v3. Factory's "Optflags: *" line (-O2, FORTIFY_SOURCE=3,
+# stack protector, LTO, ...) is still appended to it. Affects only packages that build
+# with the rpm optflags macro / RPM_OPT_FLAGS; i586 keeps its baseline entry.
+Optflags: x86_64 -march=x86-64-v3 -fcf-protection
+%endif

@@ -22,6 +22,16 @@ fallback convention. Per-file SPDX exceptions: kernel patches/config are
   The check: `/lib64/ld-linux-x86-64.so.2 --help` lists the supported glibc-hwcaps levels.
 - When v4/znver4 arrive, add CachyOS-style automatic repo selection by CPU.
 
+### CPU-target flags: defined once in `:Core`'s prjconf, inherited by path (2026-12-03)
+`obs/core.prjconf` holds the `Optflags` for each CPU-target repository, guarded only by
+`%if "%_repository" == "<target>"` and deliberately not by `%_is_this_project`. Other
+subprojects (`:Gaming`, `:Optimized`, ...) inherit the flags by listing
+`home:johnny_swingdice:Varanus:Core` with the same repository name in their repository
+`<path>`. Their own prjconfs hold only project-specific settings.
+Reason: one place to change compiler flags per target, so adding v4/znver4 means one prjconf edit.
+Alternatives considered: copy the Optflags block into every subproject's prjconf
+(drifts); guard with `%_is_this_project` (stops the inheritance this relies on).
+
 ### Desktop: KDE Plasma first; COSMIC and others later
 - Keep `varanus-settings` and `varanus-base` desktop-agnostic. Desktop specifics go
   in per-desktop packages: `varanus-desktop-kde` now, `varanus-desktop-cosmic` later.
@@ -90,6 +100,8 @@ Decisions:
 - The installed system has **no patterns**. The ISO installs explicit package lists.
 - `varanus-settings` ships `/usr/etc/zypp/zypp.conf.d/50-varanus.conf` with
   `solver.onlyRequires = true`. Users override it in `/etc/zypp/zypp.conf.d/`.
+  Tumbleweed's `zypp-no-recommends` (microos-tools) ships the same setting as
+  `no-recommends.conf`. We keep our own file so the setting stays under our name and control.
 - `varanus-base` hard-requires the essentials. We track Tumbleweed transitions
   ourselves, since patterns no longer deliver them.
 - Audit the Recommends of gaming packages and promote what they truly need
@@ -104,6 +116,15 @@ can't bundle them. A first-boot helper adds Packman and NVIDIA's repo.
 ### Keep Tumbleweed's safety defaults
 SELinux, firewalld, Btrfs + snapper, and CPU mitigations stay on. Add zstd Btrfs
 compression. Skip TLP, which conflicts with power-profiles-daemon.
+
+### Split-lock slowdown off: `kernel.split_lock_mitigate = 0` (2026-12-03)
+`varanus-settings` sets it to 0. The kernel default (1) deliberately slows a process that
+performs split locks so it can't degrade other processes. Some Windows games under Proton
+trigger this and stutter badly. With 0 the kernel still logs a warning. This is
+performance isolation between local processes, not a data-leak mitigation, and it is not
+part of `mitigations=`, so the "keep CPU mitigations" rule above still holds.
+Reason: removes game stutter at the cost of local-only performance isolation; CachyOS ships the same.
+Alternatives considered: keep the kernel default; defer until benchmarked.
 
 ## Open
 - Installer: Calamares (we'd package it) or Agama.

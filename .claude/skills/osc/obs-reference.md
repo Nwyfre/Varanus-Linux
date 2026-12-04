@@ -14,6 +14,12 @@ scratch dir, `pdftotext -layout`, and grep it. Don't load the whole thing.
   that build against ours (p. 51). Use them instead of hard-coding `%_project`.
 - `OptFlags: <arch> <flags>` feeds rpmrc. It only affects specs that use `%{optflags}` /
   `$RPM_OPT_FLAGS` (p. 43). Packages with their own flags need per-package handling.
+  Verified in obs-build's `Build.pm`/`queryconfig` (2026-12-03): entries are keyed per arch,
+  so a later `Optflags: x86_64 …` **replaces** Factory's x86_64 entry (repeat
+  `-fcf-protection`), and the `Optflags: *` line is appended to every arch.
+- Server's merged config for a repo (no checkout needed):
+  `tools/tw osc api /build/<project>/<repo>/_buildconfig`, then resolve it with
+  `/usr/lib/build/queryconfig --dist <file> --archpath x86_64 optflags`.
 - `Macros:` … `:Macros` exports rpm macros to specs/build root. The block is verbatim:
   put `%if` conditions **outside** it, and close it with `:Macros` when inside a
   conditional. `%define` lines only apply while parsing the config itself (p. 49-50).

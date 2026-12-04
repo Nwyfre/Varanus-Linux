@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# Varanus Linux: BFQ I/O scheduler for rotational disks (HDDs).
+# Installed to /usr/lib/udev/rules.d/.
+#
+# The kernel already picks the right scheduler for flash: "none" for multiqueue NVMe and
+# "mq-deadline" for single-queue SATA SSDs, so only HDDs need a rule. BFQ keeps a game
+# or desktop responsive while something else reads or writes the same HDD (e.g. a Steam
+# download), at some cost in raw throughput.
+#
+# 59 sorts before Tumbleweed's 60-io-scheduler.rules (suse-module-tools). That file
+# sets nothing for HDDs by default, but if an admin copies it to /etc/udev/rules.d/ and
+# picks a scheduler there, their choice runs later and wins.
+# Disable: create an empty /etc/udev/rules.d/59-varanus-io-scheduler.rules.
+# Check: cat /sys/block/sdX/queue/scheduler   (the active one is in [brackets])
+
+SUBSYSTEM!="block", GOTO="varanus_iosched_end"
+ACTION!="add|change", GOTO="varanus_iosched_end"
+ENV{DEVTYPE}!="disk", GOTO="varanus_iosched_end"
+TEST!="%S%p/queue/scheduler", GOTO="varanus_iosched_end"
+# Same exclusions as the stock rules: scheduler not configurable, zoned devices,
+# multipath components, loop, device-mapper, and virtual disks.
+ATTR{queue/scheduler}=="none", GOTO="varanus_iosched_end"
+ATTR{queue/zoned}!="none", GOTO="varanus_iosched_end"
+ENV{DM_MULTIPATH_DEVICE_PATH}=="1", GOTO="varanus_iosched_end"
+KERNEL=="loop[0-9]*|dm-*|vd[a-z]*|xvd[a-z]*", GOTO="varanus_iosched_end"
+
+ATTR{queue/rotational}=="1", ATTR{queue/scheduler}!="bfq", ATTR{queue/scheduler}="bfq"
+
+LABEL="varanus_iosched_end"

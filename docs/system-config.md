@@ -3,15 +3,21 @@
 Draft lists. Verify each item against current Tumbleweed when implementing.
 
 ## varanus-settings (desktop-agnostic; files under /usr/lib, user overrides in /etc)
-- sysctl: high `vm.max_map_count`, `kernel.split_lock_mitigate=0`, vm/writeback tuning
-- udev I/O schedulers: NVMe `none`, SATA SSD `mq-deadline`, HDD `bfq`
-- `ntsync` in modules-load.d (Wine/Proton)
-- sched-ext via `scx_loader` (gaming-oriented scheduler); `ananicy-cpp` + CachyOS rules
-- zram via `zram-generator`
-- PipeWire low-latency profile; raised `memlock`/`nofile` limits; GameMode
-- zypp drop-in `/usr/etc/zypp/zypp.conf.d/50-varanus.conf`: `solver.onlyRequires = true`
-- Btrfs zstd compression; fontconfig rendering tweaks
-- systemd presets enabling the above
+Stock Tumbleweed values for each item: `docs/research/tw-defaults.md`.
+- [x] sysctl: `vm.max_map_count = 1048576`, `kernel.split_lock_mitigate = 0` (0.1.0)
+- [ ] vm/writeback tuning: needs concrete values and a reason first
+- [x] udev I/O scheduler: HDD `bfq` (0.1.0). NVMe `none` and SATA SSD `mq-deadline`
+      are already the kernel defaults
+- [x] `ntsync` in modules-load.d for Wine/Proton (0.1.0)
+- [x] zypp drop-in `/usr/etc/zypp/zypp.conf.d/50-varanus.conf`: `solver.onlyRequires = true` (0.1.0)
+- [ ] zram via `zram-generator` (packaged but ships no config) + zram swappiness/page-cluster
+- [ ] sched-ext via `scx_loader` (`scx` is packaged); `ananicy-cpp` + CachyOS rules
+      (not packaged; `:Gaming`)
+- [ ] PipeWire low-latency profile; GameMode
+- [ ] `memlock` limit: needs a concrete consumer. `nofile` needs nothing: systemd's
+      default 1024:524288 already covers esync
+- [ ] Btrfs zstd compression (installer/KIWI fstab, not a settings file); fontconfig tweaks
+- [ ] systemd presets enabling the above
 - Keep: SELinux, firewalld, snapper, CPU mitigations. Skip: TLP (conflicts with power-profiles-daemon)
 
 ## Preinstalled gaming software (varanus-base / gaming meta-package)

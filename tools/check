@@ -171,6 +171,10 @@ def container_checks(files: list[str], kinds: dict[str, str]) -> None:
             if re.match(r"^\S+:\d+:\d+: ", line):
                 errors.append(line)
         elif section == "rpmlint":
+            # rpmlintrc filters target the built RPMs, so on a bare spec they always
+            # look unused. local-build/OBS still report filters that really are stale.
+            if "unused-rpmlintrc-filter" in line:
+                continue
             if ": E: " in line:
                 errors.append(line)
             elif ": W: " in line:

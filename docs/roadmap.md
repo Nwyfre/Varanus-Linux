@@ -3,13 +3,14 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. OBS project skeleton in `obs/`: `home:johnny_swingdice:Varanus` (container) + `:Core`
-   meta and prjconf (`x86_64_v3` repo, path `openSUSE:Factory/snapshot`); apply with
-   `osc meta` (/osc skill; read `obs-reference.md` first)
-2. `varanus-settings` as the first scmsync package (/new-package). Verify each
-   `system-config.md` item against current Tumbleweed with /tw-pkg before writing it
-3. (user action) GitHub fine-grained token + OBS workflow token + webhook (Phase 0 item),
+1. (user) Commit and push `settings/` to main, then apply the package meta (asks first):
+   `tools/tw osc meta pkg -F obs/packages/varanus-settings.meta.xml home:johnny_swingdice:Varanus:Core varanus-settings`.
+   Check `tools/tw osc results home:johnny_swingdice:Varanus:Core varanus-settings` and
+   update the /osc skill's "Still unverified: SCM sync" note with what actually happens
+2. (user action) GitHub fine-grained token + OBS workflow token + webhook (Phase 0 item),
    needed before `.obs/workflows.yml` can sync packages on push
+3. varanus-settings 0.2.0: zram (`zram-generator.conf` + Requires) with zram-tuned
+   swappiness/page-cluster; see the open items in `system-config.md`
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -31,7 +32,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       (Pull requests + Pushes). See `.claude/skills/osc/obs-reference.md`
 - [ ] `.obs/workflows.yml`: sync packages on push to main; verify `trigger_services`
       re-syncs scmsync packages (fallback: per-package runservice webhook)
-- [ ] OBS project skeleton: meta + prjconf in `obs/`, applied with `osc meta`
+- [x] OBS project skeleton: `home:johnny_swingdice:Varanus` (container) + `:Core`
+      (`x86_64_v3` repo, v3 Optflags in `obs/core.prjconf`), applied and verified 2026-12-03
 - [x] GitHub repo public (2026-12-03), so OBS can clone it
 - [ ] (user action, optional) Persist osc trust for `openSUSE:Tumbleweed`: run one
       `osc build` in your own terminal and pick `1` at the trust prompt (see /osc skill)
@@ -42,9 +44,14 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [ ] Secure Boot signing via pesign-obs-integration; MOK enrollment docs
 - [ ] GitHub Action: poll linux-cachyos + kernel.org → update spec → push → OBS builds
 - [ ] KMPs: nvidia-open, xpadneo, xone
+- [ ] kernel-cachyos must provide `kmod(ntsync.ko)` (varanus-settings requires it when a
+      kernel is installed; see `docs/research/tw-defaults.md`)
 
 ## Phase 2: Core
-- [ ] varanus-settings (see `system-config.md`)
+- [x] varanus-settings 0.1.0: zypp onlyRequires, sysctl, HDD bfq, ntsync (built with
+      `osc build` against `:Core`; `tests/varanus-settings/install-test.sh` passes)
+- [ ] varanus-settings: remaining `system-config.md` items (zram next)
+- [ ] Run `tests/varanus-settings/verify.sh` on a booted Varanus system
 - [ ] varanus-base (hard requires on essentials)
 - [ ] x86-64-v3 CPU check (refuse on unsupported CPUs)
 - [ ] "Unpattern" helper for existing Tumbleweed users
@@ -54,7 +61,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [ ] Gaming package set; package what Tumbleweed lacks or has outdated (scx, ananicy-cpp + rules, Proton)
 
 ## Phase 4: Optimized
-- [ ] `:Optimized` with curated `_link`s to openSUSE:Factory; `x86_64_v3` repo with v3 Optflags; i586 at baseline
+- [ ] `:Optimized` with curated `_link`s to openSUSE:Factory; `x86_64_v3` repo pathing to
+      `:Core/x86_64_v3` to inherit the v3 Optflags; i586 at baseline
 
 ## Phase 5: Images + release
 - [ ] varanus-desktop-kde, branding, release package

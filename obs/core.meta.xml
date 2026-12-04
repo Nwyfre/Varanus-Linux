@@ -1,0 +1,16 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply: tools/tw osc meta prj -F obs/core.meta.xml home:johnny_swingdice:Varanus:Core
+     Packages reach this project through per-package scmsync (obs/packages/*.meta.xml). -->
+<project name="home:johnny_swingdice:Varanus:Core">
+  <title>Varanus Linux: Core</title>
+  <description>Core Varanus Linux packages: varanus-settings, varanus-base, release and branding. Source of truth: https://github.com/Nwyfre/Varanus-Linux</description>
+  <person userid="johnny_swingdice" role="maintainer"/>
+  <!-- Repository named after the CPU target; v4/znver4 become sibling repositories.
+       Path openSUSE:Factory/snapshot builds against the published Tumbleweed snapshot.
+       x86_64 only for now: everything here is noarch or 64-bit. Add i586 (baseline
+       flags) when a 32-bit gaming library lands in a project that paths to this one. -->
+  <repository name="x86_64_v3">
+    <path project="openSUSE:Factory" repository="snapshot"/>
+    <arch>x86_64</arch>
+  </repository>
+</project>

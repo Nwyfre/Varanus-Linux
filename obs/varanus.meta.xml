@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Container project: metadata only, no repositories, nothing builds here.
+     Apply: tools/tw osc meta prj -F obs/varanus.meta.xml home:johnny_swingdice:Varanus -->
+<project name="home:johnny_swingdice:Varanus">
+  <title>Varanus Linux</title>
+  <description>Varanus Linux: a gaming and performance distribution based on openSUSE Tumbleweed. Independent project, not affiliated with or endorsed by openSUSE. Container project; packages live in the subprojects. Source of truth: https://github.com/Nwyfre/Varanus-Linux</description>
+  <person userid="johnny_swingdice" role="maintainer"/>
+</project>
