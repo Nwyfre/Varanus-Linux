@@ -3,7 +3,7 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Push `base/` (varanus-base 0.1.0), then apply its meta (the guard asks the user):
+1. `base/` (varanus-base 0.1.0) is on main (pushed 2026-12-04). Apply its meta (the guard asks the user):
    `tools/tw osc meta pkg -F obs/packages/varanus-base.meta.xml home:johnny_swingdice:Varanus:Core varanus-base`,
    and check `tools/tw osc results home:johnny_swingdice:Varanus:Core varanus-base`
 2. sched-ext: scx_loader default (scx_lavd proposed, bpfland as alternative; verify the
