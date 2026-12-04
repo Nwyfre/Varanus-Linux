@@ -1,0 +1,6 @@
+-------------------------------------------------------------------
+Fri Dec  4 15:41:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package 0.1.0:
+  * Requires ananicy-cpp and ananicy-rules-cachyos
+  * Requires varanus-base

@@ -5,8 +5,8 @@
 # sync_on_push: on every push to main, OBS re-syncs each scmsync package from git
 # and rebuilds it if its sources changed. Add a trigger_services step for each new
 # package that has a meta in obs/packages/.
-# Unverified until the first push: that trigger_services re-syncs scmsync packages.
-# Fallback: a per-package runservice webhook (decisions.md "Source delivery").
+# Verified 2026-12-04: trigger_services re-syncs scmsync packages (decisions.md
+# "Source delivery").
 
 sync_on_push:
   steps:
@@ -22,6 +22,9 @@ sync_on_push:
     - trigger_services:
         project: home:johnny_swingdice:Varanus:Gaming
         package: ananicy-rules-cachyos
+    - trigger_services:
+        project: home:johnny_swingdice:Varanus:Gaming
+        package: varanus-gaming
   filters:
     event: push
     branches:

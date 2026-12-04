@@ -1,4 +1,13 @@
 -------------------------------------------------------------------
+Fri Dec  4 15:41:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.4.0:
+  * 80-varanus.preset enables ananicy-cpp.service
+  * %triggerin -- ananicy-cpp applies the preset when ananicy-cpp is
+    installed after this package or in the same transaction, never on
+    upgrades
+
+-------------------------------------------------------------------
 Fri Dec  4 14:44:16 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.3.0:

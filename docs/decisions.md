@@ -79,7 +79,8 @@ OBS clones and builds it directly, so there's no `osc commit` and no duplicate s
   `recompress`. Nothing large goes into our git. `tools/local-build` runs the server-side
   steps itself (`tools/obs-server-services`). Changed 2026-12-04: was "git, LFS or
   manual-mode services"; manual mode would commit every tarball to git history.
-  Unverified on OBS until the first `:Gaming` push (ananicy-cpp).
+  Verified 2026-12-04: ananicy-cpp and ananicy-rules-cachyos in `:Gaming` got their
+  `_service:obs_scm:*.obscpio` from the source server right after the meta was applied, and built.
 - Verified 2026-12-04: `trigger_services` on push re-syncs an scmsync package (a push
   to main produced a new OBS revision within seconds and it built). The per-package
   runservice webhook (`/trigger/webhook?id=`) fallback isn't needed.
@@ -154,6 +155,18 @@ Reason: upstream docs and admin edits work as expected; same as Arch and CachyOS
 Alternatives considered: `/usr/share/ananicy.d` + `ANANICY_CPP_CONFDIR` drop-in (edits in
 `/etc/ananicy.d` would silently do nothing); patch ananicy-cpp for `/usr` + `/etc` merging
 (cleanest, but a C++ patch to carry until upstream takes it).
+
+### Gaming meta-package: `varanus-gaming` in `:Gaming` (2026-12-04)
+`varanus-gaming` (noarch, `gaming/`) requires the packages we build in `:Gaming`
+(ananicy-cpp, ananicy-rules-cachyos; later Proton and others) plus `varanus-base`.
+`varanus-base` in `:Core` keeps the essentials that come from Tumbleweed and never
+requires a `:Gaming` package. Services from `:Gaming` are still enabled by
+`varanus-settings`' `80-varanus.preset` plus a `%triggerin` per package (as for scx),
+since rpm may install the service before the preset file.
+Reason: `:Core` stays buildable and installable without `:Gaming`, matching the OBS layout.
+Alternatives considered: `varanus-base` requires ananicy-cpp (`:Core` would depend on
+`:Gaming` at install time); move ananicy into `:Core` (changes the layout); ISO package
+list only (nothing pulls it back if removed, no pointer for existing Tumbleweed users).
 
 ## Open
 - Installer: Calamares (we'd package it) or Agama.

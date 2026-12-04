@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply once (after gaming/ is pushed to main):
+     tools/tw osc meta pkg -F obs/packages/varanus-gaming.meta.xml home:johnny_swingdice:Varanus:Gaming varanus-gaming -->
+<package name="varanus-gaming" project="home:johnny_swingdice:Varanus:Gaming">
+  <title>varanus-gaming</title>
+  <description>Varanus Linux gaming packages (metapackage). Built from gaming/ in https://github.com/Nwyfre/Varanus-Linux</description>
+  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=gaming#main</scmsync>
+</package>

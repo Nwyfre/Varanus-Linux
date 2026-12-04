@@ -10,3 +10,8 @@
 # latency-sensitive tasks such as games over background work. If it fails, the
 # kernel falls back to its built-in EEVDF scheduler. docs/research/sched-ext.md
 enable scx.service
+
+# ananicy-cpp auto nice daemon, from :Gaming (installed by varanus-gaming). Applies
+# the CachyOS rules in /etc/ananicy.d: raises the priority of games and lowers it for
+# compilers, indexers and other background work, so they don't steal frame time.
+enable ananicy-cpp.service

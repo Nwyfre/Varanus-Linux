@@ -5,6 +5,12 @@
   <title>Varanus Linux: Core</title>
   <description>Core Varanus Linux packages: varanus-settings, varanus-base, release and branding. Source of truth: https://github.com/Nwyfre/Varanus-Linux</description>
   <person userid="johnny_swingdice" role="maintainer"/>
+  <!-- Split debug symbols into -debuginfo/-debugsource subpackages (openSUSE norm).
+       Without this OBS ships unstripped binaries (rpmlint unstripped-binary-or-object;
+       ananicy-cpp: 250 KB stripped vs 2.4 MB of symbols, verified 2026-12-04). -->
+  <debuginfo>
+    <enable/>
+  </debuginfo>
   <!-- Repository named after the CPU target; v4/znver4 become sibling repositories.
        Path openSUSE:Factory/snapshot builds against the published Tumbleweed snapshot.
        x86_64 only for now: everything here is noarch or 64-bit. Add i586 (baseline

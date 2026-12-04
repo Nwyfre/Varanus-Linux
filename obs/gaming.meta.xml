@@ -6,6 +6,12 @@
   <title>Varanus Linux: Gaming</title>
   <description>Gaming packages for Varanus Linux that Tumbleweed lacks or ships outdated (ananicy-cpp and rules, later Proton and tools). Source of truth: https://github.com/Nwyfre/Varanus-Linux</description>
   <person userid="johnny_swingdice" role="maintainer"/>
+  <!-- Split debug symbols into -debuginfo/-debugsource subpackages (openSUSE norm).
+       Without this OBS ships unstripped binaries (rpmlint unstripped-binary-or-object;
+       ananicy-cpp: 250 KB stripped vs 2.4 MB of symbols, verified 2026-12-04). -->
+  <debuginfo>
+    <enable/>
+  </debuginfo>
   <!-- :Core first so its prjconf (x86_64_v3 Optflags) and packages are inherited
        (decisions.md "CPU-target flags"), then the Tumbleweed snapshot. Add i586 when a
        32-bit gaming library lands here. -->

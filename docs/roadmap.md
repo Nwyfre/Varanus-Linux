@@ -3,14 +3,11 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. `:Gaming` exists on OBS and `ananicy-cpp/` + `ananicy-rules-cachyos/` are on main
-   (9999d69, 2026-12-04). Apply both package metas (the guard asks the user):
-   `tools/tw osc meta pkg -F obs/packages/<pkg>.meta.xml home:johnny_swingdice:Varanus:Gaming <pkg>`,
-   then `tools/tw osc results home:johnny_swingdice:Varanus:Gaming`. This verifies the
-   server-side `obs_scm` `_service` under scmsync (decisions.md "Source delivery"); if it
-   fails, record why and fall back to committed tarballs
-2. Turn ananicy-cpp on: `enable ananicy-cpp.service` in `80-varanus.preset`, and decide what
-   requires it (varanus-base in `:Core` can't see `:Gaming`; maybe a gaming meta-package)
+1. Push, then apply the new package meta (the guard asks the user):
+   `tools/tw osc meta pkg -F obs/packages/varanus-gaming.meta.xml home:johnny_swingdice:Varanus:Gaming varanus-gaming`.
+   Check `tools/tw osc results` for `:Core` (varanus-settings 0.4.0) and `:Gaming`
+   (varanus-gaming 0.1.0)
+2. Next Phase 3 item: gaming package set (what Tumbleweed lacks or ships outdated)
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -64,7 +61,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] sched-ext: varanus-settings 0.3.0 presets `scx.service` (scx_flash) on, with a
       `%triggerin -- scx` for install order; varanus-base 0.2.0 requires `scx`. Local
       builds + both install tests pass; built on OBS `:Core` (2026-12-04; docs/research/sched-ext.md)
-- [ ] KIWI `config.sh`: enable `scx.service` explicitly (don't rely on scriptlet order)
+- [ ] KIWI `config.sh`: enable `scx.service` and `ananicy-cpp.service` explicitly (don't rely on scriptlet order)
 - [ ] (optional) Report to Tumbleweed: `libgamemodeauto0-32bit` doesn't require
       `libgamemode0-32bit` (the 64-bit pair does), so 32-bit GameMode breaks without it
 - [ ] x86-64-v3 CPU check (refuse on unsupported CPUs)
@@ -74,7 +71,15 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Phase 3: Gaming
 - [x] ananicy-cpp 1.2.0 (BPF listener, glibc 2.42 header patch from upstream) and
       ananicy-rules-cachyos 1.1.50 (`/etc/ananicy.d`, decisions.md): local builds, all 4
-      upstream test suites, `tests/ananicy-cpp/install-test.sh` pass (2026-12-04)
+      upstream test suites, `tests/ananicy-cpp/install-test.sh` pass (2026-12-04).
+      On OBS `:Gaming` via scmsync, built there 2026-12-04: the server-side `obs_scm`
+      `_service` works under scmsync
+- [x] `:Gaming` and `:Core` metas enable debuginfo (ananicy-cpp was shipped unstripped); OBS
+      ananicy-cpp 1.2.0-1.2 has -debuginfo/-debugsource, rpmlint clean (2026-12-04)
+- [x] varanus-gaming 0.1.0 (decisions.md "Gaming meta-package") requires ananicy-cpp,
+      the rules and varanus-base; varanus-settings 0.4.0 presets `ananicy-cpp.service` on
+      with a `%triggerin`. Local builds + `tests/varanus-gaming/install-test.sh` (3 install
+      orders) pass (2026-12-04)
 - [ ] (optional) Report to CachyOS/ananicy-rules: 1.1.50 fails its own `lint.py` (type
       "TODO" for tumblerd, duplicate spectacle/ds.exe, 2 malformed lines); harmless at runtime
 - [ ] Gaming package set; package what Tumbleweed lacks or has outdated (Proton, …)

@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-settings
-Version:        0.3.0
+Version:        0.4.0
 Release:        0
 Summary:        Varanus Linux system defaults for gaming and performance
 License:        MIT
@@ -41,6 +41,7 @@ Desktop-agnostic vendor defaults for Varanus Linux:
 - ntsync driver loaded at boot for Wine and Proton.
 - Compressed swap in RAM (zram, zstd) with matching swap tuning.
 - sched-ext CPU scheduler service (scx.service) enabled by preset.
+- ananicy-cpp auto nice daemon (ananicy-cpp.service) enabled by preset.
 
 Every file lives under /usr. Override any of them from /etc.
 
@@ -69,6 +70,12 @@ udevadm verify --resolve-names=never %{buildroot}%{_udevrulesdir}/59-varanus-io-
 %triggerin -- scx
 if [ "$1" -eq 1 ] && [ "$2" -eq 1 ]; then
   systemctl preset scx.service >/dev/null 2>&1 || :
+fi
+
+%triggerin -- ananicy-cpp
+# Same as for scx: ananicy-cpp (from :Gaming, pulled in by varanus-gaming).
+if [ "$1" -eq 1 ] && [ "$2" -eq 1 ]; then
+  systemctl preset ananicy-cpp.service >/dev/null 2>&1 || :
 fi
 
 %files

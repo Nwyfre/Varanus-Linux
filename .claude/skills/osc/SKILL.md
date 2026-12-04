@@ -47,6 +47,9 @@ Writes (the guard hook makes the user confirm each one; tell them what it will c
 tools/tw osc meta prj -F obs/<sub>.meta.xml <project>
 tools/tw osc meta prjconf -F obs/<sub>.prjconf <project>
 ```
+Changing project flags (e.g. `<debuginfo>`) in a meta doesn't rebuild anything; OBS only
+rebuilds on source or dependency changes. Follow with
+`tools/tw osc rebuild <project> [<pkg>]` (a write, asks the user). Verified 2026-12-04.
 Working copies go in `osc/` (gitignored, throwaway). Edits always happen in the repo
 package dir and get copied over (`rsync -a --delete --exclude=.osc <pkgdir>/ osc/<project>/<pkg>/`).
 Package sources reach OBS through per-package scmsync from GitHub (decisions.md
