@@ -1,0 +1,8 @@
+{
+    "claudeContextBar.dangerThreshold": 20,
+    "claudeContextBar.usageDangerThreshold": 20,
+    "claudeContextBar.usageFormat": "tokens",
+    "claudeContextBar.usageWarningThreshold": 18,
+    "claudeContextBar.warningThreshold": 18,
+    "claudeContextBar.compactMode": true
+}
