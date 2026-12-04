@@ -71,7 +71,18 @@ cd <pkgdir> && ../tools/tw --build osc build --alternative-project=<project> --l
 - osc drops `_buildconfig-*` / `_buildinfo-*.xml` in the package dir (gitignored).
 - In a checkout under `osc/`, the short form works: `osc build <repo> x86_64`.
 
-> Still unverified: SCM sync from GitHub to OBS. Fix this skill on first real use.
+### SCM sync (verified 2026-12-04 with varanus-settings)
+- Applying a package meta with `<scmsync>` syncs right away: OBS cloned the subdir
+  within seconds, and `osc ls <project> <pkg>` listed the files plus `_scmsync.obsinfo`
+  (the synced commit). Only committed files reach OBS, so gitignored `_buildconfig-*`
+  never do. The build was scheduled on its own, with no `osc rebuild` needed.
+- Check the outcome: `tools/tw osc results <project> <pkg>`, then
+  `osc ls -b <project> <pkg> <repo> x86_64` for binaries and
+  `osc buildlog ... | grep -E "E: |W: |badness"` for rpmlint.
+- Still unverified: re-syncing on later pushes. That needs the workflow token, the
+  webhook and `.obs/workflows.yml` (roadmap Phase 0). Until then, a pushed change
+  reaches OBS only when the meta is reapplied (unverified) or the token's
+  `trigger_services` runs.
 
 ## First-time setup (user action, once)
 

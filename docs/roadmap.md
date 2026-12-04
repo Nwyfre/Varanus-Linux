@@ -3,14 +3,12 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. `settings/` is on main (pushed 2026-12-04). Apply the package meta (the guard asks the user):
-   `tools/tw osc meta pkg -F obs/packages/varanus-settings.meta.xml home:johnny_swingdice:Varanus:Core varanus-settings`.
-   Check `tools/tw osc results home:johnny_swingdice:Varanus:Core varanus-settings` and
-   update the /osc skill's "Still unverified: SCM sync" note with what actually happens.
-   Optional first: package-reviewer agent review of `settings/` (offered, not yet run)
-2. (user action) GitHub fine-grained token + OBS workflow token + webhook (Phase 0 item),
-   needed before `.obs/workflows.yml` can sync packages on push
-3. varanus-settings 0.2.0: zram (`zram-generator.conf` + Requires) with zram-tuned
+1. Verify push sync: after the push that adds `.obs/workflows.yml`, check GitHub
+   webhook Recent Deliveries for a 2xx, and that
+   `tools/tw osc cat home:johnny_swingdice:Varanus:Core varanus-settings _scmsync.obsinfo`
+   names the pushed commit. Record the outcome in the /osc skill and decisions.md
+   "Source delivery" (fallback: per-package runservice webhook)
+2. varanus-settings 0.2.0: zram (`zram-generator.conf` + Requires) with zram-tuned
    swappiness/page-cluster; see the open items in `system-config.md`
 
 ## Phase 0: Setup
@@ -27,11 +25,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] openSUSE account (user)
 - [x] osc login as `johnny_swingdice`; `osc build` from `tools/tw` verified with the smoke spec
 - [x] Decide GitHub → OBS source delivery: per-package scmsync + `.obs/workflows.yml`
-- [ ] (user action) GitHub fine-grained token (Contents: read, Commit statuses: read+write),
+- [x] (user action, done 2026-12-04; OBS token id 13358) GitHub fine-grained token (Contents: read, Commit statuses: read+write),
       then `osc token --create --operation workflow --scm-token …` in your own terminal,
       then a GitHub webhook to `https://build.opensuse.org/trigger/workflow?id=<id>`
       (Pull requests + Pushes). See `.claude/skills/osc/obs-reference.md`
-- [ ] `.obs/workflows.yml`: sync packages on push to main; verify `trigger_services`
+- [ ] `.obs/workflows.yml` (written 2026-12-04): sync packages on push to main; verify `trigger_services`
       re-syncs scmsync packages (fallback: per-package runservice webhook)
 - [x] OBS project skeleton: `home:johnny_swingdice:Varanus` (container) + `:Core`
       (`x86_64_v3` repo, v3 Optflags in `obs/core.prjconf`), applied and verified 2026-12-03
@@ -50,7 +48,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 
 ## Phase 2: Core
 - [x] varanus-settings 0.1.0: zypp onlyRequires, sysctl, HDD bfq, ntsync (built with
-      `osc build` against `:Core`; `tests/varanus-settings/install-test.sh` passes)
+      `osc build` against `:Core`; `tests/varanus-settings/install-test.sh` passes).
+      On OBS `:Core` via scmsync, built there 2026-12-04
 - [ ] varanus-settings: remaining `system-config.md` items (zram next)
 - [ ] Run `tests/varanus-settings/verify.sh` on a booted Varanus system
 - [ ] varanus-base (hard requires on essentials)

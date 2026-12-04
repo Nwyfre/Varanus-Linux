@@ -24,5 +24,9 @@ argument-hint: "<package-name> [<repo-dir>] [upstream URL]"
    not Recommends for anything needed.
 5. **Verify:** `tools/check <dir>`, then `tools/local-build <dir>`, then inspect the files
    and requires (see the /osc skill). Fix rpmlint errors; justify any warning you keep.
-6. **Record:** tick or add the roadmap item, and update `docs/system-config.md` if the
+6. **Wire up OBS:** write `obs/packages/<name>.meta.xml` (scmsync, see
+   `.claude/rules/obs-project.md`) and add a `trigger_services` step for the package to
+   `.obs/workflows.yml`. After the dir is pushed, apply the meta once (the /osc skill
+   has the command; the guard asks the user).
+7. **Record:** tick or add the roadmap item, and update `docs/system-config.md` if the
    package changes the planned software list.

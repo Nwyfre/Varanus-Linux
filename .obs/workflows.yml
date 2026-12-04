@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# OBS SCM/CI workflows (OBS User Guide ch. 8). OBS reads this file from the branch
+# that triggered the GitHub webhook. Tokens and webhook setup: /osc skill, obs-reference.md.
+#
+# sync_on_push: on every push to main, OBS re-syncs each scmsync package from git
+# and rebuilds it if its sources changed. Add a trigger_services step for each new
+# package that has a meta in obs/packages/.
+# Unverified until the first push: that trigger_services re-syncs scmsync packages.
+# Fallback: a per-package runservice webhook (decisions.md "Source delivery").
+
+sync_on_push:
+  steps:
+    - trigger_services:
+        project: home:johnny_swingdice:Varanus:Core
+        package: varanus-settings
+  filters:
+    event: push
+    branches:
+      only:
+        - main
