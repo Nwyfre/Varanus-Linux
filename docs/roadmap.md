@@ -3,11 +3,12 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Push, then apply the new package meta (the guard asks the user):
-   `tools/tw osc meta pkg -F obs/packages/varanus-gaming.meta.xml home:johnny_swingdice:Varanus:Gaming varanus-gaming`.
-   Check `tools/tw osc results` for `:Core` (varanus-settings 0.4.0) and `:Gaming`
-   (varanus-gaming 0.1.0)
-2. Next Phase 3 item: gaming package set (what Tumbleweed lacks or ships outdated)
+1. Apply the varanus-gaming package meta (on main since dd547d7; the guard asks the user):
+   `tools/tw osc meta pkg -F obs/packages/varanus-gaming.meta.xml home:johnny_swingdice:Varanus:Gaming varanus-gaming`,
+   then check `tools/tw osc results home:johnny_swingdice:Varanus:Gaming`. Also confirm
+   `:Core` published varanus-settings 0.4.0 (scheduled after the push, 2026-12-04)
+2. Next Phase 3 item: gaming package set (what Tumbleweed lacks or ships outdated).
+   Use `tools/tw-pkg plan <pkg>` to see what each one pulls in with Recommends off
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
