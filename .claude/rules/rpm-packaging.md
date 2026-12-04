@@ -18,7 +18,8 @@ paths:
   `%{_udevrulesdir}`, `%{_modulesloaddir}`, `%{_unitdir}`, `%{_userunitdir}`,
   `%{_presetdir}`, `%{_tmpfilesdir}`, `%{_sysusersdir}`, `%{_datadir}`, `%{_libexecdir}`.
 - Vendor defaults go under `/usr`. Never ship files the admin owns in `/etc`; never
-  touch `/etc/zypp/zypp.conf` (`tools/check` fails on it).
+  touch `/etc/zypp/zypp.conf` (`tools/check` fails on it). Exception: software that reads
+  only `/etc`, recorded as a decision and marked `# varanus-check: allow-etc <why>`.
 - systemd units: `BuildRequires: pkgconfig(systemd)` or `%{?systemd_ordering}`, and
   `%service_add_pre/post` + `%service_del_preun/postun` scriptlets.
 - **Recommends are ignored on Varanus** (`solver.onlyRequires = true`). Anything a
@@ -28,8 +29,10 @@ paths:
 - `%license` for license files, `%doc` for docs. Every installed file appears in `%files`.
 - Renames/replacements: `Provides: old = %{version}` + `Obsoletes: old < %{version}`.
 - An rpmlint filter (`<name>-rpmlintrc`) needs a comment saying why the warning is wrong.
-- Package names use the `varanus-` prefix and never contain "openSUSE".
-- Source fetching: `_service` with `mode="manual"`, run with `tools/tw osc service manualrun`,
-  generated tarballs committed via osc (not to git unless small). Pin versions.
+- Our own packages use the `varanus-` prefix; packaged upstream software keeps its upstream
+  name (`ananicy-cpp`). No package name contains "openSUSE".
+- Source fetching: `_service` with `obs_scm` in default mode (runs on the OBS source server)
+  pinned to a tag, then buildtime `tar` + `recompress`; `Source0: %{name}-%{version}.tar.zst`.
+  No tarballs in git. Bump `revision` and `Version:` together (decisions.md "Source delivery").
 - Before calling a package done: `tools/check <dir>`, `tools/local-build <dir>`, and
   `rpm -qlp` / `rpm -qp --requires` on the result (the /osc skill shows how).

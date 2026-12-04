@@ -1,0 +1,20 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- obs_scm runs on the OBS source server (which has network) after each scmsync and
+     stores the pinned upstream tag as an obscpio archive. The buildtime "tar" and
+     "recompress" services turn it into ananicy-rules-cachyos-<version>.tar.zst inside
+     the build root, where workers have no network. tools/local-build runs obs_scm
+     itself. Bump: change "revision" and the spec's Version together. -->
+<services>
+  <service name="obs_scm">
+    <param name="url">https://github.com/CachyOS/ananicy-rules.git</param>
+    <param name="scm">git</param>
+    <param name="revision">1.1.50</param>
+    <param name="filename">ananicy-rules-cachyos</param>
+    <param name="versionformat">@PARENT_TAG@</param>
+  </service>
+  <service name="tar" mode="buildtime"/>
+  <service name="recompress" mode="buildtime">
+    <param name="file">*.tar</param>
+    <param name="compression">zst</param>
+  </service>
+</services>

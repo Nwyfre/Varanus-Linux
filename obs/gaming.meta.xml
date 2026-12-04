@@ -1,0 +1,17 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply: tools/tw osc meta prj -F obs/gaming.meta.xml home:johnny_swingdice:Varanus:Gaming
+     Packages reach this project through per-package scmsync (obs/packages/*.meta.xml).
+     No prjconf of its own yet: the CPU-target Optflags come from :Core via the path. -->
+<project name="home:johnny_swingdice:Varanus:Gaming">
+  <title>Varanus Linux: Gaming</title>
+  <description>Gaming packages for Varanus Linux that Tumbleweed lacks or ships outdated (ananicy-cpp and rules, later Proton and tools). Source of truth: https://github.com/Nwyfre/Varanus-Linux</description>
+  <person userid="johnny_swingdice" role="maintainer"/>
+  <!-- :Core first so its prjconf (x86_64_v3 Optflags) and packages are inherited
+       (decisions.md "CPU-target flags"), then the Tumbleweed snapshot. Add i586 when a
+       32-bit gaming library lands here. -->
+  <repository name="x86_64_v3">
+    <path project="home:johnny_swingdice:Varanus:Core" repository="x86_64_v3"/>
+    <path project="openSUSE:Factory" repository="snapshot"/>
+    <arch>x86_64</arch>
+  </repository>
+</project>

@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply once (after ananicy-rules-cachyos/ is pushed to main):
+     tools/tw osc meta pkg -F obs/packages/ananicy-rules-cachyos.meta.xml home:johnny_swingdice:Varanus:Gaming ananicy-rules-cachyos -->
+<package name="ananicy-rules-cachyos" project="home:johnny_swingdice:Varanus:Gaming">
+  <title>ananicy-rules-cachyos</title>
+  <description>CachyOS rules for ananicy-cpp. Built from ananicy-rules-cachyos/ in https://github.com/Nwyfre/Varanus-Linux</description>
+  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=ananicy-rules-cachyos#main</scmsync>
+</package>

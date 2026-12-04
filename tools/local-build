@@ -34,6 +34,9 @@ exec "$REPO/tools/tw" --build bash -c '
   # Sources are copied so obs-build cannot touch the repo working tree.
   rm -rf /tmp/src && cp -a "/work/$pkgdir" /tmp/src
   cd /tmp/src
+  # Server-side _service steps (e.g. obs_scm) run here, as on the OBS source server;
+  # obs-build runs the buildtime ones itself.
+  python3 -I /work/tools/obs-server-services /tmp/src
   rm -rf "/work/build-out/$name"/*
   # --changelog turns <name>.changes into %changelog, as OBS does.
   build --clean --changelog --root "$root" --dist "$conf" --repository "$twrepo" "$@" "$spec" \

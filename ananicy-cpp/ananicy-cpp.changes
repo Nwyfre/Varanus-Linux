@@ -1,0 +1,7 @@
+-------------------------------------------------------------------
+Fri Dec  4 15:02:28 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package ananicy-cpp 1.2.0:
+  * BPF process listener, system json/fmt/spdlog, regex rules
+  * Add ananicy-cpp-glibc-2.42-headers.patch (upstream commit
+    77866526): missing includes break the build with glibc >= 2.42

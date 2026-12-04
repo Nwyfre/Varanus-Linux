@@ -1,0 +1,22 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- obs_scm runs on the OBS source server (which has network) after each scmsync and
+     stores the pinned upstream tag as an obscpio archive. The buildtime "tar" and
+     "recompress" services turn it into ananicy-cpp-<version>.tar.zst inside the build
+     root, where workers have no network. tools/local-build runs obs_scm itself.
+     Bump: change "revision" and the spec's Version together. -->
+<services>
+  <service name="obs_scm">
+    <param name="url">https://gitlab.com/ananicy-cpp/ananicy-cpp.git</param>
+    <param name="scm">git</param>
+    <param name="revision">v1.2.0</param>
+    <param name="versionformat">@PARENT_TAG@</param>
+    <param name="versionrewrite-pattern">v(.*)</param>
+    <!-- external/std-format is unused (its add_subdirectory is commented out in 1.2.0). -->
+    <param name="submodules">disable</param>
+  </service>
+  <service name="tar" mode="buildtime"/>
+  <service name="recompress" mode="buildtime">
+    <param name="file">*.tar</param>
+    <param name="compression">zst</param>
+  </service>
+</services>

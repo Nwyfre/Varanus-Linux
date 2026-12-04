@@ -73,8 +73,13 @@ OBS clones and builds it directly, so there's no `osc commit` and no duplicate s
   and reports results as GitHub commit statuses.
 - Prjconf and project meta stay in `obs/` and are applied with `osc meta`, not via
   whole-project scmsync (`_config`), which the OBS guide calls more limited.
-- Requires a public repo. Upstream tarballs must come from git, LFS or `manual`-mode
-  services, since build.opensuse.org workers have no network.
+- Requires a public repo. build.opensuse.org workers have no network, so upstream sources
+  come from a server-side `_service`: `obs_scm` in default mode (the OBS source server,
+  which has network, clones the pinned tag after each sync), then buildtime `tar` +
+  `recompress`. Nothing large goes into our git. `tools/local-build` runs the server-side
+  steps itself (`tools/obs-server-services`). Changed 2026-12-04: was "git, LFS or
+  manual-mode services"; manual mode would commit every tarball to git history.
+  Unverified on OBS until the first `:Gaming` push (ananicy-cpp).
 - Verified 2026-12-04: `trigger_services` on push re-syncs an scmsync package (a push
   to main produced a new OBS revision within seconds and it built). The per-package
   runservice webhook (`/trigger/webhook?id=`) fallback isn't needed.
@@ -138,6 +143,17 @@ Alternatives considered: `scx_loader` (unauthenticated system D-Bus service flag
 the SUSE Security Team in Nov 2025; Tumbleweed doesn't ship it); `scx_lavd` default
 (needs a patched `scx` `_link` in `:Gaming`, or an `SCX_SCHEDULER_OVERRIDE` drop-in that
 silently overrides `/etc/default/scx`). Revisit `scx_lavd` once we can benchmark.
+
+### ananicy-cpp rules in `/etc/ananicy.d` as `%config(noreplace)` (2026-12-04)
+`ananicy-rules-cachyos` installs into `/etc/ananicy.d`, an exception to "vendor files
+under `/usr`". ananicy-cpp 1.2.0 reads only that directory (hardcoded; one env var swaps
+it for another single directory, with no `/usr` + `/etc` merging). Edited files survive
+updates, and the new version lands as `.rpmnew`. Specs mark such exceptions with
+`# varanus-check: allow-etc <reason>`.
+Reason: upstream docs and admin edits work as expected; same as Arch and CachyOS.
+Alternatives considered: `/usr/share/ananicy.d` + `ANANICY_CPP_CONFDIR` drop-in (edits in
+`/etc/ananicy.d` would silently do nothing); patch ananicy-cpp for `/usr` + `/etc` merging
+(cleanest, but a C++ patch to carry until upstream takes it).
 
 ## Open
 - Installer: Calamares (we'd package it) or Agama.

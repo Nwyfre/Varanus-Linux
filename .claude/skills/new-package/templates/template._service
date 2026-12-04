@@ -1,16 +1,18 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- obs_scm runs on the OBS source server (which has network) after each scmsync; the
+     buildtime tar + recompress services build the tarball inside the build root.
+     tools/local-build runs obs_scm itself. Bump "revision" and the spec's Version together. -->
 <services>
-  <!-- Run locally with: tools/tw osc service manualrun -->
-  <service name="obs_scm" mode="manual">
+  <service name="obs_scm">
     <param name="url">@GIT_URL@</param>
     <param name="scm">git</param>
-    <param name="revision">@TAG_OR_COMMIT@</param>
+    <param name="revision">@TAG@</param>
     <param name="versionformat">@PARENT_TAG@</param>
     <param name="versionrewrite-pattern">v(.*)</param>
   </service>
-  <service name="tar" mode="manual"/>
-  <service name="recompress" mode="manual">
+  <service name="tar" mode="buildtime"/>
+  <service name="recompress" mode="buildtime">
     <param name="file">*.tar</param>
     <param name="compression">zst</param>
   </service>
-  <service name="set_version" mode="manual"/>
 </services>

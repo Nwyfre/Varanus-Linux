@@ -3,7 +3,12 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. ananicy-cpp + CachyOS rules in `:Gaming` (not packaged in Tumbleweed)
+1. `:Gaming` exists on OBS (project meta applied 2026-12-04). Push `ananicy-cpp/` and
+   `ananicy-rules-cachyos/`, then apply both `obs/packages/*.meta.xml` into `:Gaming` and
+   check `tools/tw osc results home:johnny_swingdice:Varanus:Gaming`. This first push
+   verifies the server-side `obs_scm` `_service` under scmsync (decisions.md "Source delivery")
+2. Turn ananicy-cpp on: `enable ananicy-cpp.service` in `80-varanus.preset`, and decide what
+   requires it (varanus-base in `:Core` can't see `:Gaming`; maybe a gaming meta-package)
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -65,7 +70,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [ ] Recommends audit for gaming packages
 
 ## Phase 3: Gaming
-- [ ] Gaming package set; package what Tumbleweed lacks or has outdated (ananicy-cpp + rules, Proton)
+- [x] ananicy-cpp 1.2.0 (BPF listener, glibc 2.42 header patch from upstream) and
+      ananicy-rules-cachyos 1.1.50 (`/etc/ananicy.d`, decisions.md): local builds, all 4
+      upstream test suites, `tests/ananicy-cpp/install-test.sh` pass (2026-12-04)
+- [ ] (optional) Report to CachyOS/ananicy-rules: 1.1.50 fails its own `lint.py` (type
+      "TODO" for tumblerd, duplicate spectacle/ds.exe, 2 malformed lines); harmless at runtime
+- [ ] Gaming package set; package what Tumbleweed lacks or has outdated (Proton, …)
 
 ## Phase 4: Optimized
 - [ ] `:Optimized` with curated `_link`s to openSUSE:Factory; `x86_64_v3` repo pathing to

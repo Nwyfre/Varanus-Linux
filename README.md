@@ -20,6 +20,8 @@ Varanus Linux is an independent project and is not affiliated with or endorsed b
 | `kernel-cachyos/` | Kernel spec, config, CachyOS patch handling |
 | `settings/` | `varanus-settings`: sysctl, udev, zypp drop-in, systemd presets |
 | `base/` | `varanus-base`: meta-package with hard requires on essentials |
+| `ananicy-cpp/` | `ananicy-cpp` auto nice daemon (`:Gaming`) |
+| `ananicy-rules-cachyos/` | CachyOS rules for ananicy-cpp (`:Gaming`) |
 | `patterns/` | `patterns-varanus`: opt-in patterns for existing Tumbleweed users |
 | `branding/` | Release and branding packages |
 | `images/` | KIWI live ISO description |

@@ -1,0 +1,7 @@
+-------------------------------------------------------------------
+Fri Dec  4 15:06:49 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package ananicy-rules-cachyos 1.1.50:
+  * CachyOS ananicy-cpp rules, types, cgroups and ananicy.conf in
+    /etc/ananicy.d as %config(noreplace)
+  * %check runs upstream's schema linter
