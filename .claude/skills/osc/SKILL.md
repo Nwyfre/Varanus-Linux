@@ -79,10 +79,16 @@ cd <pkgdir> && ../tools/tw --build osc build --alternative-project=<project> --l
 - Check the outcome: `tools/tw osc results <project> <pkg>`, then
   `osc ls -b <project> <pkg> <repo> x86_64` for binaries and
   `osc buildlog ... | grep -E "E: |W: |badness"` for rpmlint.
-- Still unverified: re-syncing on later pushes. That needs the workflow token, the
-  webhook and `.obs/workflows.yml` (roadmap Phase 0). Until then, a pushed change
-  reaches OBS only when the meta is reapplied (unverified) or the token's
-  `trigger_services` runs.
+- `_scmsync.obsinfo`'s `commit:` is the last commit that touched the subdir, not the
+  branch head. A push that doesn't change the subdir produces no new revision, so
+  OBS shows no sign of it.
+- Push sync (2026-12-04): GitHub webhook 720600209 → `trigger/workflow?id=13358` got
+  200 `<status code="ok">` for the ping and for a push. Check deliveries with
+  `gh api repos/Nwyfre/Varanus-Linux/hooks/720600209/deliveries --jq '.[]|"\(.event) \(.status_code)"'`.
+  Workflow runs are visible in the OBS web UI under the token. `osc api /workflow_runs`
+  returns 404.
+- Still unverified: that `trigger_services` creates a new revision when the subdir
+  changes. Check with `osc log <project> <pkg>` after the next push that touches it.
 
 ## First-time setup (user action, once)
 

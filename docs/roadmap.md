@@ -3,13 +3,11 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Verify push sync: after the push that adds `.obs/workflows.yml`, check GitHub
-   webhook Recent Deliveries for a 2xx, and that
-   `tools/tw osc cat home:johnny_swingdice:Varanus:Core varanus-settings _scmsync.obsinfo`
-   names the pushed commit. Record the outcome in the /osc skill and decisions.md
+1. varanus-settings 0.2.0: zram (`zram-generator.conf` + Requires) with zram-tuned
+   swappiness/page-cluster; see the open items in `system-config.md`.
+   Its push is the push-sync test: `tools/tw osc log home:johnny_swingdice:Varanus:Core varanus-settings`
+   should show r2 at 0.2.0. Record the result in the /osc skill and decisions.md
    "Source delivery" (fallback: per-package runservice webhook)
-2. varanus-settings 0.2.0: zram (`zram-generator.conf` + Requires) with zram-tuned
-   swappiness/page-cluster; see the open items in `system-config.md`
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -29,8 +27,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       then `osc token --create --operation workflow --scm-token …` in your own terminal,
       then a GitHub webhook to `https://build.opensuse.org/trigger/workflow?id=<id>`
       (Pull requests + Pushes). See `.claude/skills/osc/obs-reference.md`
-- [ ] `.obs/workflows.yml` (written 2026-12-04): sync packages on push to main; verify `trigger_services`
-      re-syncs scmsync packages (fallback: per-package runservice webhook)
+- [ ] `.obs/workflows.yml` (pushed 2026-12-04; webhook push delivery 200 OK): verify
+      `trigger_services` re-syncs scmsync packages on a push that changes `settings/` (fallback: per-package runservice webhook)
 - [x] OBS project skeleton: `home:johnny_swingdice:Varanus` (container) + `:Core`
       (`x86_64_v3` repo, v3 Optflags in `obs/core.prjconf`), applied and verified 2026-12-03
 - [x] GitHub repo public (2026-12-03), so OBS can clone it
