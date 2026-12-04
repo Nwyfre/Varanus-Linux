@@ -21,6 +21,17 @@ fi
 
 check "/dev/ntsync exists" test -c /dev/ntsync
 
+check "vm.swappiness = 100 (is $(sysctl -n vm.swappiness))" is "$(sysctl -n vm.swappiness)" 100
+check "vm.page-cluster = 0 (is $(sysctl -n vm.page-cluster))" is "$(sysctl -n vm.page-cluster)" 0
+check "zram0 is an active swap device" grep -q '^/dev/zram0 ' /proc/swaps
+if [[ -r /sys/block/zram0/comp_algorithm ]]; then
+  check "zram0 uses zstd: $(cat /sys/block/zram0/comp_algorithm)" grep -q '\[zstd\]' /sys/block/zram0/comp_algorithm
+  mem_kib=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+  zram_kib=$(( $(cat /sys/block/zram0/disksize) / 1024 ))
+  # zram-generator computes "ram" in MiB, so allow up to 1 MiB of rounding.
+  check "zram0 size = RAM (${zram_kib} KiB vs ${mem_kib} KiB)" test $(( mem_kib - zram_kib )) -lt 1024 -a $(( zram_kib - mem_kib )) -lt 1024
+fi
+
 found_hdd=0
 for q in /sys/block/*/queue; do
   dev=${q%/queue}; dev=${dev##*/}

@@ -10,7 +10,8 @@ Stock Tumbleweed values for each item: `docs/research/tw-defaults.md`.
       are already the kernel defaults
 - [x] `ntsync` in modules-load.d for Wine/Proton (0.1.0)
 - [x] zypp drop-in `/usr/etc/zypp/zypp.conf.d/50-varanus.conf`: `solver.onlyRequires = true` (0.1.0)
-- [ ] zram via `zram-generator` (packaged but ships no config) + zram swappiness/page-cluster
+- [x] zram via `zram-generator` (zram-size = ram, zstd) + swappiness 100, page-cluster 0
+      (0.2.0; docs/research/zram.md)
 - [ ] sched-ext via `scx_loader` (`scx` is packaged); `ananicy-cpp` + CachyOS rules
       (not packaged; `:Gaming`)
 - [ ] PipeWire low-latency profile; GameMode

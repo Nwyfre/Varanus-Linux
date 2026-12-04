@@ -3,11 +3,11 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. varanus-settings 0.2.0: zram (`zram-generator.conf` + Requires) with zram-tuned
-   swappiness/page-cluster; see the open items in `system-config.md`.
+1. varanus-settings 0.2.0 (zram) is built locally and install-tested, but not yet pushed.
    Its push is the push-sync test: `tools/tw osc log home:johnny_swingdice:Varanus:Core varanus-settings`
-   should show r2 at 0.2.0. Record the result in the /osc skill and decisions.md
-   "Source delivery" (fallback: per-package runservice webhook)
+   should show r2 at 0.2.0, then `osc results` succeeded. Record the result in the
+   /osc skill and decisions.md "Source delivery" (fallback: per-package runservice webhook)
+2. Next `system-config.md` items for varanus-settings (verify against Tumbleweed first)
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -42,13 +42,18 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [ ] GitHub Action: poll linux-cachyos + kernel.org → update spec → push → OBS builds
 - [ ] KMPs: nvidia-open, xpadneo, xone
 - [ ] kernel-cachyos must provide `kmod(ntsync.ko)` (varanus-settings requires it when a
-      kernel is installed; see `docs/research/tw-defaults.md`)
+      kernel is installed; see `docs/research/tw-defaults.md`) and `kmod(zram.ko)`
+      (zram-generator requires it)
+- [ ] kernel-cachyos: keep `CONFIG_ZSWAP_DEFAULT_ON` unset, since zswap on top of zram
+      compresses pages twice (`docs/research/zram.md`)
 
 ## Phase 2: Core
 - [x] varanus-settings 0.1.0: zypp onlyRequires, sysctl, HDD bfq, ntsync (built with
       `osc build` against `:Core`; `tests/varanus-settings/install-test.sh` passes).
       On OBS `:Core` via scmsync, built there 2026-12-04
-- [ ] varanus-settings: remaining `system-config.md` items (zram next)
+- [x] varanus-settings 0.2.0: zram (size = RAM, zstd, priority 100) + swappiness 100,
+      page-cluster 0; local build + install test pass (2026-12-04)
+- [ ] varanus-settings: remaining `system-config.md` items
 - [ ] Run `tests/varanus-settings/verify.sh` on a booted Varanus system
 - [ ] varanus-base (hard requires on essentials)
 - [ ] x86-64-v3 CPU check (refuse on unsupported CPUs)

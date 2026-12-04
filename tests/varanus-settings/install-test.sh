@@ -34,5 +34,14 @@ check "sysctl.d: vm.max_map_count = 1048576" grep -qx 'vm.max_map_count = 104857
 check "sysctl.d: kernel.split_lock_mitigate = 0" grep -qx -- '-kernel.split_lock_mitigate = 0' <<<"$sysctl_cfg"
 check "udev rule verifies" quiet udevadm verify --resolve-names=never /usr/lib/udev/rules.d/59-varanus-io-scheduler.rules
 check "modules-load.d: ntsync" grep -qx ntsync /usr/lib/modules-load.d/60-varanus-ntsync.conf
+check "sysctl.d: vm.swappiness = 100" grep -qx 'vm.swappiness = 100' <<<"$sysctl_cfg"
+check "sysctl.d: vm.page-cluster = 0" grep -qx 'vm.page-cluster = 0' <<<"$sysctl_cfg"
+check "zram-generator pulled in as a Requires" quiet rpm -q zram-generator
+# The generator exits early inside a container unless ZRAM_GENERATOR_ROOT is set
+# (docs/research/zram.md); pointing it at / makes it read the real config.
+zram_out=$(mktemp -d)
+ZRAM_GENERATOR_ROOT=/ /usr/lib/systemd/system-generators/zram-generator "$zram_out" >/dev/null 2>&1
+check "zram-generator: 60-varanus-zram.conf yields dev-zram0.swap" test -f "$zram_out/dev-zram0.swap"
+check "zram-generator: swap priority 100" grep -qx 'Priority=100' "$zram_out/dev-zram0.swap"
 check "rpm -V clean" rpm -V varanus-settings
 exit $fail
