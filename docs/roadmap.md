@@ -3,10 +3,12 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. `:Gaming` exists on OBS (project meta applied 2026-12-04). Push `ananicy-cpp/` and
-   `ananicy-rules-cachyos/`, then apply both `obs/packages/*.meta.xml` into `:Gaming` and
-   check `tools/tw osc results home:johnny_swingdice:Varanus:Gaming`. This first push
-   verifies the server-side `obs_scm` `_service` under scmsync (decisions.md "Source delivery")
+1. `:Gaming` exists on OBS and `ananicy-cpp/` + `ananicy-rules-cachyos/` are on main
+   (9999d69, 2026-12-04). Apply both package metas (the guard asks the user):
+   `tools/tw osc meta pkg -F obs/packages/<pkg>.meta.xml home:johnny_swingdice:Varanus:Gaming <pkg>`,
+   then `tools/tw osc results home:johnny_swingdice:Varanus:Gaming`. This verifies the
+   server-side `obs_scm` `_service` under scmsync (decisions.md "Source delivery"); if it
+   fails, record why and fall back to committed tarballs
 2. Turn ananicy-cpp on: `enable ananicy-cpp.service` in `80-varanus.preset`, and decide what
    requires it (varanus-base in `:Core` can't see `:Gaming`; maybe a gaming meta-package)
 
