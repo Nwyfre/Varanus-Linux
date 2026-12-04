@@ -32,6 +32,14 @@ if [[ -r /sys/block/zram0/comp_algorithm ]]; then
   check "zram0 size = RAM (${zram_kib} KiB vs ${mem_kib} KiB)" test $(( mem_kib - zram_kib )) -lt 1024 -a $(( zram_kib - mem_kib )) -lt 1024
 fi
 
+check "scx.service is active" systemctl -q is-active scx.service
+if [[ -r /sys/kernel/sched_ext/state ]]; then
+  check "sched_ext state: $(cat /sys/kernel/sched_ext/state)" is "$(cat /sys/kernel/sched_ext/state)" enabled
+  echo "INFO: sched_ext scheduler: $(cat /sys/kernel/sched_ext/root/ops 2>/dev/null || echo unknown)"
+else
+  echo "FAIL: /sys/kernel/sched_ext missing (kernel without CONFIG_SCHED_CLASS_EXT?)"; fail=1
+fi
+
 found_hdd=0
 for q in /sys/block/*/queue; do
   dev=${q%/queue}; dev=${dev##*/}

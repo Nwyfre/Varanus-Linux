@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-base
-Version:        0.1.0
+Version:        0.2.0
 Release:        0
 Summary:        Varanus Linux essential packages
 License:        MIT
@@ -27,12 +27,15 @@ Source0:        LICENSE
 #   libgamemodeauto0-32bit doesn't require libgamemode0-32bit (the 64-bit one does),
 #   so require that 32-bit soname too. Users must be in the "gamemode" group for
 #   GameMode's CPU/GPU tweaks and renice to apply (the installer adds the first user).
+# - scx: sched-ext CPU schedulers. varanus-settings' preset enables scx.service, which
+#   runs Tumbleweed's default scx_flash (docs/decisions.md "sched-ext").
 Requires:       gamemode
 Requires:       libgamemode.so.0
 Requires:       libgamemodeauto.so.0
 Requires:       pipewire
 Requires:       pipewire-alsa
 Requires:       pipewire-pulseaudio
+Requires:       scx
 Requires:       varanus-settings
 Requires:       wireplumber
 BuildArch:      noarch
@@ -43,6 +46,7 @@ Varanus ignores Recommends and installs no patterns:
 - varanus-settings (system defaults)
 - PipeWire with its PulseAudio and ALSA servers, for game and desktop audio
 - GameMode, including the 32-bit libraries for 32-bit games
+- sched-ext CPU schedulers (scx), started at boot by scx.service
 
 %prep
 cp %{SOURCE0} .

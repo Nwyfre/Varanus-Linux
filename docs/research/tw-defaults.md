@@ -13,7 +13,7 @@ aaa_base 84.87, kernel-default 7.3.6, zram-generator 1.2.1.
 | I/O scheduler | `60-io-scheduler.rules` (suse-module-tools) only forces `none` on multipath and loop devices; HDD/SSD lines are commented out. Kernel picks `none` for multiqueue (NVMe), `mq-deadline` for single-queue | Only HDD → `bfq` needs a rule |
 | BFQ / Kyber / mq-deadline | All built in (`=y`) | No module loading needed |
 | ntsync | `CONFIG_NTSYNC=m`, module has **no aliases**, no modules-load file | Needs modules-load.d (varanus-settings 0.1.0) |
-| sched_ext | `CONFIG_SCHED_CLASS_EXT=y`; `scx` 1.1.5 packaged | scx_loader setup goes in `:Gaming`/varanus-base |
+| sched_ext | `CONFIG_SCHED_CLASS_EXT=y`; `scx` 1.1.5 packaged, `scx.service` disabled by preset | Enable `scx.service` by preset (research/sched-ext.md) |
 | `ananicy-cpp` | **Not packaged** | Package it in `:Gaming` |
 | zram | `CONFIG_ZRAM=m`; `zram-generator` packaged but ships no config, so it does nothing | Shipped in varanus-settings 0.2.0 (research/zram.md) |
 | nofile limit | systemd compiled-in default `1024:524288` | Already enough for esync; nothing to do |

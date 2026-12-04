@@ -57,7 +57,7 @@ beyond public OBS fair use.
 home:<user>:Varanus           container project, metadata only
   :Kernel      kernel-cachyos + kernel modules (nvidia-open, xpadneo, xone)
   :Core        varanus-settings, varanus-base, patterns, release/branding, zypp drop-in
-  :Gaming      scx, ananicy-cpp + rules, Proton build, newer tools than Tumbleweed
+  :Gaming      ananicy-cpp + rules, Proton build, newer tools than Tumbleweed
   :Optimized   curated _links to openSUSE:Factory, rebuilt with v3 Optflags
   :Images      KIWI live ISO
   :Release     the single published repo users add; tested builds released here
@@ -126,6 +126,18 @@ performance isolation between local processes, not a data-leak mitigation, and i
 part of `mitigations=`, so the "keep CPU mitigations" rule above still holds.
 Reason: removes game stutter at the cost of local-only performance isolation; CachyOS ships the same.
 Alternatives considered: keep the kernel default; defer until benchmarked.
+
+### sched-ext: Tumbleweed's `scx.service` with `scx_flash`, enabled by preset (2026-12-04)
+`varanus-base` requires Tumbleweed's `scx` package. `varanus-settings` ships a systemd
+preset that enables `scx.service`, which Tumbleweed leaves disabled. The scheduler is
+`scx`'s own default in `/etc/default/scx` (`scx_flash`). Users change it there or with
+`scxcli`/`scxtui`, or disable the service to return to EEVDF. We don't rebuild `scx`.
+Reason: no package to maintain, and it doesn't fight the scx-owned `/etc/default/scx`.
+`scx_flash` targets low-latency desktop use. Findings: `docs/research/sched-ext.md`.
+Alternatives considered: `scx_loader` (unauthenticated system D-Bus service flagged by
+the SUSE Security Team in Nov 2025; Tumbleweed doesn't ship it); `scx_lavd` default
+(needs a patched `scx` `_link` in `:Gaming`, or an `SCX_SCHEDULER_OVERRIDE` drop-in that
+silently overrides `/etc/default/scx`). Revisit `scx_lavd` once we can benchmark.
 
 ## Open
 - Installer: Calamares (we'd package it) or Agama.

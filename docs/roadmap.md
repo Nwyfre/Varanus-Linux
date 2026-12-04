@@ -3,11 +3,9 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. `base/` (varanus-base 0.1.0) is on main (pushed 2026-12-04). Apply its meta (the guard asks the user):
-   `tools/tw osc meta pkg -F obs/packages/varanus-base.meta.xml home:johnny_swingdice:Varanus:Core varanus-base`,
-   and check `tools/tw osc results home:johnny_swingdice:Varanus:Core varanus-base`
-2. sched-ext: scx_loader default (scx_lavd proposed, bpfland as alternative; verify the
-   `scx` 1.1.5 package first) + systemd presets, then ananicy-cpp in `:Gaming`
+1. Commit + push varanus-settings 0.3.0 / varanus-base 0.2.0 (sched-ext), then check
+   `tools/tw osc results home:johnny_swingdice:Varanus:Core` (both should rebuild via scmsync)
+2. ananicy-cpp + CachyOS rules in `:Gaming` (not packaged in Tumbleweed)
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -56,7 +54,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [ ] varanus-settings: remaining `system-config.md` items
 - [ ] Run `tests/varanus-settings/verify.sh` on a booted Varanus system
 - [x] varanus-base 0.1.0: requires varanus-settings, the PipeWire audio stack and GameMode
-      (incl. 32-bit libs); local build + `tests/varanus-base/install-test.sh` pass (2026-12-04)
+      (incl. 32-bit libs); local build + `tests/varanus-base/install-test.sh` pass (2026-12-04).
+      On OBS `:Core` via scmsync, built there 2026-12-04
+- [x] sched-ext: varanus-settings 0.3.0 presets `scx.service` (scx_flash) on, with a
+      `%triggerin -- scx` for install order; varanus-base 0.2.0 requires `scx`. Local
+      builds + both install tests pass (2026-12-04; docs/research/sched-ext.md)
+- [ ] KIWI `config.sh`: enable `scx.service` explicitly (don't rely on scriptlet order)
 - [ ] (optional) Report to Tumbleweed: `libgamemodeauto0-32bit` doesn't require
       `libgamemode0-32bit` (the 64-bit pair does), so 32-bit GameMode breaks without it
 - [ ] x86-64-v3 CPU check (refuse on unsupported CPUs)
@@ -64,7 +67,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [ ] Recommends audit for gaming packages
 
 ## Phase 3: Gaming
-- [ ] Gaming package set; package what Tumbleweed lacks or has outdated (scx, ananicy-cpp + rules, Proton)
+- [ ] Gaming package set; package what Tumbleweed lacks or has outdated (ananicy-cpp + rules, Proton)
 
 ## Phase 4: Optimized
 - [ ] `:Optimized` with curated `_link`s to openSUSE:Factory; `x86_64_v3` repo pathing to

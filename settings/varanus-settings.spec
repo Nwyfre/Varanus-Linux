@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-settings
-Version:        0.2.0
+Version:        0.3.0
 Release:        0
 Summary:        Varanus Linux system defaults for gaming and performance
 License:        MIT
@@ -21,6 +21,7 @@ Source3:        59-varanus-io-scheduler.rules
 Source4:        60-varanus-ntsync.conf
 Source5:        60-varanus-zram.conf
 Source6:        60-varanus-swap.conf
+Source7:        80-varanus.preset
 BuildRequires:  pkgconfig
 BuildRequires:  pkgconfig(systemd)
 BuildRequires:  pkgconfig(udev)
@@ -39,6 +40,7 @@ Desktop-agnostic vendor defaults for Varanus Linux:
 - BFQ I/O scheduler for rotational disks.
 - ntsync driver loaded at boot for Wine and Proton.
 - Compressed swap in RAM (zram, zstd) with matching swap tuning.
+- sched-ext CPU scheduler service (scx.service) enabled by preset.
 
 Every file lives under /usr. Override any of them from /etc.
 
@@ -54,10 +56,20 @@ install -Dpm 0644 %{SOURCE3} %{buildroot}%{_udevrulesdir}/59-varanus-io-schedule
 install -Dpm 0644 %{SOURCE4} %{buildroot}%{_modulesloaddir}/60-varanus-ntsync.conf
 install -Dpm 0644 %{SOURCE5} %{buildroot}%{_systemd_util_dir}/zram-generator.conf.d/60-varanus-zram.conf
 install -Dpm 0644 %{SOURCE6} %{buildroot}%{_sysctldir}/60-varanus-swap.conf
+install -Dpm 0644 %{SOURCE7} %{buildroot}%{_presetdir}/80-varanus.preset
 
 %check
 # Syntax and semantics check of the udev rule (systemd >= 254).
 udevadm verify --resolve-names=never %{buildroot}%{_udevrulesdir}/59-varanus-io-scheduler.rules
+
+# scx's own post-install scriptlet applies presets only if 80-varanus.preset is
+# already on disk, and rpm may install scx first in the same transaction. Re-apply it
+# when scx and this package are both fresh installs ($1 and $2 are 1), never on
+# upgrades, so a user's "systemctl disable scx.service" sticks. Tested: docs/research/sched-ext.md
+%triggerin -- scx
+if [ "$1" -eq 1 ] && [ "$2" -eq 1 ]; then
+  systemctl preset scx.service >/dev/null 2>&1 || :
+fi
 
 %files
 %license LICENSE
@@ -72,5 +84,6 @@ udevadm verify --resolve-names=never %{buildroot}%{_udevrulesdir}/59-varanus-io-
 %dir %{_systemd_util_dir}/zram-generator.conf.d
 %{_systemd_util_dir}/zram-generator.conf.d/60-varanus-zram.conf
 %{_sysctldir}/60-varanus-swap.conf
+%{_presetdir}/80-varanus.preset
 
 %changelog

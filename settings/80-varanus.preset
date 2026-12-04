@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+# Varanus Linux systemd presets: services enabled by default.
+# 80 sorts before Tumbleweed's 90-default-openSUSE, 95-default-SUSE and
+# 99-default-disable ("disable *"), and the first matching line wins. To override,
+# put e.g. "disable scx.service" in /etc/systemd/system-preset/ with a lower number,
+# or simply run "systemctl disable scx.service".
+
+# sched-ext CPU scheduler (BPF, loaded at runtime). Runs the scheduler named in
+# /etc/default/scx (scx_flash, Tumbleweed's default), which favours interactive and
+# latency-sensitive tasks such as games over background work. If it fails, the
+# kernel falls back to its built-in EEVDF scheduler. docs/research/sched-ext.md
+enable scx.service

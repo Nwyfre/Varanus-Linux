@@ -43,5 +43,9 @@ zram_out=$(mktemp -d)
 ZRAM_GENERATOR_ROOT=/ /usr/lib/systemd/system-generators/zram-generator "$zram_out" >/dev/null 2>&1
 check "zram-generator: 60-varanus-zram.conf yields dev-zram0.swap" test -f "$zram_out/dev-zram0.swap"
 check "zram-generator: swap priority 100" grep -qx 'Priority=100' "$zram_out/dev-zram0.swap"
+check "preset: enable scx.service" grep -qx 'enable scx.service' /usr/lib/systemd/system-preset/80-varanus.preset
+# scx installed after us: its own %post applies our preset (docs/research/sched-ext.md).
+zypper -n -q in scx >/dev/null
+check "scx installed afterwards: scx.service enabled" quiet systemctl is-enabled scx.service
 check "rpm -V clean" rpm -V varanus-settings
 exit $fail

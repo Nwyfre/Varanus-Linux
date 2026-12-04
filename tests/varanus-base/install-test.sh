@@ -30,5 +30,9 @@ for p in pipewire wireplumber pipewire-pulseaudio pipewire-alsa rtkit \
   check "$p installed" installed "$p"
 done
 check "gamemode group exists (gamemoded sysusers)" quiet getent group gamemode
+check "scx installed" installed scx
+# One transaction installs scx, varanus-settings' preset and its trigger together
+# (docs/research/sched-ext.md); systemctl works offline here.
+check "scx.service enabled by 80-varanus.preset" quiet systemctl is-enabled scx.service
 check "rpm -V clean" rpm -V varanus-base
 exit $fail

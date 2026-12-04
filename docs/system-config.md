@@ -12,8 +12,9 @@ Stock Tumbleweed values for each item: `docs/research/tw-defaults.md`.
 - [x] zypp drop-in `/usr/etc/zypp/zypp.conf.d/50-varanus.conf`: `solver.onlyRequires = true` (0.1.0)
 - [x] zram via `zram-generator` (zram-size = ram, zstd) + swappiness 100, page-cluster 0
       (0.2.0; docs/research/zram.md)
-- [ ] sched-ext via `scx_loader` (`scx` is packaged); `ananicy-cpp` + CachyOS rules
-      (not packaged; `:Gaming`)
+- [ ] sched-ext: Tumbleweed's `scx.service` with `scx_flash`, enabled by preset, not
+      `scx_loader` (decisions.md; docs/research/sched-ext.md)
+- [ ] `ananicy-cpp` + CachyOS rules (not packaged; `:Gaming`)
 - [x] Audio stack as hard Requires in varanus-base 0.1.0: pipewire, wireplumber,
       pipewire-pulseaudio, pipewire-alsa (wireplumber only Recommends the PulseAudio
       server that Proton/winepulse uses). No global low-latency profile: Tumbleweed's
