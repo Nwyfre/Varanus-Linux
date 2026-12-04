@@ -3,10 +3,11 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. (user) Commit and push `settings/` to main, then apply the package meta (asks first):
+1. `settings/` is on main (pushed 2026-12-04). Apply the package meta (the guard asks the user):
    `tools/tw osc meta pkg -F obs/packages/varanus-settings.meta.xml home:johnny_swingdice:Varanus:Core varanus-settings`.
    Check `tools/tw osc results home:johnny_swingdice:Varanus:Core varanus-settings` and
-   update the /osc skill's "Still unverified: SCM sync" note with what actually happens
+   update the /osc skill's "Still unverified: SCM sync" note with what actually happens.
+   Optional first: package-reviewer agent review of `settings/` (offered, not yet run)
 2. (user action) GitHub fine-grained token + OBS workflow token + webhook (Phase 0 item),
    needed before `.obs/workflows.yml` can sync packages on push
 3. varanus-settings 0.2.0: zram (`zram-generator.conf` + Requires) with zram-tuned
