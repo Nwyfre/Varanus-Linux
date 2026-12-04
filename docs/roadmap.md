@@ -3,11 +3,7 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. varanus-settings 0.2.0 (zram) is built locally and install-tested, but not yet pushed.
-   Its push is the push-sync test: `tools/tw osc log home:johnny_swingdice:Varanus:Core varanus-settings`
-   should show r2 at 0.2.0, then `osc results` succeeded. Record the result in the
-   /osc skill and decisions.md "Source delivery" (fallback: per-package runservice webhook)
-2. Next `system-config.md` items for varanus-settings (verify against Tumbleweed first)
+1. Next `system-config.md` items for varanus-settings (verify against Tumbleweed first)
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -27,8 +23,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       then `osc token --create --operation workflow --scm-token …` in your own terminal,
       then a GitHub webhook to `https://build.opensuse.org/trigger/workflow?id=<id>`
       (Pull requests + Pushes). See `.claude/skills/osc/obs-reference.md`
-- [ ] `.obs/workflows.yml` (pushed 2026-12-04; webhook push delivery 200 OK): verify
-      `trigger_services` re-syncs scmsync packages on a push that changes `settings/` (fallback: per-package runservice webhook)
+- [x] `.obs/workflows.yml`: push to main re-syncs scmsync packages via `trigger_services`
+      (verified 2026-12-04 with varanus-settings 0.2.0)
 - [x] OBS project skeleton: `home:johnny_swingdice:Varanus` (container) + `:Core`
       (`x86_64_v3` repo, v3 Optflags in `obs/core.prjconf`), applied and verified 2026-12-03
 - [x] GitHub repo public (2026-12-03), so OBS can clone it
@@ -52,7 +48,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       `osc build` against `:Core`; `tests/varanus-settings/install-test.sh` passes).
       On OBS `:Core` via scmsync, built there 2026-12-04
 - [x] varanus-settings 0.2.0: zram (size = RAM, zstd, priority 100) + swappiness 100,
-      page-cluster 0; local build + install test pass (2026-12-04)
+      page-cluster 0; local build + install test pass, built on OBS `:Core` (2026-12-04)
 - [ ] varanus-settings: remaining `system-config.md` items
 - [ ] Run `tests/varanus-settings/verify.sh` on a booted Varanus system
 - [ ] varanus-base (hard requires on essentials)

@@ -87,8 +87,10 @@ cd <pkgdir> && ../tools/tw --build osc build --alternative-project=<project> --l
   `gh api repos/Nwyfre/Varanus-Linux/hooks/720600209/deliveries --jq '.[]|"\(.event) \(.status_code)"'`.
   Workflow runs are visible in the OBS web UI under the token. `osc api /workflow_runs`
   returns 404.
-- Still unverified: that `trigger_services` creates a new revision when the subdir
-  changes. Check with `osc log <project> <pkg>` after the next push that touches it.
+- Verified 2026-12-04 (push of cf647fc, varanus-settings 0.2.0): `trigger_services` in
+  `.obs/workflows.yml` re-syncs scmsync packages. r2 appeared 4 s after the webhook
+  delivery and built without manual steps. So after a push, just check
+  `osc log <project> <pkg>` (new revision) and `osc results`.
 
 ## First-time setup (user action, once)
 

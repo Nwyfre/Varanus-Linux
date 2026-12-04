@@ -75,8 +75,9 @@ OBS clones and builds it directly, so there's no `osc commit` and no duplicate s
   whole-project scmsync (`_config`), which the OBS guide calls more limited.
 - Requires a public repo. Upstream tarballs must come from git, LFS or `manual`-mode
   services, since build.opensuse.org workers have no network.
-- To verify on the first package: that `trigger_services` on push re-syncs an scmsync
-  package. The fallback is a per-package runservice webhook (`/trigger/webhook?id=`).
+- Verified 2026-12-04: `trigger_services` on push re-syncs an scmsync package (a push
+  to main produced a new OBS revision within seconds and it built). The per-package
+  runservice webhook (`/trigger/webhook?id=`) fallback isn't needed.
 
 Alternatives considered: whole-project scmsync with `_manifest` + `_config` (least
 duplication, more limited); `osc commit` from `osc/` checkouts (duplicate source of truth).
