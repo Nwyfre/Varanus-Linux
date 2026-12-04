@@ -3,9 +3,7 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Commit + push varanus-settings 0.3.0 / varanus-base 0.2.0 (sched-ext), then check
-   `tools/tw osc results home:johnny_swingdice:Varanus:Core` (both should rebuild via scmsync)
-2. ananicy-cpp + CachyOS rules in `:Gaming` (not packaged in Tumbleweed)
+1. ananicy-cpp + CachyOS rules in `:Gaming` (not packaged in Tumbleweed)
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -58,7 +56,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       On OBS `:Core` via scmsync, built there 2026-12-04
 - [x] sched-ext: varanus-settings 0.3.0 presets `scx.service` (scx_flash) on, with a
       `%triggerin -- scx` for install order; varanus-base 0.2.0 requires `scx`. Local
-      builds + both install tests pass (2026-12-04; docs/research/sched-ext.md)
+      builds + both install tests pass; built on OBS `:Core` (2026-12-04; docs/research/sched-ext.md)
 - [ ] KIWI `config.sh`: enable `scx.service` explicitly (don't rely on scriptlet order)
 - [ ] (optional) Report to Tumbleweed: `libgamemodeauto0-32bit` doesn't require
       `libgamemode0-32bit` (the 64-bit pair does), so 32-bit GameMode breaks without it
