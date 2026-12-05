@@ -1,0 +1,6 @@
+-------------------------------------------------------------------
+Sat Dec  5 18:00:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Throwaway probe: remote asset fetch + .asc check of the CachyOS
+  release tarball, and module signing with the project cert
+

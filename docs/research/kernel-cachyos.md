@@ -59,9 +59,48 @@ SELinux, AppArmor, module compression (zstd), BTF, sched_ext, ntsync and zram al
 - `home:Aisen:linux-cachyos`: failed, last changed in February.
 - `home:Pihaar:cachyos-rhel`: RHEL, not relevant.
 
+## KMP macros with a standalone flavor (tested 2026-12-05)
+Run: `docker run --rm -v "$PWD/tests/kernel-cachyos:/t:ro" opensuse/tumbleweed bash /t/kmp-flavor.sh`
+
+Setup: kernel-default-devel + kernel-macros 7.3.7-1.1. The test clones the `default`
+obj tree as a fake `cachyos` flavor (kernelrelease `7.3.7-1-cachyos`) and builds a
+one-file KMP with `%kernel_module_package` (no flavor arguments).
+
+| Case | KMPs built | Module file | vermagic | Deps |
+|---|---|---|---|---|
+| A: `default` + `cachyos` trees | `hello-kmp-cachyos`, `hello-kmp-default` | `/usr/lib/modules/7.3.7-1-<flavor>/updates/hello.ko` | `7.3.7-1-<flavor>` | `ksym(<flavor>:…)`, `Enhances: kernel-<flavor>`, `Supplements: packageand(kernel-<flavor>:hello)` |
+| B: only `cachyos` | `hello-kmp-cachyos` | `/usr/lib/modules/7.3.7-1-cachyos/updates/hello.ko` | `7.3.7-1-cachyos` | same, `cachyos` |
+
+How the macros find a flavor (read from `macros.kernel-source` and
+`kernel-module-subpackage` in kernel-macros, and `find-requires.ksyms` in rpm-config-SUSE):
+- Flavors are the entries of `/usr/src/linux-obj/%_target_cpu/`. For each one the macro
+  runs `make -C <dir> kernelrelease` and takes `kver` = the release minus its last
+  `-` field. The module dir is `/usr/lib/modules/<kver>-<flavor>`, so the directory
+  name must equal the release suffix (`cachyos` ↔ `7.3.7-2-cachyos`).
+- `make kernelrelease` doesn't read `include/config/kernel.release`. `scripts/setlocalversion`
+  recomputes it from `CONFIG_LOCALVERSION` in `include/config/auto.conf` plus any
+  `localversion*` files in the obj and source trees. SUSE puts the whole suffix in
+  `CONFIG_LOCALVERSION` (`"-1-default"`) and ships no localversion files.
+- KMP Requires are `ksym(<flavor>:<symbol>) = <crc>`, taken from `modprobe
+  --dump-modversions`. Without `MODVERSIONS` there are no CRCs, so a KMP isn't tied to the kernel ABI.
+- `find-requires.ksyms` skips packages named `kernel-*`, so the kernel itself gets no ksym Requires.
+
+What this means for the kernel-cachyos spec:
+- kernel-cachyos-devel must ship `/usr/src/linux-<krel-base>-obj/x86_64/cachyos` (Makefile
+  with `KBUILD_OUTPUT`, `.config`, `include/config/auto.conf`, `Module.symvers`, generated
+  headers, scripts) plus a `%ghost` `/usr/src/linux-obj/x86_64/cachyos` symlink set in
+  `%post`, as kernel-default-devel does.
+- Put the release suffix in `CONFIG_LOCALVERSION` (`-<pkgrel>-cachyos`), not in the
+  CachyOS `localversion.10`/`.20` files. Otherwise the devel package has to ship those
+  files too, or the KMP macro computes the wrong kver.
+- The package must be named `kernel-cachyos` (the KMP `Enhances`/`Supplements` use
+  `kernel-<flavor>`), and it must provide `ksym(cachyos:…)` with CRCs that match `Module.symvers`.
+  Not tested: SUSE's provides generator on a non-SUSE kernel (Vertigo.Red uses it).
+- KMP specs should `BuildRequires: kernel-cachyos-devel`, not
+  `%kernel_module_package_buildreqs` (that pulls `kernel-syms`, i.e. SUSE's flavors), and
+  can name the flavor (`%kernel_module_package cachyos`). The macros need no change.
+
 ## Still to verify
-- SUSE's KMP macros (`%kernel_module_package`) expect the kernel-source devel layout
-  (`/usr/src/linux-<ver>-obj/<arch>/<flavor>`). Does a standalone flavor work with it?
 - How pesign-obs-integration signs vmlinuz and modules in a home project, and which
   keyring trusts the project cert after MOK enrollment.
 - Server-side fetching of a 270 MB tarball plus `.asc` on build.opensuse.org

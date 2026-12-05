@@ -1,0 +1,11 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Throwaway project for tests/obs-probe (see README.md). Delete after the probe. -->
+<project name="home:johnny_swingdice:Varanus:Probe">
+  <title>Varanus Linux: probe (throwaway)</title>
+  <description>Short-lived OBS probe for kernel-cachyos: remote asset fetch and module signing. Source: https://github.com/Nwyfre/Varanus-Linux tests/obs-probe</description>
+  <person userid="johnny_swingdice" role="maintainer"/>
+  <repository name="tumbleweed">
+    <path project="openSUSE:Factory" repository="snapshot"/>
+    <arch>x86_64</arch>
+  </repository>
+</project>

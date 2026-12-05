@@ -1,0 +1,5 @@
+# hello.ko is a kernel module kept outside /usr/lib/modules on purpose (the probe must
+# not look like a KMP). rpmlint checks it as a userspace ELF: modules are never
+# dynamically linked and have no PT_GNU_STACK segment.
+addFilter("statically-linked-binary /usr/libexec/varanus-obs-probe/hello.ko")
+addFilter("missing-PT_GNU_STACK-section /usr/libexec/varanus-obs-probe/hello.ko")
