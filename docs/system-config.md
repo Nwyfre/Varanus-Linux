@@ -14,7 +14,8 @@ Stock Tumbleweed values for each item: `docs/research/tw-defaults.md`.
       (0.2.0; docs/research/zram.md)
 - [x] sched-ext: Tumbleweed's `scx.service` with `scx_flash`, enabled by preset (0.3.0), not
       `scx_loader` (decisions.md; docs/research/sched-ext.md)
-- [ ] `ananicy-cpp` + CachyOS rules: packaged in `:Gaming` (2026-12-04); not yet enabled or required
+- [x] `ananicy-cpp` + CachyOS rules: packaged in `:Gaming` (2026-12-04); required by
+      varanus-gaming 0.1.0, `ananicy-cpp.service` enabled by varanus-settings 0.4.0 preset
 - [x] Audio stack as hard Requires in varanus-base 0.1.0: pipewire, wireplumber,
       pipewire-pulseaudio, pipewire-alsa (wireplumber only Recommends the PulseAudio
       server that Proton/winepulse uses). No global low-latency profile: Tumbleweed's
@@ -27,7 +28,8 @@ Stock Tumbleweed values for each item: `docs/research/tw-defaults.md`.
 - [ ] `memlock` limit: needs a concrete consumer. `nofile` needs nothing: systemd's
       default 1024:524288 already covers esync
 - [ ] Btrfs zstd compression (installer/KIWI fstab, not a settings file); fontconfig tweaks
-- [ ] systemd presets enabling the above
+- [x] systemd presets enabling the above (`80-varanus.preset`: scx, ananicy-cpp, lactd).
+      Images still enable them explicitly in KIWI `config.sh` (roadmap Phase 2)
 - Keep: SELinux, firewalld, snapper, CPU mitigations. Skip: TLP (conflicts with power-profiles-daemon)
 
 ## Preinstalled gaming software (varanus-base / gaming meta-package)

@@ -45,8 +45,8 @@ OBS builds, signs, and publishes all packages, repos, and the ISO. A few gaps ge
 small external helpers:
 - **GitHub** hosts the source of truth (this repo). OBS builds straight from it via
   per-package scmsync (see "Source delivery" below).
-- **GitHub Actions** handles scheduled polling of upstream (CachyOS `linux-cachyos`,
-  kernel.org), because OBS has no cron. It also runs QEMU boot tests on the ISO
+- **GitHub Actions** handles scheduled polling of upstream (CachyOS `linux-cachyos`
+  and `CachyOS/linux` releases), because OBS has no cron. It also runs QEMU boot tests on the ISO
   before `osc release`.
 
 Revisit self-hosted OBS only if we want a full Tumbleweed rebuild. That is likely
@@ -88,13 +88,31 @@ OBS clones and builds it directly, so there's no `osc commit` and no duplicate s
 Alternatives considered: whole-project scmsync with `_manifest` + `_config` (least
 duplication, more limited); `osc commit` from `osc/` checkouts (duplicate source of truth).
 Reason: keeps this repo the only source of truth with the least moving parts.
+Exception (2026-12-05): kernel-cachyos fetches CachyOS's signed release tarball
+server-side instead of using `obs_scm` (see "Kernel"). Its spec and config overlay still
+live here.
 
 ### Kernel: separate `kernel-cachyos` package
-It is built from upstream sources plus the CachyOS patchset and config, adapted for
-openSUSE (SELinux, dracut, module signing). It is not layered on SUSE's
-`kernel-source`. Secure Boot uses the OBS project cert via `pesign-obs-integration`,
-which users enroll once through MOK. Kernel modules (KMPs) must be built against
-this flavor.
+It is built from CachyOS's kernel sources and config, adapted for openSUSE (SELinux,
+dracut, module signing). It is not layered on SUSE's `kernel-source`. Secure Boot uses
+the OBS project cert via `pesign-obs-integration`, which users enroll once through MOK.
+Kernel modules (KMPs) must be built against this flavor.
+- **Sources** (2026-12-05): the pre-patched, PGP-signed `CachyOS/linux` release
+  tarball (`cachyos-<ver>-<rel>.tar.gz` + `.asc`), fetched server-side on OBS and verified
+  against Peter Jung (E8B9AA39F054E30E8290D492C3C4820857F654FE) and Eric Naim
+  (E18447AC260021D31F3FF6C4C8A2A4774B8B63C4). This is an exception to "Source delivery":
+  `obs_scm` would clone the whole kernel history. Alternative: the kernel.org tarball plus a
+  patch we derive by diffing CachyOS/linux's tag against the kernel.org tag (large, unsigned,
+  and ours to carry).
+- **Compiler** (2026-12-05): GCC, like CachyOS's `linux-cachyos-gcc`. Clang ThinLTO
+  (CachyOS's default) comes later as a measured change. Reason: same toolchain as
+  Tumbleweed's kernel and SUSE's KMP macros, shorter OBS builds, and fewer unknowns
+  while booting, signing and KMPs are proven. Alternative: ThinLTO from the start
+  (KMPs then need `LLVM=1`, and OBS builds get heavier).
+- Changed 2026-12-05: was "upstream sources plus the CachyOS patchset". CachyOS no
+  longer publishes a base patch (`kernel-patches/7.3` has only `misc/` and `sched/`); the
+  patchset now ships only inside the `CachyOS/linux` tree. Evidence:
+  docs/research/kernel-cachyos.md.
 
 ### Patterns and recommends (adopted from GeckoLinux)
 Verified in a Tumbleweed container on 2026-12-03:

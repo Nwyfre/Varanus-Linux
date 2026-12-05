@@ -3,8 +3,9 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Pick the next phase: Phase 1 (kernel-cachyos) or the remaining Phase 2 items.
-   Phase 3 has Heroic left (waits on Tumbleweed) plus the optional ananicy-rules report.
+1. Phase 1 (kernel-cachyos): verify the three unknowns in the roadmap's Phase 1 list
+   (KMP macros + devel layout, pesign/MOK, server-side tarball fetch), then write the spec.
+   Evidence so far: docs/research/kernel-cachyos.md.
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -33,10 +34,18 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       `osc build` in your own terminal and pick `1` at the trust prompt (see /osc skill)
 
 ## Phase 1: kernel-cachyos
-- [ ] Spec from upstream + CachyOS patchset/config, adapted for openSUSE (SELinux, dracut, module signing)
+- [x] Research upstream layout + Tumbleweed integration; decisions.md "Kernel" (sources:
+      CachyOS release tarball; compiler: GCC) (2026-12-05; docs/research/kernel-cachyos.md)
+- [ ] Verify before the spec: SUSE KMP macros with a standalone flavor's devel layout;
+      pesign-obs-integration signing + MOK keyring in a home project; server-side fetch +
+      signature check of the 270 MB tarball on build.opensuse.org
+- [ ] Spec from the CachyOS release tarball + config (GCC, `GENERIC_V3`) with a Varanus
+      overlay (LSM list with selinux, `MODVERSIONS`, `ZSWAP_DEFAULT_ON` off, SHA256 signing),
+      using the `suse-kernel-rpm-scriptlets` hooks and `multiversion(kernel)`
+- [ ] `:Kernel` OBS project meta + prjconf
 - [ ] `_constraints` for large build workers
 - [ ] Secure Boot signing via pesign-obs-integration; MOK enrollment docs
-- [ ] GitHub Action: poll linux-cachyos + kernel.org → update spec → push → OBS builds
+- [ ] GitHub Action: poll linux-cachyos + `CachyOS/linux` releases → update spec → push → OBS builds
 - [ ] KMPs: nvidia-open, xpadneo, xone
 - [ ] kernel-cachyos must provide `kmod(ntsync.ko)` (varanus-settings requires it when a
       kernel is installed; see `docs/research/tw-defaults.md`) and `kmod(zram.ko)`
