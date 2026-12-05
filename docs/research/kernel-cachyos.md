@@ -100,10 +100,45 @@ What this means for the kernel-cachyos spec:
   `%kernel_module_package_buildreqs` (that pulls `kernel-syms`, i.e. SUSE's flavors), and
   can name the flavor (`%kernel_module_package cachyos`). The macros need no change.
 
+## Module signing: how SUSE does it (read 2026-12-05, OBS run pending)
+Sources: pesign-obs-integration 10.2+git20261118 (`README.md`, `brp-99-pesign`),
+`openSUSE:Factory/kernel-source/kernel-default.spec`, suse-kernel-rpm-scriptlets
+(`cert-pre`, `cert-posttrans`).
+- `# needssslcertforbuild` in the spec makes OBS put the project's X.509 cert in
+  `%_sourcedir/_projectcert.crt`. `brp-99-pesign` (end of `%install`) hashes the files
+  in `$BRP_PESIGN_FILES` into `OTHER/<name>.cpio.rsasign`. The OBS signer signs the
+  hashes, and a generated `pesign-repackage.spec` rebuilds the RPMs with signatures appended (`.ko`)
+  or embedded (EFI images).
+- kernel-default: the `.crt` files in `%_sourcedir` become `CONFIG_MODULE_SIG_KEY`
+  (cert only, no private key), so the project cert lands in the kernel's built-in
+  trusted keyring. `BRP_PESIGN_FILES="%modules_dir/%image *.ko"`. Modules are signed
+  by OBS, not by `make` (TW has `MODULE_SIG_ALL` unset). The cert is also shipped as
+  `/etc/uefi/certs/<sha1-8>.crt`, and every scriptlet gets `--certs <id>`.
+- So modules and KMPs signed by the same project key load without MOK. MOK is
+  only needed so shim boots the kernel: `cert-posttrans` runs `mokutil --import <crt>
+  --root-pw` (with `--ca-check`) when the system is UEFI and mokutil exists.
+- Overlay consequence: keep `MODULE_SIG_ALL` unset (CachyOS sets it; with a cert-only
+  key `make modules_install` can't sign).
+- Our project: `home:johnny_swingdice` has a GPG key (RSA 4096, id 92f2ed99017f0948)
+  and its subprojects inherit it. `_keyinfo?withsslcert=1` returns **no SSL cert** yet;
+  that OBS creates it on the first `needssslcertforbuild` build is unverified.
+- Open: mokutil is not required by the scriptlets (onlyRequires: who pulls it in?), and
+  what `--root-pw` does when root is locked.
+
+## Server-side tarball fetch: `#!RemoteAsset` (local run 2026-12-05, OBS run pending)
+- obs-scm-bridge 0.8.1 runs `/usr/lib/build/download_assets` when it runs as the OBS
+  service daemon (`OBS_SERVICE_DAEMON`). obs-build's spec parser (`Build/Rpm.pm`) reads a
+  `#!RemoteAsset: sha256:<hex>` line and binds it to the next `Source:` URL (macros expanded).
+- GitHub's release API lists a `sha256:` digest per asset, so the bump Action can
+  fill the line in without downloading: `cachyos-7.3.7-2.tar.gz` 270052763 bytes,
+  `sha256:48ac022acf159c0c0d6ef9a79868e6fefde20eaa78b02efd372d64607c6f8d86`.
+- Local run (`download_assets --noassetdir` + `tools/local-build` on a copy of
+  `tests/obs-probe/pkg/` in `build-out/`): both assets fetched and digest-checked;
+  `gpgv` with `pkg/cachyos.keyring` → "Good signature from Peter Jung" (key
+  E8B9AA39…54FE, signed 2026-12-01).
+- OBS run: `tests/obs-probe/README.md` (throwaway `home:johnny_swingdice:Varanus:Probe`).
+
 ## Still to verify
-- How pesign-obs-integration signs vmlinuz and modules in a home project, and which
-  keyring trusts the project cert after MOK enrollment.
-- Server-side fetching of a 270 MB tarball plus `.asc` on build.opensuse.org
-  (`download_files` service or source URL + keyring); `obs_scm` would clone the whole
-  kernel history.
+- On OBS (probe): the 270 MB asset fetch through scmsync, `_projectcert.crt` creation,
+  and a signed `hello.ko` (`modinfo -F signer`).
 - Whether a clang-built kernel complicates KMPs (they must build with `LLVM=1`).

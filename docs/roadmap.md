@@ -3,12 +3,12 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Phase 1 (kernel-cachyos): verify the three unknowns in the Phase 1 list (SUSE KMP
-   macros vs a standalone flavor's devel layout, pesign-obs-integration + MOK, server-side
-   fetch + `.asc` check of the 270 MB tarball), each as an /experiment or a small OBS test.
-   References: docs/research/kernel-cachyos.md; openSUSE `kernel-source` `rpm/kernel-binary.spec.in`;
-   `home:Vertigo.Red:kernels/kernel-cachyos` (working TW build, read-only reference).
-2. Then write the spec (GCC, `GENERIC_V3`, Varanus config overlay) and the `:Kernel` project.
+1. Run the OBS probe (sources already on main): create `home:johnny_swingdice:Varanus:Probe`
+   + the scmsync package per `tests/obs-probe/README.md`, then check the build log
+   (RemoteAsset fetch, gpgv, "Using signing certificate") and `modinfo -F signer` on the
+   signed `hello.ko`. Record results in docs/research/kernel-cachyos.md, delete `:Probe`.
+2. Then write the kernel-cachyos spec (GCC, `GENERIC_V3`, overlay, devel layout per
+   docs/research/kernel-cachyos.md "KMP macros") and the `:Kernel` project.
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -39,11 +39,15 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Phase 1: kernel-cachyos
 - [x] Research upstream layout + Tumbleweed integration; decisions.md "Kernel" (sources:
       CachyOS release tarball; compiler: GCC) (2026-12-05; docs/research/kernel-cachyos.md)
-- [ ] Verify before the spec: SUSE KMP macros with a standalone flavor's devel layout;
-      pesign-obs-integration signing + MOK keyring in a home project; server-side fetch +
-      signature check of the 270 MB tarball on build.opensuse.org
+- [x] KMP macros work with a standalone `cachyos` flavor (`tests/kernel-cachyos/kmp-flavor.sh`,
+      2026-12-05); spec requirements in docs/research/kernel-cachyos.md
+- [ ] OBS probe (`tests/obs-probe/`): server-side `#!RemoteAsset` fetch + `.asc` check of the
+      270 MB tarball (passes locally), and module signing with the project cert
+- [ ] Decide who pulls in `mokutil` (scriptlets don't require it) and how `--root-pw`
+      MOK enrollment works when root is locked
 - [ ] Spec from the CachyOS release tarball + config (GCC, `GENERIC_V3`) with a Varanus
-      overlay (LSM list with selinux, `MODVERSIONS`, `ZSWAP_DEFAULT_ON` off, SHA256 signing),
+      overlay (LSM list with selinux, `MODVERSIONS`, `ZSWAP_DEFAULT_ON` off, SHA256 signing,
+      `MODULE_SIG_ALL` off, `CONFIG_LOCALVERSION=-<rel>-cachyos`),
       using the `suse-kernel-rpm-scriptlets` hooks and `multiversion(kernel)`
 - [ ] `:Kernel` OBS project meta + prjconf
 - [ ] `_constraints` for large build workers
