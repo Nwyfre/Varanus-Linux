@@ -3,12 +3,9 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Run the OBS probe (sources already on main): create `home:johnny_swingdice:Varanus:Probe`
-   + the scmsync package per `tests/obs-probe/README.md`, then check the build log
-   (RemoteAsset fetch, gpgv, "Using signing certificate") and `modinfo -F signer` on the
-   signed `hello.ko`. Record results in docs/research/kernel-cachyos.md, delete `:Probe`.
-2. Then write the kernel-cachyos spec (GCC, `GENERIC_V3`, overlay, devel layout per
-   docs/research/kernel-cachyos.md "KMP macros") and the `:Kernel` project.
+1. Write the kernel-cachyos spec (GCC, `GENERIC_V3`, overlay, devel layout per
+   docs/research/kernel-cachyos.md "KMP macros") and the `:Kernel` project. The OBS probe
+   confirmed the `#!RemoteAsset` fetch and project-cert module signing (same doc).
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -41,8 +38,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       CachyOS release tarball; compiler: GCC) (2026-12-05; docs/research/kernel-cachyos.md)
 - [x] KMP macros work with a standalone `cachyos` flavor (`tests/kernel-cachyos/kmp-flavor.sh`,
       2026-12-05); spec requirements in docs/research/kernel-cachyos.md
-- [ ] OBS probe (`tests/obs-probe/`): server-side `#!RemoteAsset` fetch + `.asc` check of the
-      270 MB tarball (passes locally), and module signing with the project cert
+- [x] OBS probe (`tests/obs-probe/`): server-side `#!RemoteAsset` fetch + `.asc` check of the
+      270 MB tarball, and module signing with the project cert (2026-12-05; `:Probe` deleted)
 - [ ] Decide who pulls in `mokutil` (scriptlets don't require it) and how `--root-pw`
       MOK enrollment works when root is locked
 - [ ] Spec from the CachyOS release tarball + config (GCC, `GENERIC_V3`) with a Varanus

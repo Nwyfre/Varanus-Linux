@@ -100,7 +100,7 @@ What this means for the kernel-cachyos spec:
   `%kernel_module_package_buildreqs` (that pulls `kernel-syms`, i.e. SUSE's flavors), and
   can name the flavor (`%kernel_module_package cachyos`). The macros need no change.
 
-## Module signing: how SUSE does it (read 2026-12-05, OBS run pending)
+## Module signing: how SUSE does it (read 2026-12-05, OBS-verified 2026-12-05)
 Sources: pesign-obs-integration 10.2+git20261118 (`README.md`, `brp-99-pesign`),
 `openSUSE:Factory/kernel-source/kernel-default.spec`, suse-kernel-rpm-scriptlets
 (`cert-pre`, `cert-posttrans`).
@@ -120,12 +120,16 @@ Sources: pesign-obs-integration 10.2+git20261118 (`README.md`, `brp-99-pesign`),
 - Overlay consequence: keep `MODULE_SIG_ALL` unset (CachyOS sets it; with a cert-only
   key `make modules_install` can't sign).
 - Our project: `home:johnny_swingdice` has a GPG key (RSA 4096, id 92f2ed99017f0948)
-  and its subprojects inherit it. `_keyinfo?withsslcert=1` returns **no SSL cert** yet;
-  that OBS creates it on the first `needssslcertforbuild` build is unverified.
+  and its subprojects inherit it. Before the probe, `_keyinfo?withsslcert=1` returned no
+  SSL cert. After the first `needssslcertforbuild` build (in `:Probe`) it returns one:
+  serial `0x79f7b4a6cda31344ca0633ac67e12db37a035a33`, RSA 4096,
+  `CN=home:johnny_swingdice OBS Project`, valid 2026-12-03 to 2029-02-10 (same window as
+  the GPG key). So OBS creates the cert on demand, and `:Kernel` will inherit it.
+- OBS run (see "OBS probe results" below): the signed `hello.ko` carries the project cert.
 - Open: mokutil is not required by the scriptlets (onlyRequires: who pulls it in?), and
   what `--root-pw` does when root is locked.
 
-## Server-side tarball fetch: `#!RemoteAsset` (local run 2026-12-05, OBS run pending)
+## Server-side tarball fetch: `#!RemoteAsset` (local + OBS run 2026-12-05)
 - obs-scm-bridge 0.8.1 runs `/usr/lib/build/download_assets` when it runs as the OBS
   service daemon (`OBS_SERVICE_DAEMON`). obs-build's spec parser (`Build/Rpm.pm`) reads a
   `#!RemoteAsset: sha256:<hex>` line and binds it to the next `Source:` URL (macros expanded).
@@ -136,9 +140,24 @@ Sources: pesign-obs-integration 10.2+git20261118 (`README.md`, `brp-99-pesign`),
   `tests/obs-probe/pkg/` in `build-out/`): both assets fetched and digest-checked;
   `gpgv` with `pkg/cachyos.keyring` → "Good signature from Peter Jung" (key
   E8B9AA39…54FE, signed 2026-12-01).
-- OBS run: `tests/obs-probe/README.md` (throwaway `home:johnny_swingdice:Varanus:Probe`).
+- OBS run: works; see "OBS probe results" below.
+
+## OBS probe results (2026-12-05)
+Repro: `tests/obs-probe/README.md` (throwaway `home:johnny_swingdice:Varanus:Probe`,
+repo `tumbleweed` = openSUSE:Factory/snapshot, package synced by scmsync from main at d26f927).
+The project was deleted after the run.
+
+| Check | Result |
+|---|---|
+| scmsync fetches `#!RemoteAsset` sources server-side | Yes. `osc ls -l` lists `cachyos-7.3.7-2.tar.gz` (270052763 bytes) and `.asc` in r1, within about 1 min of the package meta |
+| `gpgv` with `cachyos.keyring` in `%prep` | `Good signature from "Peter Jung <admin@ptr1337.dev>"` (key E8B9AA39…54FE) |
+| `_projectcert.crt` present with `# needssslcertforbuild` | Yes: `subject=CN=home:johnny_swingdice OBS Project` (first build; no cert existed before) |
+| `brp-99-pesign` | `Using signing certificate …/_projectcert.crt`, `Creating …/OTHER/varanus-obs-probe.cpio.rsasign` |
+| Repackage pass | OBS ran a second job, `build pesign-repackage.spec`, on another worker. Status went building → scheduled → building → finished → succeeded, about 7 min in total |
+| Signed module (`modinfo -F` on `hello.ko` from `osc getbinaries`) | signer `home:johnny_swingdice OBS Project`, sig_key `79:F7:B4:…:5A:33` (= cert serial), sig_hashalgo `sha256`; trailer `~Module signature appended~` |
+
+Notes: the tools container has no `modinfo` (kmod); the host's was used on the extracted file.
+`BRP_PESIGN_FILES` exported in `%install` was enough. No prjconf change was needed.
 
 ## Still to verify
-- On OBS (probe): the 270 MB asset fetch through scmsync, `_projectcert.crt` creation,
-  and a signed `hello.ko` (`modinfo -F signer`).
 - Whether a clang-built kernel complicates KMPs (they must build with `LLVM=1`).
