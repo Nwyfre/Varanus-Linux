@@ -3,11 +3,7 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Apply the varanus-gaming package meta (on main since dd547d7; the guard asks the user):
-   `tools/tw osc meta pkg -F obs/packages/varanus-gaming.meta.xml home:johnny_swingdice:Varanus:Gaming varanus-gaming`,
-   then check `tools/tw osc results home:johnny_swingdice:Varanus:Gaming`. Also confirm
-   `:Core` published varanus-settings 0.4.0 (scheduled after the push, 2026-12-04)
-2. Next Phase 3 item: gaming package set (what Tumbleweed lacks or ships outdated).
+1. Next Phase 3 item: gaming package set (what Tumbleweed lacks or ships outdated).
    Use `tools/tw-pkg plan <pkg>` to see what each one pulls in with Recommends off
 
 ## Phase 0: Setup
@@ -80,7 +76,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] varanus-gaming 0.1.0 (decisions.md "Gaming meta-package") requires ananicy-cpp,
       the rules and varanus-base; varanus-settings 0.4.0 presets `ananicy-cpp.service` on
       with a `%triggerin`. Local builds + `tests/varanus-gaming/install-test.sh` (3 install
-      orders) pass (2026-12-04)
+      orders) pass (2026-12-04). On OBS: varanus-gaming 0.1.0 in `:Gaming` and
+      varanus-settings 0.4.0 in `:Core` built and published (2026-12-05)
 - [ ] (optional) Report to CachyOS/ananicy-rules: 1.1.50 fails its own `lint.py` (type
       "TODO" for tumblerd, duplicate spectacle/ds.exe, 2 malformed lines); harmless at runtime
 - [ ] Gaming package set; package what Tumbleweed lacks or has outdated (Proton, …)
