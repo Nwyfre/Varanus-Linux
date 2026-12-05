@@ -3,9 +3,9 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Push, then apply `obs/packages/Bottles.meta.xml` to `:Gaming` and confirm Bottles 67.7,
-   varanus-gaming 0.2.0 and varanus-settings 0.5.0 build on OBS (local builds and
-   install tests pass, 2026-12-05)
+1. Small Phase 3 leftovers: `tools/tw-pkg plan` failure output; check what
+   game-devices-udev covers beyond steam-devices. Heroic waits on Tumbleweed.
+2. Then pick the next phase: Phase 1 (kernel-cachyos) or the remaining Phase 2 items
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -82,13 +82,14 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [ ] (optional) Report to CachyOS/ananicy-rules: 1.1.50 fails its own `lint.py` (type
       "TODO" for tumblerd, duplicate spectacle/ds.exe, 2 malformed lines); harmless at runtime
 - [x] Gaming package set audited against Tumbleweed; decisions.md "Gaming package set" (2026-12-05)
-- [ ] Bottles 67.7 in `bottles/` (imported from games:tools; License tag adds the bundled
+- [x] Bottles 67.7 in `bottles/` (imported from games:tools; License tag adds the bundled
       ProtonDB/winetricks data; unused zh_Hans/zh_Hant catalogs dropped): local build +
-      meson tests pass (2026-12-05). Pending: meta applied and built on OBS `:Gaming`
-- [ ] varanus-gaming 0.2.0 (Tumbleweed gaming apps, Bottles, Wine's needed Recommends
+      meson tests pass. On OBS `:Gaming` via scmsync, built and published, rpmlint
+      clean (2026-12-05)
+- [x] varanus-gaming 0.2.0 (Tumbleweed gaming apps, Bottles, Wine's needed Recommends
       promoted) and varanus-settings 0.5.0 (`lactd.service` preset + `%triggerin -- lact`):
       local builds + `tests/varanus-gaming/install-test.sh` (3 orders, 20 checks each)
-      pass (2026-12-05). Pending: built on OBS
+      pass. Built and published on OBS `:Gaming` / `:Core` (2026-12-05)
 - [ ] Add Heroic once Tumbleweed's heroic-games-launcher installs again (needs
       `libwoff2dec.so.1.0.2`, 2026-12-05)
 - [ ] `tools/tw-pkg plan` prints no reason when the solver fails (exit 4, e.g. heroic)
