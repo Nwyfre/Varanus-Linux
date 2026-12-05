@@ -3,9 +3,12 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Phase 1 (kernel-cachyos): verify the three unknowns in the roadmap's Phase 1 list
-   (KMP macros + devel layout, pesign/MOK, server-side tarball fetch), then write the spec.
-   Evidence so far: docs/research/kernel-cachyos.md.
+1. Phase 1 (kernel-cachyos): verify the three unknowns in the Phase 1 list (SUSE KMP
+   macros vs a standalone flavor's devel layout, pesign-obs-integration + MOK, server-side
+   fetch + `.asc` check of the 270 MB tarball), each as an /experiment or a small OBS test.
+   References: docs/research/kernel-cachyos.md; openSUSE `kernel-source` `rpm/kernel-binary.spec.in`;
+   `home:Vertigo.Red:kernels/kernel-cachyos` (working TW build, read-only reference).
+2. Then write the spec (GCC, `GENERIC_V3`, Varanus config overlay) and the `:Kernel` project.
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
