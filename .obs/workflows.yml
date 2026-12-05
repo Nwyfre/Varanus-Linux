@@ -28,6 +28,9 @@ sync_on_push:
     - trigger_services:
         project: home:johnny_swingdice:Varanus:Gaming
         package: Bottles
+    - trigger_services:
+        project: home:johnny_swingdice:Varanus:Gaming
+        package: game-devices-udev
   filters:
     event: push
     branches:

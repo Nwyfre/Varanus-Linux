@@ -30,7 +30,11 @@ exec "$REPO/tools/tw" bash -c '
               # result does not depend on the zypp drop-ins shipped in the container image.
               solve() { local out rc=0
                 out=$(zypper -n -x in -D --allow-unsigned-rpm "$@" 2>&1) || rc=$?
-                if (( rc )); then sed -n "s/.*<message type=\"error\">\(.*\)<\/message>.*/\1/p" <<<"$out" \
+                # Errors come as <message type="error"> lines (e.g. unknown package) or,
+                # for solver problems, as a multi-line <prompt><description> block.
+                if (( rc )); then echo "zypper failed (exit $rc):" >&2
+                  sed -n -e "s/.*<message type=\"error\">\(.*\)<\/message>.*/\1/p" \
+                    -e "/<description>/,/<\/description>/{s/<\/\?description>//g;/^\s*$/d;p}" <<<"$out" \
                   | sed "s/&apos;/\x27/g; s/&quot;/\"/g; s/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g" >&2; return "$rc"; fi
                 sed -n "/<to-install>/,/<\/to-install>/ s/.*<solvable type=\"\([^\"]*\)\" name=\"\([^\"]*\)\" edition=\"\([^\"]*\)\".*/\2 \3 (\1)/p" <<<"$out" \
                   | sed "s/ (package)\$//" | sort; }

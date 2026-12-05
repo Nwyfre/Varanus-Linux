@@ -24,6 +24,7 @@ Varanus Linux is an independent project and is not affiliated with or endorsed b
 | `ananicy-cpp/` | `ananicy-cpp` auto nice daemon (`:Gaming`) |
 | `ananicy-rules-cachyos/` | CachyOS rules for ananicy-cpp (`:Gaming`) |
 | `bottles/` | `Bottles` Wine prefix manager, imported from games:tools (`:Gaming`) |
+| `game-devices-udev/` | `game-devices-udev` controller udev rules, without the Stadia flashing rules (`:Gaming`) |
 | `patterns/` | `patterns-varanus`: opt-in patterns for existing Tumbleweed users |
 | `branding/` | Release and branding packages |
 | `images/` | KIWI live ISO description |

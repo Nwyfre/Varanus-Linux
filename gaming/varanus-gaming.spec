@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-gaming
-Version:        0.2.0
+Version:        0.2.1
 Release:        0
 Summary:        Varanus Linux gaming packages
 License:        MIT
@@ -21,10 +21,15 @@ Source0:        LICENSE
 # - ananicy-cpp: auto nice daemon; varanus-settings' preset enables ananicy-cpp.service.
 #   It only requires the virtual "ananicy-rules", so name the rule set we ship.
 # - Bottles: Wine prefix manager (decisions.md "Gaming package set").
+# - game-devices-udev: controller udev rules that add to steam-devices (21 more devices,
+#   joystick classification for 8BitDo pads); docs/research/game-devices-udev.md.
 # From Tumbleweed (decisions.md "Gaming package set"); steam and wine-mono come from
 # the Non-OSS repo:
-# - steam pulls in steam-devices and the 32-bit Vulkan driver matching each installed
-#   64-bit one. ProtonPlus installs GE-Proton/proton-cachyos (no Proton RPM).
+# - steam pulls in the 32-bit Vulkan driver matching each installed 64-bit one.
+#   steam-devices (udev rules giving the logged-in user access to controllers' hidraw
+#   nodes, for Steam Input) only has "Supplements: steam", which onlyRequires ignores,
+#   so it is required here (docs/research/game-devices-udev.md).
+#   ProtonPlus installs GE-Proton/proton-cachyos (no Proton RPM).
 #   Heroic is left out while Tumbleweed's heroic-games-launcher can't be installed
 #   (needs libwoff2dec.so.1.0.2, 2026-12-05).
 # - wine-staging requires wine-staging-32bit. These are Recommends upstream, promoted
@@ -45,6 +50,7 @@ Requires:       Mesa-libGL1-32bit
 Requires:       ProtonPlus
 Requires:       ananicy-cpp
 Requires:       ananicy-rules-cachyos
+Requires:       game-devices-udev
 Requires:       gamescope
 Requires:       goverlay
 Requires:       lact
@@ -55,6 +61,7 @@ Requires:       mangohud-32bit
 Requires:       pipewire-alsa-32bit
 Requires:       protontricks
 Requires:       steam
+Requires:       steam-devices
 Requires:       varanus-base
 Requires:       vkbasalt
 Requires:       wine-gecko
@@ -69,8 +76,11 @@ on top of varanus-base:
 - ananicy-cpp with the CachyOS rules, which renices and reprioritizes known
   processes (games, compilers, background services), started at boot
 - Bottles, a Wine prefix manager
+- game-devices-udev, udev rules that give the logged-in user access to more game
+  controllers and VR devices
 
-and the gaming software that Tumbleweed ships: Steam, Lutris, ProtonPlus, Wine
+and the gaming software that Tumbleweed ships: Steam (with its controller udev
+rules), Lutris, ProtonPlus, Wine
 (staging, with Gecko, Mono and the 32-bit libraries games need), winetricks,
 protontricks, gamescope, MangoHud, vkBasalt, GOverlay and LACT.
 

@@ -39,7 +39,9 @@ Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
   Steam or ProtonPlus; no Proton RPM
 - Tools: gamescope, MangoHud, GameMode, vkBasalt, GOverlay (64- and 32-bit where they apply)
 - Graphics: Mesa + Vulkan for AMD/Intel (64- and 32-bit), LACT (`lactd.service`)
-- Controllers: game-devices-udev; xpadneo/xone KMPs built for kernel-cachyos
+- Controllers: steam-devices and game-devices-udev (ours, `:Gaming`, without the Stadia
+  flashing rules), both required by varanus-gaming (docs/research/game-devices-udev.md);
+  xpadneo/xone KMPs built for kernel-cachyos
 - Flatpak with Flathub preconfigured. From Flathub: OBS Studio, Discord
 - Audit: promote truly needed Recommends (e.g. 32-bit Vulkan for Steam) to Requires,
   because recommends are off

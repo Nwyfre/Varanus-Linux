@@ -1,4 +1,14 @@
 -------------------------------------------------------------------
+Sat Dec  5 13:16:46 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.1:
+  * Require steam-devices: it only supplements steam, and
+    Supplements are ignored with solver.onlyRequires, so controllers
+    had no hidraw access for Steam Input
+  * Require game-devices-udev (built in :Gaming) for controllers
+    that steam-devices doesn't cover
+
+-------------------------------------------------------------------
 Sat Dec  5 12:41:02 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.2.0:

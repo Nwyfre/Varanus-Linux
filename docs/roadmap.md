@@ -3,8 +3,8 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Small Phase 3 leftovers: `tools/tw-pkg plan` failure output; check what
-   game-devices-udev covers beyond steam-devices. Heroic waits on Tumbleweed.
+1. Push game-devices-udev 1.1 and varanus-gaming 0.2.1, apply the game-devices-udev
+   OBS meta, and confirm both `:Gaming` builds. Heroic waits on Tumbleweed.
 2. Then pick the next phase: Phase 1 (kernel-cachyos) or the remaining Phase 2 items
 
 ## Phase 0: Setup
@@ -92,8 +92,16 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       pass. Built and published on OBS `:Gaming` / `:Core` (2026-12-05)
 - [ ] Add Heroic once Tumbleweed's heroic-games-launcher installs again (needs
       `libwoff2dec.so.1.0.2`, 2026-12-05)
-- [ ] `tools/tw-pkg plan` prints no reason when the solver fails (exit 4, e.g. heroic)
-- [ ] (later) game-devices-udev: check what steam-devices misses first
+- [x] `tools/tw-pkg plan` prints the solver problem or zypper error on failure (2026-12-05)
+- [x] game-devices-udev vs steam-devices compared; docs/research/game-devices-udev.md
+      (2026-12-05). Found steam-devices wasn't installed on Varanus (it only
+      Supplements steam)
+- [ ] game-devices-udev 1.1 in `game-devices-udev/` (Stadia flashing rules with whole-vendor
+      NXP/ARM/Freescale access stripped in %prep; the Stadia controller rules stay) and
+      varanus-gaming 0.2.1 (`Requires: steam-devices`, `game-devices-udev`): local builds
+      + rpmlint clean; `tests/varanus-gaming/install-test.sh` passes in all 3 orders
+      (2026-12-05). Next: push, apply
+      `obs/packages/game-devices-udev.meta.xml`, confirm both OBS `:Gaming` builds
 
 ## Phase 4: Optimized
 - [ ] `:Optimized` with curated `_link`s to openSUSE:Factory; `x86_64_v3` repo pathing to

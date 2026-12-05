@@ -3,7 +3,8 @@
 # Install-test varanus-gaming and the ananicy-cpp and lactd presets in a throwaway
 # Tumbleweed container, in each install order rpm can produce. The stock image has
 # Non-OSS enabled (steam, wine-mono). Run from the repo root after tools/local-build
-# for settings, base, gaming, bottles, ananicy-cpp and ananicy-rules-cachyos:
+# for settings, base, gaming, bottles, ananicy-cpp, ananicy-rules-cachyos and
+# game-devices-udev:
 #   for o in together ananicy-first settings-first; do
 #     docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-gaming:/t:ro" \
 #       opensuse/tumbleweed bash /t/install-test.sh "$o"; done
@@ -20,7 +21,8 @@ inst() { zypper -n -q --no-gpg-checks in "$@" >/dev/null || { echo "FAIL: [$orde
 # Built in :Gaming. The *-first orders install these before our settings package.
 ananicy=(/rpms/ananicy-cpp/ananicy-cpp-[0-9]*.x86_64.rpm
          /rpms/ananicy-rules-cachyos/ananicy-rules-cachyos-[0-9]*.noarch.rpm
-         /rpms/bottles/Bottles-[0-9]*.noarch.rpm)
+         /rpms/bottles/Bottles-[0-9]*.noarch.rpm
+         /rpms/game-devices-udev/game-devices-udev-[0-9]*.noarch.rpm)
 ours=(/rpms/settings/varanus-settings-[0-9]*.noarch.rpm
       /rpms/base/varanus-base-[0-9]*.noarch.rpm)
 gaming=(/rpms/gaming/varanus-gaming-[0-9]*.noarch.rpm)
@@ -43,7 +45,8 @@ check "preset: enable lactd.service" \
   grep -qx 'enable lactd.service' /usr/lib/systemd/system-preset/80-varanus.preset
 check "lactd.service enabled" quiet systemctl is-enabled lactd.service
 for p in Bottles steam wine-staging wine-staging-32bit wine-gecko wine-mono lutris ProtonPlus \
-         gamescope mangohud-32bit lact Mesa-libGL1-32bit libpulse0-32bit; do
+         gamescope mangohud-32bit lact Mesa-libGL1-32bit libpulse0-32bit \
+         steam-devices game-devices-udev; do
   check "installed: $p" quiet rpm -q "$p"
 done
 check "no unsatisfied dependencies (rpm -Va)" quiet bash -c '! rpm -Va --nofiles --nodigest --nosignature 2>&1 | grep -q "Unsatisfied"'

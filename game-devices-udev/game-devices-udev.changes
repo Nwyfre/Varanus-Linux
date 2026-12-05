@@ -1,0 +1,8 @@
+-------------------------------------------------------------------
+Sat Dec  5 13:21:28 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package 1.1:
+  * Built with meson; all vendor rule files installed
+  * Drop the Stadia firmware-flashing rules, which give the seat
+    user every NXP (1fc9) and ARM mbed (0d28) USB device and every
+    Freescale (15a2) hidraw device; the Stadia controller rules stay

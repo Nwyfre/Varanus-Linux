@@ -184,6 +184,13 @@ repo, so Varanus images enable it.
 - **Bottles:** not in Tumbleweed. We carry our own copy in `bottles/`, imported from
   `games:tools/Bottles` (every dependency is in Tumbleweed), and deliver it to `:Gaming`
   via scmsync like our other packages.
+- **Controller rules** (added 2026-12-05): `varanus-gaming` requires Tumbleweed's
+  steam-devices (it only Supplements steam, which onlyRequires ignores) and our
+  `game-devices-udev/`, which covers 21 more devices. Our copy drops upstream's Stadia
+  firmware-flashing rules, which give the session user every NXP and ARM mbed USB device.
+  The Stadia controller rules stay. Alternatives: steam-devices alone; gdu with
+  `-Dgoogle=false` (would also drop the Stadia controller). See
+  docs/research/game-devices-udev.md.
 Reason: least packaging work for a small team, and nothing on public OBS that may bundle
 patent-encumbered codecs.
 Alternatives considered: build Proton from source (needs Valve's Steam Runtime SDK

@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply once (after game-devices-udev/ is pushed to main):
+     tools/tw osc meta pkg -F obs/packages/game-devices-udev.meta.xml home:johnny_swingdice:Varanus:Gaming game-devices-udev -->
+<package name="game-devices-udev" project="home:johnny_swingdice:Varanus:Gaming">
+  <title>game-devices-udev</title>
+  <description>Udev rules for game controllers and VR devices (without the Stadia flashing rules). Built from game-devices-udev/ in https://github.com/Nwyfre/Varanus-Linux</description>
+  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=game-devices-udev#main</scmsync>
+</package>
