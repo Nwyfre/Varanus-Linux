@@ -1,0 +1,20 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply: tools/tw osc meta prj -F obs/kernel.meta.xml home:johnny_swingdice:Varanus:Kernel
+     kernel-cachyos and, later, its KMPs (nvidia-open, xpadneo, xone). Packages reach this
+     project through per-package scmsync (obs/packages/*.meta.xml). No prjconf of its own
+     yet. The kernel takes its -march from its config (GENERIC_V3, chosen per repository in
+     the spec), not from :Core's Optflags. Module/Secure Boot signing uses the project cert
+     inherited from home:johnny_swingdice (docs/research/kernel-cachyos.md). -->
+<project name="home:johnny_swingdice:Varanus:Kernel">
+  <title>Varanus Linux: Kernel</title>
+  <description>CachyOS kernel (kernel-cachyos) and kernel modules for Varanus Linux. Source of truth: https://github.com/Nwyfre/Varanus-Linux</description>
+  <person userid="johnny_swingdice" role="maintainer"/>
+  <!-- No <debuginfo>: kernel debug info is several GB; the spec disables it anyway. -->
+  <!-- :Core first, as in every subproject (decisions.md "CPU-target flags"), then the
+       Tumbleweed snapshot. -->
+  <repository name="x86_64_v3">
+    <path project="home:johnny_swingdice:Varanus:Core" repository="x86_64_v3"/>
+    <path project="openSUSE:Factory" repository="snapshot"/>
+    <arch>x86_64</arch>
+  </repository>
+</project>

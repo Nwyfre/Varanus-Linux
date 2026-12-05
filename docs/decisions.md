@@ -114,6 +114,17 @@ Kernel modules (KMPs) must be built against this flavor.
   patchset now ships only inside the `CachyOS/linux` tree. Evidence:
   docs/research/kernel-cachyos.md.
 
+### kernel-cachyos MOK certificate in `/etc/uefi/certs` (2026-12-05)
+`kernel-cachyos` installs the OBS project certificate as `/etc/uefi/certs/<id>.crt` (DER,
+`<id>` = first 8 hex digits of its SHA1 fingerprint), an exception to "vendor files under
+`/usr`", marked `# varanus-check: allow-etc` in the spec.
+Reason: suse-kernel-rpm-scriptlets (`cert-pre`/`cert-post`/`cert-posttrans`) hardcode that
+path for `mokutil --import`; kernel-default does the same, so both kernels share one
+enrollment flow.
+Alternatives considered: ship it under `/usr/share` and enroll it with our own scriptlet
+(duplicates SUSE's MOK logic, and the `--certs` handling in `rpm-*` would point at a
+missing file); skip MOK enrollment (Secure Boot users would enroll the cert by hand).
+
 ### Patterns and recommends (adopted from GeckoLinux)
 Verified in a Tumbleweed container on 2026-12-03:
 - A removed package comes back when the *pattern package* (or any package

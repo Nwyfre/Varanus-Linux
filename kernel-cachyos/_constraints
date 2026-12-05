@@ -1,0 +1,13 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Full kernel build with DWARF debug info (needed for BTF and gendwarfksyms).
+     Same disk/memory as openSUSE:Factory kernel-source asks for kernel-default (35 GB, 4 GB). -->
+<constraints>
+  <hardware>
+    <disk>
+      <size unit="G">35</size>
+    </disk>
+    <memory>
+      <size unit="G">4</size>
+    </memory>
+  </hardware>
+</constraints>

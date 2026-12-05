@@ -16,7 +16,7 @@ Setup: Tumbleweed kernel-default 7.3.7-1.1; linux-cachyos at 04f0581 (2026-12-04
   base patch. So "kernel.org sources + CachyOS patchset" is no longer how upstream
   distributes it.
 - `linux-cachyos/config` is a base config; `prepare()` then edits it with
-  `scripts/config`. Defaults: `_cpusched=cachyos` (`SCHED_BORE`), `CACHY`, 1000 Hz,
+  `scripts/config`. Defaults: `_cpusched=cachyos` (EEVDF: see "Spec findings"), `CACHY`, 1000 Hz,
   full tickless, full preempt, `-O3`, THP always, clang ThinLTO (`_use_llvm_lto=thin`;
   with `none` the package is named `linux-cachyos-gcc`), and `-march=native` unless
   `_processor_opt` is set (`GENERIC_V3` sets `X86_64_VERSION=3`).
@@ -159,5 +159,73 @@ The project was deleted after the run.
 Notes: the tools container has no `modinfo` (kmod); the host's was used on the extracted file.
 `BRP_PESIGN_FILES` exported in `%install` was enough. No prjconf change was needed.
 
+## Spec findings (2026-12-05, writing kernel-cachyos.spec)
+Checked against the `cachyos-7.3.7-2` tarball, linux-cachyos 04f0581, and Tumbleweed
+kernel-default 7.3.7-1.1 / suse-kernel-rpm-scriptlets / rpm-config-SUSE.
+- **The default CachyOS kernel is EEVDF, not BORE.** The PKGBUILD only adds
+  `sched/0001-bore-cachy.patch` for `_cpusched` = `bore`, `rt-bore` or `hardened`. With
+  the default `cachyos`, its `scripts/config -e SCHED_BORE` is a no-op (the option
+  doesn't exist in the tarball), and the pkgdesc says "Linux EEVDF". `NO_HZ_FULL_NODEF`
+  (set for `_tickrate=full`) doesn't exist in the tree either. Found because
+  `kernel-cachyos/apply-config.sh` checks that every overlay line survives `olddefconfig`.
+- `ksym()` Provides: rpm-config-SUSE's `find-provides.ksyms` runs
+  `<buildroot>/usr/lib/modules/<uname>/build/scripts/mod/ksym-provides`, a SUSE-only
+  tool (`patches.rpmify/Add-ksym-provides-tool.patch`). It reads `__crc_*` symbols from
+  `.symtab`, so the shipped `vmlinux.xz` may drop debug info but must keep its symbol
+  table. `kernel-uname-r` and builtin `kmod()` Provides come from the same script
+  matching `/usr/lib/modules/*/vmlinux.xz`. The `build` link must be relative to resolve
+  inside the buildroot.
+- Module path: vanilla `MODLIB` is `/lib/modules`.
+  `patches.rpmify/usrmerge-Adjust-module-path-in-the-kernel-sources.patch` reads
+  `pkg-config --variable=module_directory kmod` (`/usr/share/pkgconfig/kmod.pc` is in
+  `kmod`). KMP builds use the same Makefile, so kernel-cachyos-devel needs `kmod` + `pkgconfig`.
+  Both rpmify patches apply cleanly to the CachyOS tree. The other five rpmify patches
+  are for SUSE's kABI, kconfig and dummy-tools workflow.
+- Scriptlets: `--kernelrelease` is passed *without* the flavor
+  (`modules_dir=/usr/lib/modules/$kernelrelease-$flavor`). They create the `/boot` links
+  themselves, and with a separate `/boot` they `cp` `sysctl.conf` unconditionally, so the
+  kernel must ship `/usr/lib/modules/<uname>/sysctl.conf` (Tumbleweed's sets IPC limits,
+  `vm.max_map_count`, `vm.dirty_ratio`). The MOK cert path is hardcoded to
+  `/etc/uefi/certs/<id>.crt`.
+- Weak deps of kernel-default: Recommends `kernel-firmware`; Suggests (plus
+  OrderWithRequires) dracut, perl-Bootloader, systemd-boot, udev, update-bootloader. On
+  Varanus none of these are pulled in.
+- pesign-obs-integration compresses modules only in the repackage step
+  (`BRP_PESIGN_COMPRESS_MODULE`), so modules are installed uncompressed
+  (`MODULE_COMPRESS_ALL` off).
+- Release scheme: SUSE's `source_rel` = Release without the rebuild counter, and each
+  rebuild Obsoletes the earlier rebuilds of the same uname (`kernel-spec-macros`).
+- The resulting config (base + overlay) differs from the CachyOS base only in: the overlay
+  items, GCC-vs-clang symbols (LTO, KCFI, AutoFDO, KMSAN), toolchain versions, and options
+  the base config has but the tree doesn't (`MIN_BASE_SLICE_NS`, `SCHED_POC_SELECTOR`,
+  `SATA_INIC162X`, `SENSORS_APPLESMC_T2`; CachyOS's own build drops them too). The module
+  signing key type falls back to RSA (base: ECDSA), matching the RSA OBS cert.
+
+## Local build and install test (2026-12-05)
+Build: `tools/local-build` on a copy of `kernel-cachyos/` with the release tarball + `.asc`
+added (local obs-build doesn't fetch `#!RemoteAsset` sources), 24 cores, about 32 min.
+Test: `tests/kernel-cachyos/install-test.sh` (run command in its header) on the resulting RPMs.
+
+| Check | Result |
+|---|---|
+| `%prep` | gpgv "Good signature from Peter Jung"; both patches apply; every overlay line survives; `make kernelrelease` = `7.3.7-0-cachyos` |
+| `%install` | `depmod -ae` with System.map: no unknown symbols; 6595 modules |
+| `%check` | `hello.ko` builds with M= against the devel tree in the buildroot (`-march=x86-64-v3 -O3`, objtool, gendwarfksyms); vermagic `7.3.7-0-cachyos`; `_printk` CRC present. BTF for external modules is skipped (no vmlinux in devel, same as kernel-default-devel) |
+| Provides | `kernel-uname-r = 7.3.7-0-cachyos`, `multiversion(kernel)`, 32522 `ksym(cachyos:…)`, 6849 `kmod(…)` incl. `ntsync.ko`, `zram.ko` |
+| rpmlint | 0 errors; warnings only for upstream files in devel (bashism in `scripts/dev-needs.sh`, duplicate files) |
+| Install, `--no-recommends` | Pulls dracut (Requires); scriptlets run depmod and create the `/boot` links. No initrd from the scriptlet in a container, and kernel-default gets none there either. `dracut --no-hostonly --kver 7.3.7-0-cachyos` by hand: 49 MB, 949 modules |
+| KMP | `%kernel_module_package cachyos` with `BuildRequires: kernel-cachyos-devel` → `hello-kmp-cachyos` (`updates/hello.ko`, 4 `ksym(cachyos:…)` Requires, `Supplements: packageand(kernel-cachyos:hello)`); `rpm -i --test` resolves against the installed kernel; installs; `modinfo -k` finds it |
+| Removal | Clean. A first build left an empty `/usr/lib/modules/<uname>` when the kernel was removed before devel (devel owned `build`/`source` inside it but not the directory); devel now owns it too |
+
+Not covered locally (no OBS cert): module and vmlinuz signing, the cert in `/etc/uefi/certs`,
+module compression. Not tested at all yet: booting.
+
 ## Still to verify
+- On OBS: kernel-cachyos signing (modules + vmlinuz via `BRP_PESIGN_FILES`), the cert in
+  `/etc/uefi/certs/<id>.crt`, zstd module compression in the repackage step, build time.
+- Booting it (VM, then hardware), with and without Secure Boot (MOK enrollment).
+- `KERNEL_ZSTD` (CachyOS) instead of XZ: the decompressor is inside bzImage, so
+  bootloaders shouldn't care (inferred, not tested).
+- `LOCK_DOWN_IN_EFI_SECURE_BOOT` is a SUSE patch: without it Secure Boot doesn't force
+  lockdown on kernel-cachyos. `IMA` is off in CachyOS's config (Tumbleweed: on).
 - Whether a clang-built kernel complicates KMPs (they must build with `LLVM=1`).

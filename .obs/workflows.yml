@@ -31,6 +31,9 @@ sync_on_push:
     - trigger_services:
         project: home:johnny_swingdice:Varanus:Gaming
         package: game-devices-udev
+    - trigger_services:
+        project: home:johnny_swingdice:Varanus:Kernel
+        package: kernel-cachyos
   filters:
     event: push
     branches:

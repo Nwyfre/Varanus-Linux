@@ -17,10 +17,17 @@ paths:
   origin line (upstream URL/commit or "Varanus") and a one-line reason.
 - Don't hand-edit the full config. Keep the CachyOS config pristine and apply our
   changes as a small, commented overlay (fragment) so upstream bumps stay mechanical.
+  `config.cachyos` = linux-cachyos's `config` + a 3-line header; `config.varanus` = the
+  overlay, which `apply-config.sh` enforces (a dropped line fails `%prep`). Mirror what
+  linux-cachyos's `prepare()` really applies, not what its options suggest (its default
+  is EEVDF: BORE needs a patch it only adds for `_cpusched=bore`).
 - Version bumps are automated (GitHub Action polls linux-cachyos + `CachyOS/linux` releases). Changes
   that make bumps manual need a note in `docs/decisions.md`.
 - Keep `_constraints` sized for the full build. Secure Boot signing goes through
   `pesign-obs-integration` with the OBS project cert. Never commit keys.
 - KMPs (nvidia-open, xpadneo, xone) build against this flavor. Keep the flavor name stable.
 - Full kernel builds are heavy: prefer OBS over `tools/local-build` and say so before
-  starting a local one.
+  starting a local one (about 32 min on 24 cores). Local builds don't fetch `#!RemoteAsset`
+  sources: build a copy of the dir in `build-out/` with the tarball + `.asc` added.
+  Then run `tests/kernel-cachyos/install-test.sh` on the RPMs.
+- `/usr/sbin` isn't in the rpmbuild PATH: call `%{_sbindir}/depmod`, `modinfo`, `modprobe`.

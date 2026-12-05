@@ -1,0 +1,12 @@
+-------------------------------------------------------------------
+Sat Dec  5 16:00:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package: CachyOS kernel 7.3.7 (CachyOS/linux cachyos-7.3.7-2,
+  linux-cachyos config at 04f0581), GCC, x86-64-v3, flavor "cachyos".
+  * Varanus overlay: Tumbleweed LSM order, MODVERSIONS with gendwarfksyms,
+    SHA256 module signing by OBS, zswap off by default.
+  * SUSE kernel scriptlets, multiversion, ksym()/kmod() provides.
+  * 0001-Add-ksym-provides-tool.patch,
+    0002-depmod-Handle-installing-modules-under-a-prefix.patch from
+    Tumbleweed's kernel-source.
+  * kernel-cachyos-devel for KMPs (/usr/src/linux-obj/x86_64/cachyos).

@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# rpmlint filters for kernel-cachyos. Each filter says why the warning is wrong here.
+# Headers and test fixtures that are empty upstream (the build needs them as they are).
+addFilter("zero-length /usr/src/linux-.*-cachyos/include/.*")
+addFilter("zero-length /usr/src/linux-.*-cachyos/scripts/dummy-tools/.*")
+addFilter("zero-length /usr/src/linux-.*-cachyos/scripts/kconfig/tests/.*")
+# The kernel config of the devel tree; kbuild reads it under this name.
+addFilter("hidden-file-or-dir /usr/src/linux-.*-cachyos/\.config")

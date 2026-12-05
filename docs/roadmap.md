@@ -3,9 +3,15 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Write the kernel-cachyos spec (GCC, `GENERIC_V3`, overlay, devel layout per
-   docs/research/kernel-cachyos.md "KMP macros") and the `:Kernel` project. The OBS probe
-   confirmed the `#!RemoteAsset` fetch and project-cert module signing (same doc).
+1. kernel-cachyos on OBS (spec built and install-tested locally, 2026-12-05). After the
+   user commits and pushes `kernel-cachyos/` + `obs/`: apply `obs/kernel.meta.xml`, then
+   `obs/packages/kernel-cachyos.meta.xml` (both OBS writes, user OK). Check the build log
+   for gpgv, "Using signing certificate", the `pesign-repackage.spec` pass, then on the
+   binaries: `modinfo -F signer` on a module, `pesign -S`/`sbverify` on vmlinuz,
+   `/etc/uefi/certs/<id>.crt`, `.ko.zst`. Record in docs/research/kernel-cachyos.md.
+2. Boot test kernel-cachyos in a Tumbleweed VM (QEMU/OVMF), then with Secure Boot + MOK.
+3. Open question for the user: ship EEVDF (what linux-cachyos ships by default) or add
+   CachyOS's BORE patch (`linux-cachyos-bore`)? Overlay currently matches linux-cachyos.
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -42,20 +48,23 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       270 MB tarball, and module signing with the project cert (2026-12-05; `:Probe` deleted)
 - [ ] Decide who pulls in `mokutil` (scriptlets don't require it) and how `--root-pw`
       MOK enrollment works when root is locked
-- [ ] Spec from the CachyOS release tarball + config (GCC, `GENERIC_V3`) with a Varanus
-      overlay (LSM list with selinux, `MODVERSIONS`, `ZSWAP_DEFAULT_ON` off, SHA256 signing,
-      `MODULE_SIG_ALL` off, `CONFIG_LOCALVERSION=-<rel>-cachyos`),
-      using the `suse-kernel-rpm-scriptlets` hooks and `multiversion(kernel)`
-- [ ] `:Kernel` OBS project meta + prjconf
-- [ ] `_constraints` for large build workers
-- [ ] Secure Boot signing via pesign-obs-integration; MOK enrollment docs
+- [x] Spec from the CachyOS release tarball + config (GCC, `GENERIC_V3`) with a Varanus
+      overlay (`kernel-cachyos/config.varanus`, enforced by `apply-config.sh`), SUSE
+      scriptlets, `multiversion(kernel)`, devel tree for KMPs. Local build + install/KMP
+      test pass (2026-12-05; `tests/kernel-cachyos/install-test.sh`)
+- [ ] `:Kernel` OBS project: meta written (`obs/kernel.meta.xml`), not applied yet; no prjconf
+      needed so far. When KMPs or images path to `:Kernel`, `kmod(zram.ko)`/`kernel-uname-r`
+      have two providers (Factory's prjconf already `Prefer:`s for this): add a `Prefer:`
+- [x] `_constraints` for large build workers (35 GB disk, 4 GB RAM, as kernel-default)
+- [ ] Secure Boot signing via pesign-obs-integration: configured (`BRP_PESIGN_FILES` =
+      vmlinuz + modules), verify on OBS; MOK enrollment docs
+- [ ] Firmware on Varanus: kernel-default and kernel-cachyos only *Recommend*
+      `kernel-firmware`, which onlyRequires ignores. Decide what pulls firmware (varanus-base
+      or the image)
 - [ ] GitHub Action: poll linux-cachyos + `CachyOS/linux` releases → update spec → push → OBS builds
 - [ ] KMPs: nvidia-open, xpadneo, xone
-- [ ] kernel-cachyos must provide `kmod(ntsync.ko)` (varanus-settings requires it when a
-      kernel is installed; see `docs/research/tw-defaults.md`) and `kmod(zram.ko)`
-      (zram-generator requires it)
-- [ ] kernel-cachyos: keep `CONFIG_ZSWAP_DEFAULT_ON` unset, since zswap on top of zram
-      compresses pages twice (`docs/research/zram.md`)
+- [x] kernel-cachyos provides `kmod(ntsync.ko)` and `kmod(zram.ko)` (local build 2026-12-05)
+- [x] kernel-cachyos: `CONFIG_ZSWAP_DEFAULT_ON` unset (overlay, enforced)
 
 ## Phase 2: Core
 - [x] varanus-settings 0.1.0: zypp onlyRequires, sysctl, HDD bfq, ntsync (built with

@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Varanus overlay on config.cachyos, merged in %prep with scripts/kconfig/merge_config.sh.
+# The spec then fails the build if any line here doesn't survive `make olddefconfig`
+# (checked by option, so a renamed/removed upstream option is caught on bumps).
+# Not here, because the spec sets them: CONFIG_LOCALVERSION (-<rel>-cachyos),
+# CONFIG_X86_64_VERSION (from the OBS repository), CONFIG_MODULE_SIG_KEY (OBS cert).
+# Background: docs/research/kernel-cachyos.md.
+
+# --- 1. What linux-cachyos's PKGBUILD prepare() applies with its defaults -------------
+# (cpusched=cachyos, HZ 1000, tickrate full, preempt full, cc_harder, hugepage always),
+# for the GCC variant (_use_llvm_lto=none, decisions.md "Kernel": GCC).
+# Not taken: the DRM panic QR code (its URL is Arch's panic.archlinux.org).
+# Left out because they are no-ops there too: SCHED_BORE (the default cpusched=cachyos
+# doesn't add the BORE patch, so linux-cachyos is EEVDF) and NO_HZ_FULL_NODEF (no such
+# option in the tree). Both checked against cachyos-7.3.7-2 on 2026-12-05.
+CONFIG_CACHY=y
+CONFIG_GENERIC_CPU=y
+# CONFIG_MZEN4 is not set
+# CONFIG_X86_NATIVE_CPU is not set
+CONFIG_LTO_NONE=y
+# CONFIG_HZ_300 is not set
+CONFIG_HZ_1000=y
+CONFIG_HZ=1000
+# CONFIG_HZ_PERIODIC is not set
+# CONFIG_NO_HZ_IDLE is not set
+# CONFIG_CONTEXT_TRACKING_FORCE is not set
+CONFIG_NO_HZ_FULL=y
+CONFIG_NO_HZ=y
+CONFIG_NO_HZ_COMMON=y
+CONFIG_CONTEXT_TRACKING=y
+CONFIG_PREEMPT=y
+# CONFIG_PREEMPT_LAZY is not set
+# CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE is not set
+CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE_O3=y
+# CONFIG_TRANSPARENT_HUGEPAGE_MADVISE is not set
+CONFIG_TRANSPARENT_HUGEPAGE_ALWAYS=y
+
+# --- 2. Varanus changes ---------------------------------------------------------------
+# Tumbleweed's exact LSM order, so security=selinux on the command line behaves as with
+# kernel-default (Varanus keeps SELinux enforcing). CachyOS lists neither selinux nor apparmor.
+CONFIG_LSM="landlock,lockdown,yama,loadpin,safesetid,integrity,apparmor,selinux,smack,tomoyo,bpf"
+# Symbol CRCs: needed for ksym(cachyos:...) Provides and KMP Requires (as Tumbleweed).
+CONFIG_MODVERSIONS=y
+CONFIG_GENDWARFKSYMS=y
+CONFIG_BASIC_MODVERSIONS=y
+CONFIG_EXTENDED_MODVERSIONS=y
+# Modules are signed by OBS (pesign-obs-integration), not by make: the build only has the
+# project certificate, no private key. Hash as Tumbleweed.
+# CONFIG_MODULE_SIG_ALL is not set
+CONFIG_MODULE_SIG_SHA256=y
+# CONFIG_MODULE_SIG_SHA512 is not set
+# pesign-obs-integration compresses modules after signing (BRP_PESIGN_COMPRESS_MODULE).
+# CONFIG_MODULE_COMPRESS_ALL is not set
+# zswap on top of zram compresses twice (docs/research/zram.md).
+# CONFIG_ZSWAP_DEFAULT_ON is not set
+# The release string is set exactly via CONFIG_LOCALVERSION (KMP macros parse it).
+# CONFIG_LOCALVERSION_AUTO is not set

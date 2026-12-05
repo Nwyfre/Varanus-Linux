@@ -1,0 +1,10 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply once (after kernel-cachyos/ is pushed to main):
+     tools/tw osc meta pkg -F obs/packages/kernel-cachyos.meta.xml home:johnny_swingdice:Varanus:Kernel kernel-cachyos
+     The 270 MB release tarball + .asc are #!RemoteAsset sources: obs-scm-bridge fetches
+     them server-side on each sync (verified with tests/obs-probe, 2026-12-05). -->
+<package name="kernel-cachyos" project="home:johnny_swingdice:Varanus:Kernel">
+  <title>kernel-cachyos</title>
+  <description>CachyOS kernel built for Varanus Linux (GCC, x86-64-v3, flavor "cachyos"). Built from kernel-cachyos/ in https://github.com/Nwyfre/Varanus-Linux</description>
+  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=kernel-cachyos#main</scmsync>
+</package>
