@@ -3,9 +3,10 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. kernel-cachyos on OBS (spec built and install-tested locally, 2026-12-05). After the
-   user commits and pushes `kernel-cachyos/` + `obs/`: apply `obs/kernel.meta.xml`, then
-   `obs/packages/kernel-cachyos.meta.xml` (both OBS writes, user OK). Check the build log
+1. kernel-cachyos on OBS (spec built and install-tested locally, 2026-12-05; pushed in
+   478bc0f). Apply `obs/kernel.meta.xml`, then `obs/packages/kernel-cachyos.meta.xml`
+   (both OBS writes, user OK). Until `:Kernel` exists, the workflow's trigger_services step
+   for it is expected to fail on pushes; check the next push succeeds. Check the build log
    for gpgv, "Using signing certificate", the `pesign-repackage.spec` pass, then on the
    binaries: `modinfo -F signer` on a module, `pesign -S`/`sbverify` on vmlinuz,
    `/etc/uefi/certs/<id>.crt`, `.ko.zst`. Record in docs/research/kernel-cachyos.md.
