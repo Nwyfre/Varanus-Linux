@@ -15,3 +15,8 @@ enable scx.service
 # the CachyOS rules in /etc/ananicy.d: raises the priority of games and lowers it for
 # compilers, indexers and other background work, so they don't steal frame time.
 enable ananicy-cpp.service
+
+# LACT GPU control daemon (lact, installed by varanus-gaming). The LACT app only
+# talks to this daemon, so it does nothing while the daemon is off. Only members of
+# the "lact" group may change GPU settings (admin_group in /etc/lact/config.yaml).
+enable lactd.service

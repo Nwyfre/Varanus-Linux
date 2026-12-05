@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-settings
-Version:        0.4.0
+Version:        0.5.0
 Release:        0
 Summary:        Varanus Linux system defaults for gaming and performance
 License:        MIT
@@ -42,6 +42,7 @@ Desktop-agnostic vendor defaults for Varanus Linux:
 - Compressed swap in RAM (zram, zstd) with matching swap tuning.
 - sched-ext CPU scheduler service (scx.service) enabled by preset.
 - ananicy-cpp auto nice daemon (ananicy-cpp.service) enabled by preset.
+- LACT GPU control daemon (lactd.service) enabled by preset.
 
 Every file lives under /usr. Override any of them from /etc.
 
@@ -76,6 +77,12 @@ fi
 # Same as for scx: ananicy-cpp (from :Gaming, pulled in by varanus-gaming).
 if [ "$1" -eq 1 ] && [ "$2" -eq 1 ]; then
   systemctl preset ananicy-cpp.service >/dev/null 2>&1 || :
+fi
+
+%triggerin -- lact
+# Same as for scx: lact (from Tumbleweed, pulled in by varanus-gaming).
+if [ "$1" -eq 1 ] && [ "$2" -eq 1 ]; then
+  systemctl preset lactd.service >/dev/null 2>&1 || :
 fi
 
 %files

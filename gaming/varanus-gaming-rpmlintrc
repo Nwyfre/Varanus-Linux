@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Named on purpose: the 32-bit soname libpulse.so.0 is also provided by apulse-32bit
+# (an ALSA shim), so "Requires: libpulse.so.0" could let the solver pick it instead of
+# the real PulseAudio client library that Wine's winepulse driver needs.
+addFilter("explicit-lib-dependency libpulse0-32bit")

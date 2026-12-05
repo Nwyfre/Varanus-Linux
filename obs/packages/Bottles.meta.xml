@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply once (after bottles/ is pushed to main):
+     tools/tw osc meta pkg -F obs/packages/Bottles.meta.xml home:johnny_swingdice:Varanus:Gaming Bottles -->
+<package name="Bottles" project="home:johnny_swingdice:Varanus:Gaming">
+  <title>Bottles</title>
+  <description>Bottles, a Wine prefix manager. Imported from games:tools/Bottles and built from bottles/ in https://github.com/Nwyfre/Varanus-Linux</description>
+  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=bottles#main</scmsync>
+</package>

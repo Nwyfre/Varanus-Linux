@@ -31,10 +31,14 @@ Stock Tumbleweed values for each item: `docs/research/tw-defaults.md`.
 - Keep: SELinux, firewalld, snapper, CPU mitigations. Skip: TLP (conflicts with power-profiles-daemon)
 
 ## Preinstalled gaming software (varanus-base / gaming meta-package)
-- Launchers: Steam (+ steam-devices), Lutris, Heroic, Bottles, ProtonUp-Qt
-- Compatibility: wine-staging, winetricks, protontricks, a packaged Proton build
+Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
+- Launchers: Steam (+ steam-devices), Lutris, Heroic (Tumbleweed's 2.22.4 is uninstallable
+  on 2026-12-05: needs `libwoff2dec.so.1.0.2`), Bottles (ours, `:Gaming`), ProtonPlus
+- Compatibility: wine-staging (+ wine-gecko, wine-mono, and `selinux-policy-targeted-gaming`
+  with SELinux, all Recommends upstream), winetricks, protontricks. Proton comes from
+  Steam or ProtonPlus; no Proton RPM
 - Tools: gamescope, MangoHud, GameMode, vkBasalt, GOverlay (64- and 32-bit where they apply)
-- Graphics: Mesa + Vulkan for AMD/Intel (64- and 32-bit), LACT or CoreCtrl
+- Graphics: Mesa + Vulkan for AMD/Intel (64- and 32-bit), LACT (`lactd.service`)
 - Controllers: game-devices-udev; xpadneo/xone KMPs built for kernel-cachyos
 - Flatpak with Flathub preconfigured. From Flathub: OBS Studio, Discord
 - Audit: promote truly needed Recommends (e.g. 32-bit Vulkan for Steam) to Requires,

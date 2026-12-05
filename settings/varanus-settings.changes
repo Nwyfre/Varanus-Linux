@@ -1,4 +1,13 @@
 -------------------------------------------------------------------
+Sat Dec  5 12:40:15 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.5.0:
+  * 80-varanus.preset enables lactd.service (LACT GPU control
+    daemon, pulled in by varanus-gaming)
+  * %triggerin -- lact applies the preset when lact is installed
+    after this package or in the same transaction, never on upgrades
+
+-------------------------------------------------------------------
 Fri Dec  4 15:41:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.4.0:

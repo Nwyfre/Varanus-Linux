@@ -3,8 +3,9 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Next Phase 3 item: gaming package set (what Tumbleweed lacks or ships outdated).
-   Use `tools/tw-pkg plan <pkg>` to see what each one pulls in with Recommends off
+1. Push, then apply `obs/packages/Bottles.meta.xml` to `:Gaming` and confirm Bottles 67.7,
+   varanus-gaming 0.2.0 and varanus-settings 0.5.0 build on OBS (local builds and
+   install tests pass, 2026-12-05)
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -80,7 +81,18 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       varanus-settings 0.4.0 in `:Core` built and published (2026-12-05)
 - [ ] (optional) Report to CachyOS/ananicy-rules: 1.1.50 fails its own `lint.py` (type
       "TODO" for tumblerd, duplicate spectacle/ds.exe, 2 malformed lines); harmless at runtime
-- [ ] Gaming package set; package what Tumbleweed lacks or has outdated (Proton, …)
+- [x] Gaming package set audited against Tumbleweed; decisions.md "Gaming package set" (2026-12-05)
+- [ ] Bottles 67.7 in `bottles/` (imported from games:tools; License tag adds the bundled
+      ProtonDB/winetricks data; unused zh_Hans/zh_Hant catalogs dropped): local build +
+      meson tests pass (2026-12-05). Pending: meta applied and built on OBS `:Gaming`
+- [ ] varanus-gaming 0.2.0 (Tumbleweed gaming apps, Bottles, Wine's needed Recommends
+      promoted) and varanus-settings 0.5.0 (`lactd.service` preset + `%triggerin -- lact`):
+      local builds + `tests/varanus-gaming/install-test.sh` (3 orders, 20 checks each)
+      pass (2026-12-05). Pending: built on OBS
+- [ ] Add Heroic once Tumbleweed's heroic-games-launcher installs again (needs
+      `libwoff2dec.so.1.0.2`, 2026-12-05)
+- [ ] `tools/tw-pkg plan` prints no reason when the solver fails (exit 4, e.g. heroic)
+- [ ] (later) game-devices-udev: check what steam-devices misses first
 
 ## Phase 4: Optimized
 - [ ] `:Optimized` with curated `_link`s to openSUSE:Factory; `x86_64_v3` repo pathing to
@@ -90,7 +102,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [ ] varanus-desktop-kde, branding, release package
 - [ ] Installer decision (Calamares vs Agama)
 - [ ] Installer/first-boot: add the first user to the `gamemode` group (GameMode's
-      polkit rule and renice limit only apply to it; docs/system-config.md)
+      polkit rule and renice limit only apply to it; docs/system-config.md) and the
+      `lact` group (lactd only accepts GPU changes from it: `admin_group` in
+      `/etc/lact/config.yaml`)
 - [ ] KIWI live ISO (one description with a profile per desktop)
 - [ ] First-boot helper (Packman / NVIDIA opt-in)
 - [ ] QEMU boot test in GitHub Actions → `osc release` into `:Release`

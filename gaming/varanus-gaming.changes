@@ -1,4 +1,16 @@
 -------------------------------------------------------------------
+Sat Dec  5 12:41:02 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.0:
+  * Require Bottles (built in :Gaming)
+  * Require the Tumbleweed gaming set: steam, lutris, ProtonPlus,
+    wine-staging, winetricks, protontricks, gamescope, mangohud
+    (+32bit), vkbasalt, goverlay, lact
+  * Promote Wine's needed Recommends to Requires: wine-gecko,
+    wine-mono, the SELinux gaming policy, and the 32-bit GL/EGL,
+    PulseAudio and ALSA libraries
+
+-------------------------------------------------------------------
 Fri Dec  4 15:41:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Initial package 0.1.0:

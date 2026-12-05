@@ -9,21 +9,58 @@
 #
 
 Name:           varanus-gaming
-Version:        0.1.0
+Version:        0.2.0
 Release:        0
 Summary:        Varanus Linux gaming packages
 License:        MIT
 URL:            https://github.com/Nwyfre/Varanus-Linux
 Source0:        LICENSE
-# Requires, not Recommends: Varanus runs with solver.onlyRequires = true. This
-# package lives in :Gaming and pulls in what we build there; varanus-base (in :Core,
-# which can't see :Gaming) keeps the essentials that come from Tumbleweed.
-# - ananicy-cpp: auto nice daemon. varanus-settings' preset enables
-#   ananicy-cpp.service. ananicy-cpp only requires the virtual "ananicy-rules", so
-#   name the rule set we ship rather than leave the choice to the solver.
+# Requires, not Recommends: Varanus runs with solver.onlyRequires = true. spec-cleaner
+# sorts the list below, so the reasons are collected here.
+# Built in :Gaming (varanus-base in :Core keeps the essentials from Tumbleweed):
+# - ananicy-cpp: auto nice daemon; varanus-settings' preset enables ananicy-cpp.service.
+#   It only requires the virtual "ananicy-rules", so name the rule set we ship.
+# - Bottles: Wine prefix manager (decisions.md "Gaming package set").
+# From Tumbleweed (decisions.md "Gaming package set"); steam and wine-mono come from
+# the Non-OSS repo:
+# - steam pulls in steam-devices and the 32-bit Vulkan driver matching each installed
+#   64-bit one. ProtonPlus installs GE-Proton/proton-cachyos (no Proton RPM).
+#   Heroic is left out while Tumbleweed's heroic-games-launcher can't be installed
+#   (needs libwoff2dec.so.1.0.2, 2026-12-05).
+# - wine-staging requires wine-staging-32bit. These are Recommends upstream, promoted
+#   because Windows programs break without them: wine-gecko and wine-mono (Wine's
+#   Internet Explorer and .NET replacements); selinux-policy-targeted-gaming
+#   (Tumbleweed's SELinux policy changes for Wine, Proton, Lutris and Bottles,
+#   en.opensuse.org/Portal:SELinux/Common_issues; Varanus keeps SELinux enforcing);
+#   Mesa-libGL1/EGL1, libpulse0 and pipewire-alsa -32bit (wine-staging-32bit's
+#   Recommends; 32-bit games need them for OpenGL and sound, and pipewire-alsa-32bit
+#   covers alsa-plugins-32bit's role).
+# - Tools: gamescope, mangohud (64- and 32-bit), vkbasalt (64-bit only in Tumbleweed),
+#   goverlay, and lact. varanus-settings' preset enables lactd.service; users must be
+#   in the "lact" group to change GPU settings.
+Requires:       (selinux-policy-targeted-gaming if selinux-policy-targeted)
+Requires:       Bottles
+Requires:       Mesa-libEGL1-32bit
+Requires:       Mesa-libGL1-32bit
+Requires:       ProtonPlus
 Requires:       ananicy-cpp
 Requires:       ananicy-rules-cachyos
+Requires:       gamescope
+Requires:       goverlay
+Requires:       lact
+Requires:       libpulse0-32bit
+Requires:       lutris
+Requires:       mangohud
+Requires:       mangohud-32bit
+Requires:       pipewire-alsa-32bit
+Requires:       protontricks
+Requires:       steam
 Requires:       varanus-base
+Requires:       vkbasalt
+Requires:       wine-gecko
+Requires:       wine-mono
+Requires:       wine-staging
+Requires:       winetricks
 BuildArch:      noarch
 
 %description
@@ -31,6 +68,11 @@ Metapackage that hard-requires the gaming packages Varanus Linux builds itself,
 on top of varanus-base:
 - ananicy-cpp with the CachyOS rules, which renices and reprioritizes known
   processes (games, compilers, background services), started at boot
+- Bottles, a Wine prefix manager
+
+and the gaming software that Tumbleweed ships: Steam, Lutris, ProtonPlus, Wine
+(staging, with Gecko, Mono and the 32-bit libraries games need), winetricks,
+protontricks, gamescope, MangoHud, vkBasalt, GOverlay and LACT.
 
 %prep
 cp %{SOURCE0} .

@@ -57,7 +57,7 @@ beyond public OBS fair use.
 home:<user>:Varanus           container project, metadata only
   :Kernel      kernel-cachyos + kernel modules (nvidia-open, xpadneo, xone)
   :Core        varanus-settings, varanus-base, patterns, release/branding, zypp drop-in
-  :Gaming      ananicy-cpp + rules, Proton build, newer tools than Tumbleweed
+  :Gaming      ananicy-cpp + rules, Bottles, gaming tools Tumbleweed lacks (no Proton RPM, see "Gaming package set")
   :Optimized   curated _links to openSUSE:Factory, rebuilt with v3 Optflags
   :Images      KIWI live ISO
   :Release     the single published repo users add; tested builds released here
@@ -158,7 +158,8 @@ Alternatives considered: `/usr/share/ananicy.d` + `ANANICY_CPP_CONFDIR` drop-in 
 
 ### Gaming meta-package: `varanus-gaming` in `:Gaming` (2026-12-04)
 `varanus-gaming` (noarch, `gaming/`) requires the packages we build in `:Gaming`
-(ananicy-cpp, ananicy-rules-cachyos; later Proton and others) plus `varanus-base`.
+(ananicy-cpp, ananicy-rules-cachyos, Bottles) plus `varanus-base`. Changed 2026-12-05: it
+also requires the gaming apps that come from Tumbleweed (see "Gaming package set").
 `varanus-base` in `:Core` keeps the essentials that come from Tumbleweed and never
 requires a `:Gaming` package. Services from `:Gaming` are still enabled by
 `varanus-settings`' `80-varanus.preset` plus a `%triggerin` per package (as for scx),
@@ -167,6 +168,30 @@ Reason: `:Core` stays buildable and installable without `:Gaming`, matching the 
 Alternatives considered: `varanus-base` requires ananicy-cpp (`:Core` would depend on
 `:Gaming` at install time); move ananicy into `:Core` (changes the layout); ISO package
 list only (nothing pulls it back if removed, no pointer for existing Tumbleweed users).
+
+### Gaming package set: Tumbleweed first, Bottles ours, no Proton RPM (2026-12-05)
+Audited against Tumbleweed on 2026-12-05. `varanus-gaming` requires the gaming apps
+Tumbleweed already ships (Steam, Lutris, wine-staging, …) as well as what we build;
+`varanus-base` stays essentials-only. Steam and wine-mono come from Tumbleweed's Non-OSS
+repo, so Varanus images enable it.
+- **Proton:** no Proton RPM. Steam's own Proton covers the default case, and
+  `varanus-gaming` requires Tumbleweed's ProtonPlus so users can add GE-Proton or
+  proton-cachyos themselves.
+- **Swaps:** ProtonPlus replaces ProtonUp-Qt, and LACT replaces CoreCtrl. Both are current
+  in Tumbleweed, so there is nothing to package.
+- **Outdated tools:** use Tumbleweed's gamescope (3.16.31; upstream 3.17.1) and
+  protontricks (1.15.0; upstream 1.15.2). Revisit when the gap matters.
+- **Bottles:** not in Tumbleweed. We carry our own copy in `bottles/`, imported from
+  `games:tools/Bottles` (every dependency is in Tumbleweed), and deliver it to `:Gaming`
+  via scmsync like our other packages.
+Reason: least packaging work for a small team, and nothing on public OBS that may bundle
+patent-encumbered codecs.
+Alternatives considered: build Proton from source (needs Valve's Steam Runtime SDK
+container, impractical on OBS); repackage GE-Proton/proton-cachyos release binaries (they
+may bundle gstreamer/ffmpeg codecs; unverified); package ProtonUp-Qt and CoreCtrl; carry
+newer gamescope/protontricks in `:Gaming`; Bottles from Flathub only, via an OBS `_link`
+to games:tools (not in git, lags upstream), or as an `_aggregate` of games:tools binaries
+(binaries we didn't build or review).
 
 ## Open
 - Installer: Calamares (we'd package it) or Agama.

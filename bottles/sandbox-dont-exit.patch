@@ -1,0 +1,164 @@
+Index: Bottles-67.4/bottles/frontend/meson.build
+===================================================================
+--- Bottles-67.4.orig/bottles/frontend/meson.build
++++ Bottles-67.4/bottles/frontend/meson.build
+@@ -25,10 +25,6 @@ params_file = configure_file(
+ 
+ fs = import('fs')
+ 
+-if not fs.is_file('/' + '.flatpak-info')
+-  error('file does not exist')
+-endif
+-
+ bottles_sources = [
+   '__init__.py',
+   'main.py',
+Index: Bottles-67.4/bottles/frontend/views/bottle_details.py
+===================================================================
+--- Bottles-67.4.orig/bottles/frontend/views/bottle_details.py
++++ Bottles-67.4/bottles/frontend/views/bottle_details.py
+@@ -725,23 +725,7 @@ class BottleView(Adw.PreferencesPage):
+             )
+             dialog.connect("response", execute)
+             dialog.show()
+-
+-        if Xdp.Portal.running_under_sandbox():
+-            if self.window.settings.get_boolean("show-sandbox-warning"):
+-                dialog = Adw.MessageDialog.new(
+-                    self.window,
+-                    _("Be Aware of Sandbox"),
+-                    _(
+-                        "Bottles is running in a sandbox, a restricted permission environment needed to keep you safe. If the program won't run, consider moving inside the bottle (3 dots icon on the top), then launch from there."
+-                    ),
+-                )
+-                dialog.add_response("dismiss", _("_Dismiss"))
+-                dialog.connect("response", lambda *args: show_chooser())
+-                dialog.present()
+-            else:
+-                show_chooser()
+-        else:
+-            show_chooser()
++        show_chooser()
+ 
+     def analyze_with_eagle(self, path):
+         """Open the Eagle analysis view and scan the given executable."""
+Index: Bottles-67.4/bottles/frontend/views/bottle_preferences.py
+===================================================================
+--- Bottles-67.4.orig/bottles/frontend/views/bottle_preferences.py
++++ Bottles-67.4/bottles/frontend/views/bottle_preferences.py
+@@ -20,13 +20,12 @@ import os
+ import re
+ from gettext import gettext as _
+ 
+-from gi.repository import Adw, Gdk, Gtk, Xdp
++from gi.repository import Adw, Gdk, Gtk
+ 
+ from bottles.backend.globals import (
+     gamemode_available,
+     gamescope_available,
+     hdr_wsi_available,
+-    is_cpak,
+     lsfg_vk_available,
+     mangohud_available,
+     obs_vkc_available,
+@@ -185,9 +184,6 @@ class PreferencesView(Adw.PreferencesPag
+                 )
+             )
+ 
+-        if not is_cpak() and not Xdp.Portal.running_under_sandbox():
+-            return
+-
+         _not_available = _("This feature is unavailable on your system.")
+         _flatpak_not_available = _("{} To add this feature, please run").format(
+             _not_available
+Index: Bottles-67.4/bottles/frontend/views/list.py
+===================================================================
+--- Bottles-67.4.orig/bottles/frontend/views/list.py
++++ Bottles-67.4/bottles/frontend/views/list.py
+@@ -19,9 +19,8 @@ from datetime import datetime
+ from gettext import gettext as _
+ from gettext import ngettext
+ 
+-from gi.repository import Adw, GLib, Gtk, Xdp
++from gi.repository import Adw, GLib, Gtk
+ 
+-from bottles.backend.globals import is_cpak
+ from bottles.backend.models.config import BottleConfig
+ from bottles.backend.models.result import Result
+ from bottles.backend.state import EventManager, Events, SignalManager, Signals
+@@ -130,8 +129,6 @@ class BottlesBottleRow(Adw.ActionRow):
+ 
+     def run_executable(self, *_args):
+         """Display file dialog for executable"""
+-        if not is_cpak() and not Xdp.Portal.running_under_sandbox():
+-            return
+ 
+         def set_path(_dialog, response):
+             if response != Gtk.ResponseType.ACCEPT:
+Index: Bottles-67.4/bottles/frontend/views/new_bottle_dialog.py
+===================================================================
+--- Bottles-67.4.orig/bottles/frontend/views/new_bottle_dialog.py
++++ Bottles-67.4/bottles/frontend/views/new_bottle_dialog.py
+@@ -20,10 +20,9 @@ from gettext import gettext as _
+ from threading import Event
+ from typing import Any, Optional
+ 
+-from gi.repository import Adw, Gio, GLib, GObject, Gtk, Pango, Xdp
++from gi.repository import Adw, Gio, GLib, GObject, Gtk, Pango
+ from pathvalidate import sanitize_filename
+ 
+-from bottles.backend.globals import is_cpak
+ from bottles.backend.models.config import BottleConfig
+ from bottles.backend.models.result import Result
+ from bottles.backend.state import Task, TaskManager
+@@ -93,9 +92,7 @@ class BottlesNewBottleDialog(Adw.Dialog)
+         )
+         # common variables and references
+         self.window = GtkUtils.get_parent_window()
+-        if not self.window or (
+-            not is_cpak() and not Xdp.Portal.running_under_sandbox()
+-        ):
++        if not self.window:
+             return
+ 
+         self.app = self.window.get_application()
+Index: Bottles-67.4/bottles/frontend/windows/window.py
+===================================================================
+--- Bottles-67.4.orig/bottles/frontend/windows/window.py
++++ Bottles-67.4/bottles/frontend/windows/window.py
+@@ -147,35 +147,6 @@ class BottlesWindow(Adw.ApplicationWindo
+             manager = Adw.StyleManager.get_default()
+             manager.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+ 
+-        # Be VERY explicit that non-sandboxed environments are unsupported
+-        if not os.environ.get("CPAK_CONTAINER_ID") and not Xdp.Portal.running_under_sandbox():
+-
+-            def response(dialog, response, *args):
+-                if response == "close":
+-                    quit(1)
+-
+-            body = _(
+-                "Bottles is only supported within a sandboxed environment. Official sources of Bottles are available at"
+-            )
+-            download_url = "usebottles.com/download"
+-
+-            error_dialog = Adw.AlertDialog.new(
+-                _("Unsupported Environment"),
+-                f"{body} <a href='https://{download_url}' title='https://{download_url}'>{download_url}.</a>",
+-            )
+-
+-            error_dialog.add_response("close", _("Close"))
+-            error_dialog.set_body_use_markup(True)
+-            error_dialog.connect("response", response)
+-            error_dialog.present(self)
+-            logging.error(
+-                _(
+-                    "Bottles is only supported within a sandboxed format. Official sources of Bottles are available at:"
+-                )
+-            )
+-            logging.error("https://usebottles.com/download/")
+-            return
+-
+         # Loading view
+         self.page_loading = LoadingView()
+ 
