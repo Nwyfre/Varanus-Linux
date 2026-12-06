@@ -39,6 +39,16 @@ CONFIG_TRANSPARENT_HUGEPAGE_ALWAYS=y
 # Tumbleweed's exact LSM order, so security=selinux on the command line behaves as with
 # kernel-default (Varanus keeps SELinux enforcing). CachyOS lists neither selinux nor apparmor.
 CONFIG_LSM="landlock,lockdown,yama,loadpin,safesetid,integrity,apparmor,selinux,smack,tomoyo,bpf"
+# LoadPin off, as Tumbleweed. CachyOS builds it with LOADPIN_ENFORCE=y but leaves it out
+# of its CONFIG_LSM; the list above activates it, and enforcing LoadPin then denies every
+# module loaded from the root fs after the initrd (vfat for /boot/efi -> emergency mode).
+# Found by tests/kernel-cachyos/vm-boot-test.sh (2026-12-06).
+# CONFIG_SECURITY_LOADPIN is not set
+# Lockdown at integrity level when booted with Secure Boot on, none otherwise, as
+# Tumbleweed (patches 0003-0007; decisions.md "kernel-cachyos lockdown").
+CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y
+CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT=y
+CONFIG_LOCK_DOWN_KERNEL_FORCE_NONE=y
 # Symbol CRCs: needed for ksym(cachyos:...) Provides and KMP Requires (as Tumbleweed).
 CONFIG_MODVERSIONS=y
 CONFIG_GENDWARFKSYMS=y

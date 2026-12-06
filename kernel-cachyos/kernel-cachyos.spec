@@ -65,6 +65,12 @@ Source6:        sysctl.conf
 Source99:       %{name}-rpmlintrc
 Patch1:         0001-Add-ksym-provides-tool.patch
 Patch2:         0002-depmod-Handle-installing-modules-under-a-prefix.patch
+# Secure Boot lockdown (integrity) as in Tumbleweed, from kernel-source's patches.suse
+Patch3:         0003-security-lockdown-expose-a-hook-to-lock-the-kernel-down.patch
+Patch4:         0004-lockdown-fix-kernel-lockdown-enforcement-issue-when-secure.patch
+Patch5:         0005-efi-Add-an-EFI_SECURE_BOOT-flag-to-indicate-secure-boot-mode.patch
+Patch6:         0006-efi-Lock-down-the-kernel-if-booted-in-secure-boot-mode.patch
+Patch7:         0007-efi-Lock-down-the-kernel-at-the-integrity-level-if-b.patch
 BuildRequires:  bc
 BuildRequires:  bison
 BuildRequires:  clang

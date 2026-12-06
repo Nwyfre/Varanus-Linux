@@ -1,4 +1,15 @@
 -------------------------------------------------------------------
+Sun Dec  6 21:20:25 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Disable LoadPin (CONFIG_SECURITY_LOADPIN), as Tumbleweed does.
+  The Tumbleweed LSM order activated CachyOS's enforcing LoadPin,
+  which blocked all modules from the root fs after the initrd, so
+  /boot/efi (vfat) failed to mount and boot ended in emergency mode.
+- Lock the kernel down at the integrity level when booted with
+  Secure Boot on, as kernel-default (CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT).
+  * 0003-0007: the lockdown patches from Tumbleweed's kernel-source.
+
+-------------------------------------------------------------------
 Sat Dec  5 23:49:42 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Own /etc/uefi and /etc/uefi/certs (as kernel-default does); the

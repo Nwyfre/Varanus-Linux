@@ -41,12 +41,13 @@ From the config-compare table (CachyOS base config vs kernel-default):
 | Option | Tumbleweed | CachyOS base | Why it matters |
 |---|---|---|---|
 | `LSM` | includes `apparmor,selinux` | `landlock,lockdown,yama,integrity,bpf` | Varanus keeps SELinux enforcing |
+| `SECURITY_LOADPIN` | not set | y, `LOADPIN_ENFORCE=y`, but not in its `LSM` list | Tumbleweed's `LSM` list names `loadpin`, so copying it activated enforcing LoadPin; found by the VM boot test (2026-12-06), now off in the overlay |
 | `MODVERSIONS` | y (+ `GENDWARFKSYMS`) | not set | ksym() provides and KMPs use symbol CRCs |
 | `ZSWAP_DEFAULT_ON` | not set | y | zswap on top of zram compresses twice (zram.md) |
 | `MODULE_SIG_SHA*` | SHA256, not `SIG_ALL` | SHA512, `SIG_ALL` | signing must go through pesign-obs-integration |
 | `LOCK_DOWN_IN_EFI_SECURE_BOOT`, `IMA_ARCH_POLICY` | y | absent | SUSE/distro patches; without them Secure Boot doesn't force lockdown |
 | `BTRFS_FS`, `EXT4_FS` | m | y | harmless |
-| `KERNEL_ZSTD` | not set | y | check that the scriptlets/bootloader accept it (unverified) |
+| `KERNEL_ZSTD` | not set | y | GRUB2 + shim boot it (VM boot test, 2026-12-06) |
 
 SELinux, AppArmor, module compression (zstd), BTF, sched_ext, ntsync and zram already match.
 
@@ -247,10 +248,61 @@ Findings:
   Not a failure. Probably the `kernel-uname-r` Provides (inferred, not checked against
   kernel-default's build log).
 
+## VM boot test (2026-12-06)
+`kernel-cachyos-7.3.7.2-2.1` from `:Kernel` (the build above), in the Tumbleweed
+Minimal-VM Cloud image (Snapshot20261204, GRUB2 + shim, cloud-init) under QEMU/KVM with
+Tumbleweed's OVMF (`qemu-ovmf-x86_64-202608`). Run it yourself (on the host, QEMU only):
+`tests/kernel-cachyos/vm-boot-test.sh`, and `SECUREBOOT=1 PORT=2223 tests/kernel-cachyos/vm-boot-test.sh`
+(input files: script header). Both runs used `EXTRA_CMDLINE=loadpin.enforce=0` (see LoadPin below).
+
+| Check | No Secure Boot | Secure Boot (MS keys) |
+|---|---|---|
+| Install (`--no-recommends`) | OK; dracut builds a 33 MB initrd, `/boot/vmlinuz` and `/boot/initrd` links move to cachyos, grub.cfg regenerated | same; `%post` queues the OBS cert (`mokutil --list-new`) |
+| Default boot after install | cachyos, no bootloader changes needed | cachyos, after enrolling the cert in MokManager |
+| Without `loadpin.enforce=0` | emergency mode: `/boot/efi` fails to mount | not run |
+| Cert not enrolled | n/a | shim: "Verification failed: Security Policy Violation", GRUB returns to its menu |
+| `systemctl is-system-running` | running | running |
+| Taint | 0 (modules verify against the compiled-in OBS cert) | 0 |
+| SELinux | Enforcing | Enforcing |
+| `/sys/kernel/security/lockdown` | none | **none** (kernel-default: integrity) |
+| `modprobe ntsync`, `/boot/efi` (vfat) | OK | OK |
+| Kernel log, err and above | only "TDX not supported" (VM) | same |
+
+Findings:
+- **LoadPin.** The overlay copied Tumbleweed's `CONFIG_LSM`, which lists `loadpin`.
+  Tumbleweed doesn't build LoadPin, but CachyOS does, with `LOADPIN_ENFORCE=y` (and leaves
+  it out of its own `LSM` list). The result was enforcing LoadPin: it pins module loading
+  to the initrd's filesystem and denies every module from the root fs after switch_root
+  (`LoadPin: kernel-module-compressed denied`). `vfat` was among them, so `/boot/efi`
+  failed and boot ended in emergency mode. Fixed in `config.varanus`
+  (`# CONFIG_SECURITY_LOADPIN is not set`, as Tumbleweed); needs an OBS rebuild and a
+  rerun of both tests without `EXTRA_CMDLINE`.
+- **No lockdown under Secure Boot.** As expected without SUSE's
+  `LOCK_DOWN_IN_EFI_SECURE_BOOT` patch. kernel-default reports `integrity` in the same VM.
+- **MOK enrollment needs `mokutil` and a root password.** `cert-script` skips enrollment
+  silently when `mokutil` is missing (its UEFI check is `mokutil --sb-state`). The cloud
+  image lacks it. Stock Tumbleweed gets it from `patterns-base-bootloader`, which
+  Requires `mokutil`, `shim` and `grub2-x86_64-efi` (`tools/tw-pkg info`, 2026-12-06), so
+  Recommends being off doesn't drop it. With root locked (`!*` in shadow, as in the
+  cloud image), `mokutil --import --root-pw` fails ("Failed to get root password hash"),
+  `%post` exits 255, rpm warns, and the kernel stays installed but can't boot under
+  Secure Boot. With a root password set, MokManager asks for that password.
+- `KERNEL_ZSTD`: GRUB2 and shim boot the zstd-compressed bzImage without issue.
+- MokManager (shim 16.1) key sequence, automated in the test: any key, Enroll MOK,
+  Continue, Yes, password, Reboot.
+
 ## Still to verify
-- Booting it (VM, then hardware), with and without Secure Boot (MOK enrollment).
-- `KERNEL_ZSTD` (CachyOS) instead of XZ: the decompressor is inside bzImage, so
-  bootloaders shouldn't care (inferred, not tested).
-- `LOCK_DOWN_IN_EFI_SECURE_BOOT` is a SUSE patch: without it Secure Boot doesn't force
-  lockdown on kernel-cachyos. `IMA` is off in CachyOS's config (Tumbleweed: on).
+- Booting on hardware, with and without Secure Boot.
+- The rebuilt kernel without `loadpin.enforce=0` (both VM test modes).
+- sdboot and grub2-bls images (Tumbleweed offers both; tested only classic GRUB2).
+- Secure Boot lockdown with the SUSE patches (0003-0007, from Factory kernel-source 7.3.7
+  `patches.suse`, "Lock down functions for secure boot" in `series.conf`; arm64 patches
+  left out). They apply to cachyos-7.3.7-2 without fuzz, `apply-config.sh` keeps
+  `LOCK_DOWN_IN_EFI_SECURE_BOOT=y` and `SECURITY_LOCKDOWN_LSM_EARLY=y` (Tumbleweed's
+  values), and the patched files compile (container dry run, 2026-12-06). Not booted yet.
+- SUSE also carries `KEYS-Make-use-of-platform-keyring-for-module-signatu.patch` (module
+  signatures checked against the platform keyring). Not ported: our modules and KMPs are
+  signed with the built-in OBS cert. Whether a user's own MOK-signed module (DKMS) loads
+  under lockdown without it is unverified.
+- `IMA` is off in CachyOS's config (Tumbleweed: on).
 - Whether a clang-built kernel complicates KMPs (they must build with `LLVM=1`).

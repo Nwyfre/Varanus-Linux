@@ -3,10 +3,14 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Boot test kernel-cachyos in a Tumbleweed VM (QEMU/OVMF), then with Secure Boot + MOK.
-   It builds and signs on OBS (`:Kernel`, 2026-12-06; docs/research/kernel-cachyos.md
-   "OBS build and signing"). Use the OBS RPMs (`osc getbinaries`, command in
-   `tests/kernel-cachyos/signing-check.sh`).
+1. Push the LoadPin fix and the Secure Boot lockdown patches 0003-0007 (2026-12-06) so
+   `:Kernel` rebuilds (about 93 min). Then `tools/tw osc getbinaries` the new RPM and rerun
+   `tests/kernel-cachyos/vm-boot-test.sh` with and without `SECUREBOOT=1`, without
+   `EXTRA_CMDLINE`; it now expects lockdown `integrity` with Secure Boot and `none`
+   without. The old RPM passed everything else with `loadpin.enforce=0`
+   (docs/research/kernel-cachyos.md "VM boot test"). The patches apply without fuzz and
+   their files compile (container dry run of %prep, 2026-12-06), but are not yet built
+   or booted.
 2. Open question for the user: ship EEVDF (what linux-cachyos ships by default) or add
    CachyOS's BORE patch (`linux-cachyos-bore`)? Overlay currently matches linux-cachyos.
 
@@ -43,8 +47,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       2026-12-05); spec requirements in docs/research/kernel-cachyos.md
 - [x] OBS probe (`tests/obs-probe/`): server-side `#!RemoteAsset` fetch + `.asc` check of the
       270 MB tarball, and module signing with the project cert (2026-12-05; `:Probe` deleted)
-- [ ] Decide who pulls in `mokutil` (scriptlets don't require it) and how `--root-pw`
-      MOK enrollment works when root is locked
+- [ ] Decide how `--root-pw` MOK enrollment works when root is locked (it fails: `%post`
+      exits 255, nothing queued). `mokutil` itself comes from `patterns-base-bootloader`
+      (Requires). Evidence: docs/research/kernel-cachyos.md "VM boot test"
 - [x] Spec from the CachyOS release tarball + config (GCC, `GENERIC_V3`) with a Varanus
       overlay (`kernel-cachyos/config.varanus`, enforced by `apply-config.sh`), SUSE
       scriptlets, `multiversion(kernel)`, devel tree for KMPs. Local build + install/KMP
@@ -57,6 +62,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] Secure Boot signing via pesign-obs-integration verified on OBS: all modules signed +
       `.ko.zst`, vmlinuz verifies against `/etc/uefi/certs/75B9F6A1.crt` (2026-12-06;
       `tests/kernel-cachyos/signing-check.sh`)
+- [x] VM boot test (QEMU/OVMF, GRUB2 + shim), plain and Secure Boot with MOK enrollment
+      driven through MokManager: `tests/kernel-cachyos/vm-boot-test.sh` (2026-12-06). Found
+      enforcing LoadPin blocking root-fs modules; fixed in `config.varanus`
+- [ ] Boot test on hardware; sdboot / grub2-bls images
 - [ ] MOK enrollment docs
 - [ ] Firmware on Varanus: kernel-default and kernel-cachyos only *Recommend*
       `kernel-firmware`, which onlyRequires ignores. Decide what pulls firmware (varanus-base

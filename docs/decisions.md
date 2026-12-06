@@ -125,6 +125,18 @@ Alternatives considered: ship it under `/usr/share` and enroll it with our own s
 (duplicates SUSE's MOK logic, and the `--certs` handling in `rpm-*` would point at a
 missing file); skip MOK enrollment (Secure Boot users would enroll the cert by hand).
 
+### kernel-cachyos lockdown: integrity under Secure Boot only, as Tumbleweed (2026-12-06)
+`kernel-cachyos` carries SUSE's lockdown-in-Secure-Boot patch from `kernel-source`
+(`LOCK_DOWN_IN_EFI_SECURE_BOOT`), so the kernel enters `integrity` lockdown when booted
+with Secure Boot on, and none otherwise.
+Reason: Secure Boot users get what kernel-default gives them (no unsigned modules,
+`/dev/mem` or kexec of unsigned kernels), while users with Secure Boot off keep MSR
+writes (undervolting) and hibernation; this follows "Keep Tumbleweed's safety defaults".
+Alternatives considered: `LOCK_DOWN_KERNEL_FORCE_INTEGRITY` (always on, so it blocks
+undervolting and hibernation even without Secure Boot); no lockdown (CachyOS's behavior,
+which leaves Secure Boot protecting only the boot itself). Evidence: kernel-cachyos ran
+with lockdown `none` under Secure Boot, docs/research/kernel-cachyos.md "VM boot test".
+
 ### Patterns and recommends (adopted from GeckoLinux)
 Verified in a Tumbleweed container on 2026-12-03:
 - A removed package comes back when the *pattern package* (or any package
