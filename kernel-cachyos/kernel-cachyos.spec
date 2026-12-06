@@ -220,6 +220,9 @@ if [ -n "%{certs}" ]; then
   mkdir -p %{buildroot}%{_sysconfdir}/uefi/certs
   openssl x509 -in %{_sourcedir}/_projectcert.crt -outform DER \
     -out %{buildroot}%{_sysconfdir}/uefi/certs/%{certs}.crt
+  # Owned like kernel-default does; OBS's check-filelist fails on unowned dirs.
+  echo "%%dir %{_sysconfdir}/uefi" >> main.files
+  echo "%%dir %{_sysconfdir}/uefi/certs" >> main.files
   echo "%{_sysconfdir}/uefi/certs/%{certs}.crt" >> main.files
 fi
 
