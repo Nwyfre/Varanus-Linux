@@ -1,6 +1,7 @@
 ---
 name: handoff
 description: End-of-session handoff for Varanus Linux. Updates docs/roadmap.md (and decisions/research docs when needed) so the next session can resume with no context from this one, then commits and pushes. Use when the user runs /handoff or says they're wrapping up or ending the session.
+model: sonnet
 ---
 
 # Handoff
