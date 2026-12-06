@@ -3,15 +3,11 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. kernel-cachyos on OBS (spec built and install-tested locally, 2026-12-05; pushed in
-   478bc0f). Apply `obs/kernel.meta.xml`, then `obs/packages/kernel-cachyos.meta.xml`
-   (both OBS writes, user OK). Until `:Kernel` exists, the workflow's trigger_services step
-   for it is expected to fail on pushes; check the next push succeeds. Check the build log
-   for gpgv, "Using signing certificate", the `pesign-repackage.spec` pass, then on the
-   binaries: `modinfo -F signer` on a module, `pesign -S`/`sbverify` on vmlinuz,
-   `/etc/uefi/certs/<id>.crt`, `.ko.zst`. Record in docs/research/kernel-cachyos.md.
-2. Boot test kernel-cachyos in a Tumbleweed VM (QEMU/OVMF), then with Secure Boot + MOK.
-3. Open question for the user: ship EEVDF (what linux-cachyos ships by default) or add
+1. Boot test kernel-cachyos in a Tumbleweed VM (QEMU/OVMF), then with Secure Boot + MOK.
+   It builds and signs on OBS (`:Kernel`, 2026-12-06; docs/research/kernel-cachyos.md
+   "OBS build and signing"). Use the OBS RPMs (`osc getbinaries`, command in
+   `tests/kernel-cachyos/signing-check.sh`).
+2. Open question for the user: ship EEVDF (what linux-cachyos ships by default) or add
    CachyOS's BORE patch (`linux-cachyos-bore`)? Overlay currently matches linux-cachyos.
 
 ## Phase 0: Setup
@@ -53,12 +49,15 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       overlay (`kernel-cachyos/config.varanus`, enforced by `apply-config.sh`), SUSE
       scriptlets, `multiversion(kernel)`, devel tree for KMPs. Local build + install/KMP
       test pass (2026-12-05; `tests/kernel-cachyos/install-test.sh`)
-- [ ] `:Kernel` OBS project: meta written (`obs/kernel.meta.xml`), not applied yet; no prjconf
-      needed so far. When KMPs or images path to `:Kernel`, `kmod(zram.ko)`/`kernel-uname-r`
-      have two providers (Factory's prjconf already `Prefer:`s for this): add a `Prefer:`
+- [x] `:Kernel` OBS project applied; kernel-cachyos builds there (about 93 min), and pushes
+      re-sync it (2026-12-06). No prjconf needed so far
+- [ ] When KMPs or images path to `:Kernel`, `kmod(zram.ko)`/`kernel-uname-r` have two
+      providers (Factory's prjconf already `Prefer:`s for this): add a `Prefer:`
 - [x] `_constraints` for large build workers (35 GB disk, 4 GB RAM, as kernel-default)
-- [ ] Secure Boot signing via pesign-obs-integration: configured (`BRP_PESIGN_FILES` =
-      vmlinuz + modules), verify on OBS; MOK enrollment docs
+- [x] Secure Boot signing via pesign-obs-integration verified on OBS: all modules signed +
+      `.ko.zst`, vmlinuz verifies against `/etc/uefi/certs/75B9F6A1.crt` (2026-12-06;
+      `tests/kernel-cachyos/signing-check.sh`)
+- [ ] MOK enrollment docs
 - [ ] Firmware on Varanus: kernel-default and kernel-cachyos only *Recommend*
       `kernel-firmware`, which onlyRequires ignores. Decide what pulls firmware (varanus-base
       or the image)

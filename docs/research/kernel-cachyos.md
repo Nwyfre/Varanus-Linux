@@ -220,9 +220,34 @@ Test: `tests/kernel-cachyos/install-test.sh` (run command in its header) on the 
 Not covered locally (no OBS cert): module and vmlinuz signing, the cert in `/etc/uefi/certs`,
 module compression. Not tested at all yet: booting.
 
+## OBS build and signing (2026-12-06)
+Project `home:johnny_swingdice:Varanus:Kernel`, repo `x86_64_v3`, commit 60a75fe,
+`kernel-cachyos-7.3.7.2-2.1`. Run it yourself: the commands in the header of
+`tests/kernel-cachyos/signing-check.sh` (downloads the RPMs, checks them in a container).
+
+| Check | Result |
+|---|---|
+| Push trigger | Push of 60a75fe → webhook 200 → `:Kernel` re-synced in about 60 s and rebuilt. The push before `:Kernel` existed got a 404, as expected |
+| `%prep` | gpgv "Good signature from Peter Jung" on the server-fetched tarball |
+| Build time | `kernel-cachyos.spec` about 93 min on the worker, then a separate `pesign-repackage.spec` job |
+| Signing | Log: "Using signing certificate …/_projectcert.crt"; RPMs signed RSA/SHA256 with key 017f0948 (the home project key) |
+| Modules | 6595, all `.ko.zst`, all signed by `home:johnny_swingdice OBS Project`, `sig_hashalgo` sha256, vermagic `7.3.7-2-cachyos SMP preempt mod_unload modversions` |
+| vmlinuz | One Authenticode signature by the project cert; `sbverify --cert` against the shipped cert: OK |
+| Cert | `/etc/uefi/certs/75B9F6A1.crt` (DER, SHA1 prefix of the project cert, expires 2029-02-10); package owns `/etc/uefi` and `/etc/uefi/certs` |
+| rpmlint | 0 errors; 9 warnings: upstream scripts/duplicates in devel, `non-conffile-in-etc` for the cert (kernel-default ships it the same way) |
+
+Findings:
+- The first OBS build failed in `50-check-filelist`: `/etc/uefi` and `/etc/uefi/certs` were
+  unowned. kernel-default owns both with `%dir` (`rpm -qlvp`), so the spec now does too.
+  Local builds never hit this, since the cert is only added when `_projectcert.crt` exists.
+- `kernelrelease` takes OBS's rebuild counter: release `2.1` gives `7.3.7-2-cachyos`, so
+  the uname changes on every OBS rebuild, as with kernel-default. It matching the
+  CachyOS tag's `-2` here is a coincidence.
+- rpm warns `Invalid version (double separator '-'): 7.3.7-2-cachyos` at build time.
+  Not a failure. Probably the `kernel-uname-r` Provides (inferred, not checked against
+  kernel-default's build log).
+
 ## Still to verify
-- On OBS: kernel-cachyos signing (modules + vmlinuz via `BRP_PESIGN_FILES`), the cert in
-  `/etc/uefi/certs/<id>.crt`, zstd module compression in the repackage step, build time.
 - Booting it (VM, then hardware), with and without Secure Boot (MOK enrollment).
 - `KERNEL_ZSTD` (CachyOS) instead of XZ: the decompressor is inside bzImage, so
   bootloaders shouldn't care (inferred, not tested).
