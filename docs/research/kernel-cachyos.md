@@ -227,7 +227,7 @@ Project `home:johnny_swingdice:Varanus:Kernel`, repo `x86_64_v3`, commit 60a75fe
 
 | Check | Result |
 |---|---|
-| Push trigger | Push of 60a75fe → webhook 200 → `:Kernel` re-synced in about 60 s and rebuilt. The push before `:Kernel` existed got a 404, as expected |
+| Push trigger | Push of 60a75fe → webhook 200 → `:Kernel` re-synced in about 60 s and rebuilt. The push before `:Kernel` existed got a 404, as expected. A later push that only changed docs and tests (8e773b5) did not rebuild it: the sources under `kernel-cachyos/` were unchanged |
 | `%prep` | gpgv "Good signature from Peter Jung" on the server-fetched tarball |
 | Build time | `kernel-cachyos.spec` about 93 min on the worker, then a separate `pesign-repackage.spec` job |
 | Signing | Log: "Using signing certificate …/_projectcert.crt"; RPMs signed RSA/SHA256 with key 017f0948 (the home project key) |
