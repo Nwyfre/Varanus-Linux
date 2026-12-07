@@ -9,10 +9,14 @@ set -euo pipefail
 CERT_DIR=/etc/uefi/certs
 FLAG_DIR=/run/varanus-secureboot
 FLAG=$FLAG_DIR/enroll-needed
+STATE_DIR=/var/lib/varanus-secureboot
+STATE=$STATE_DIR/default-kernel
+GRUB_CFG=/boot/grub2/grub.cfg
+INITIAL_FLAVOR=cachyos
 
 usage() {
   cat <<'EOF'
-Usage: sudo varanus-secureboot [enroll|status|check]
+Usage: sudo varanus-secureboot [enroll|status|check|default]
 
 Enrolls the kernel and driver signing certificates in /etc/uefi/certs in the
 Machine Owner Key list (MOK), so Secure Boot accepts what they sign.
@@ -22,6 +26,11 @@ Machine Owner Key list (MOK), so Secure Boot accepts what they sign.
   status  show the Secure Boot state and each certificate's MOK state
   check   update the flag behind the login notification (run at boot by
           varanus-secureboot-check.service)
+  default set the default boot entry to the newest kernel of the preferred
+          flavor (kernel-cachyos until you boot another flavor from the boot
+          menu), or to kernel-default while Secure Boot can't boot the
+          preferred one (run at boot and after kernel changes by
+          varanus-secureboot-default.service)
 EOF
 }
 
@@ -101,10 +110,122 @@ cmd_check() {
   fi
 }
 
+# --- Default boot kernel (docs/decisions.md "Default boot kernel") ---
+
+flavor() { echo "${1##*-}"; }
+
+# One line per kernel entry in grub.cfg's Advanced submenu: "<release> <id path>".
+# The id path (submenu id>entry id) is what update-bootloader --default gets:
+# grub2-check-default rewrites a saved title that disappears, but leaves ids alone.
+grub_entries() {
+  local sub
+  sub=$(sed -n "s/^submenu .*\$menuentry_id_option '\(gnulinux-advanced-[^']*\)'.*/\1/p" \
+    "$GRUB_CFG" | head -n 1)
+  [ -n "$sub" ] || return 0
+  sed -n "s/^[[:space:]]\{1,\}menuentry .*\$menuentry_id_option '\(gnulinux-\(.*\)-advanced-[^']*\)'.*/\2 $sub>\1/p" \
+    "$GRUB_CFG"
+}
+
+# newest FLAVOR (empty: any flavor): newest release among the grub.cfg entries.
+newest() {
+  local r
+  r=$(awk '{print $1}' <<<"$entries" | { if [ -n "$1" ]; then grep -- "-$1\$"; else cat; fi; } |
+    sort -V | tail -n 1) || true
+  echo "$r"
+}
+
+# Succeeds if Secure Boot is on and a signing certificate the kernel package ships
+# in /etc/uefi/certs isn't enrolled (pending counts as not yet), so shim would
+# refuse the kernel.
+kernel_blocked() {
+  [ "$sb" = on ] || return 1
+  local pkg c
+  pkg=$(rpm -qf --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' "/usr/lib/modules/$1/vmlinuz" \
+    2>/dev/null | head -n 1) || return 1
+  [ -n "$pkg" ] || return 1
+  for c in $(rpm -ql "$pkg" 2>/dev/null | grep "^$CERT_DIR/.*\.crt\$" || true); do
+    [ "$(cert_state "$c")" = enrolled ] || return 0
+  done
+  return 1
+}
+
+read_state() {
+  pref=$INITIAL_FLAVOR last="" boot=""
+  [ -r "$STATE" ] || return 0
+  local k v
+  while IFS='=' read -r k v; do
+    case $k in
+      flavor) [[ $v =~ ^[a-z0-9_]+$ ]] && pref=$v ;;
+      last) last=$v ;;
+      boot) boot=$v ;;
+    esac
+  done <"$STATE"
+}
+
+write_state() {
+  install -d -m 0755 "$STATE_DIR"
+  printf 'flavor=%s\nlast=%s\nboot=%s\n' "$pref" "$last" "$boot" >"$STATE.new"
+  mv -f "$STATE.new" "$STATE"
+}
+
+cmd_default() {
+  need_root default
+  local loader bootid running target alt id cur
+  loader=$(sed -n 's/^LOADER_TYPE="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /etc/sysconfig/bootloader \
+    2>/dev/null) || true
+  case $loader in
+    grub2 | grub2-efi) ;;
+    *) echo "default: boot loader '${loader:-none}' isn't handled; nothing changed"; return 0 ;;
+  esac
+  if ! grep -Eq "^GRUB_DEFAULT=[\"']?saved[\"']?\$" /etc/default/grub 2>/dev/null; then
+    echo "default: GRUB_DEFAULT isn't 'saved' in /etc/default/grub; nothing changed"
+    return 0
+  fi
+  entries=$(grub_entries)
+  [ -n "$entries" ] || { echo "default: no kernel entries in $GRUB_CFG; nothing changed"; return 0; }
+
+  read_state
+  sb=$(sb_state)
+  bootid=$(cat /proc/sys/kernel/random/boot_id)
+  running=$(uname -r)
+  # A pick from the boot menu: on the first run of this boot, the running kernel
+  # isn't the one set last time, that one could have booted, and the flavor differs.
+  if [ "$boot" != "$bootid" ] && [ -n "$last" ] && [ "$running" != "$last" ] &&
+    [ "$(flavor "$running")" != "$pref" ] && ! kernel_blocked "$last"; then
+    pref=$(flavor "$running")
+    echo "default: $running was picked from the boot menu; $pref kernels are now preferred"
+  fi
+  boot=$bootid
+
+  target=$(newest "$pref")
+  [ -n "$target" ] || target=$(newest "$INITIAL_FLAVOR")
+  [ -n "$target" ] || target=$(newest "")
+  if kernel_blocked "$target"; then
+    alt=$(newest default)
+    if [ -n "$alt" ] && ! kernel_blocked "$alt"; then
+      echo "default: $target needs its certificate enrolled (sudo varanus-secureboot); using $alt"
+      target=$alt
+    fi
+  fi
+
+  id=$(awk -v k="$target" '$1 == k {print $2; exit}' <<<"$entries")
+  cur=$(grub2-editenv list 2>/dev/null | sed -n 's/^saved_entry=//p') || true
+  if [ "$cur" != "$id" ]; then
+    update-bootloader --default "$id" || die "update-bootloader --default failed"
+    echo "default: boot entry set to $target"
+  fi
+  last=$target
+  write_state
+}
+
 cmd_status() {
   need_root status
   local state c
   state=$(sb_state)
+  if [ -r "$STATE" ]; then
+    read_state
+    echo "Default boot kernel: newest $pref kernel (last set: ${last:-none})"
+  fi
   case $state in
     no-efi) echo "Secure Boot: not available (not booted with UEFI)" ;;
     shim-off) echo "Secure Boot: on, but validation is disabled in shim" ;;
@@ -169,6 +290,7 @@ case ${1:-enroll} in
   enroll) cmd_enroll ;;
   status) cmd_status ;;
   check) cmd_check ;;
+  default) cmd_default ;;
   -h | --help | help) usage ;;
   *) usage >&2; exit 2 ;;
 esac

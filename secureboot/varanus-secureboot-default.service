@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Varanus Linux: sets GRUB's default entry to the newest kernel of the preferred
+# flavor (kernel-cachyos until the user boots another flavor from the boot menu), or
+# to kernel-default while Secure Boot can't boot the preferred one. Runs at boot,
+# after purge-kernels has removed old kernels, and from the package's file triggers
+# after kernel installs and removals. Needs GRUB_DEFAULT=saved.
+[Unit]
+Description=Set the default boot kernel
+After=local-fs.target sys-firmware-efi-efivars.mount purge-kernels.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/varanus-secureboot default
+
+[Install]
+WantedBy=multi-user.target

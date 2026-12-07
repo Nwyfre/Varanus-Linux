@@ -5,9 +5,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Next up
 1. Boot kernel-cachyos on hardware, with and without Secure Boot (needs the user). VM tests
    pass in both modes (docs/research/kernel-cachyos.md "VM boot test", "BORE").
-2. Implement the default-boot-kernel unit in `varanus-secureboot` (decisions.md "Default boot
-   kernel"). First verify `update-bootloader --default` with `GRUB_DEFAULT=saved` and the
-   trigger order against the kernel's bootloader refresh (docs/research/boot-default.md).
+2. Publish `varanus-secureboot` 0.2.0 (default-boot-kernel unit; VM test passes,
+   docs/research/boot-default.md) on `:Core` (needs the user's OK to push).
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -54,9 +53,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] Decide the boot-entry safety net: kernel-cachyos default, then the user's last pick,
       kernel-default until the cert is enrolled (decisions.md "Default boot kernel",
       2026-12-07; GRUB `fallback` tested and rejected, docs/research/boot-default.md)
-- [ ] Default-boot-kernel unit in `varanus-secureboot`: at boot and after kernel
-      installs/removals, `update-bootloader --default`; VM test (SB unenrolled → kernel-default,
-      enrolled → cachyos, manual pick sticks, kernel update keeps the flavor)
+- [x] Default-boot-kernel unit in `varanus-secureboot` 0.2.0: at boot and after kernel
+      installs/removals, `update-bootloader --default`; VM test passes (SB unenrolled →
+      kernel-default, enrolled → cachyos, manual pick sticks, other flavor reinstalled keeps
+      the default; 2026-12-07, docs/research/boot-default.md)
+- [ ] Same-flavor kernel update moves the default to the new kernel (needs two builds of a
+      flavor in the VM)
 - [ ] Default boot kernel on grub2-bls / systemd-boot, and snapshot boots
 - [x] Spec from the CachyOS release tarball + config (GCC, `GENERIC_V3`) with a Varanus
       overlay (`kernel-cachyos/config.varanus`, enforced by `apply-config.sh`), SUSE

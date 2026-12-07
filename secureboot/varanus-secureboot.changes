@@ -1,4 +1,22 @@
 -------------------------------------------------------------------
+Mon Dec  7 18:01:32 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.0:
+  * varanus-secureboot default: sets GRUB's default entry (id path,
+    via update-bootloader --default) to the newest kernel of the
+    preferred flavor, kernel-cachyos at first. Booting another
+    flavor from the boot menu makes that flavor the preference.
+    While Secure Boot is on and the preferred kernel's certificate
+    isn't enrolled, the default is the newest kernel-default and
+    the preference stays. Needs GRUB_DEFAULT=saved; other boot
+    loaders are left alone for now
+  * varanus-secureboot-default.service runs it at boot; file
+    triggers on /usr/lib/modules run it after kernel installs and
+    removals
+  * status shows the preferred flavor
+  * Requires update-bootloader
+
+-------------------------------------------------------------------
 Mon Dec  7 15:16:53 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Initial package varanus-secureboot 0.1.0:

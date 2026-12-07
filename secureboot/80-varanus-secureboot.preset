@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: MIT
-# Varanus Linux: run the MOK enrollment check at boot (varanus-secureboot).
+# Varanus Linux: run the MOK enrollment check and set the default boot kernel at boot
+# (varanus-secureboot).
 # 80 sorts before Tumbleweed's 99-default-disable ("disable *").
 enable varanus-secureboot-check.service
+enable varanus-secureboot-default.service

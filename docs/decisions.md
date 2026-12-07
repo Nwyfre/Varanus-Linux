@@ -288,6 +288,11 @@ after kernel installs and removals, with `update-bootloader --default` (pbl: `gr
 for GRUB, sdbootutil for grub2-bls and systemd-boot). It detects a manual pick by comparing the
 running kernel with the entry it last set as default. Needs `GRUB_DEFAULT=saved`, which the
 Varanus image sets (stock Tumbleweed has `0`, where `grub2-set-default` has no effect).
+On GRUB the unit passes the id path (`<submenu id>><entry id>`, read from `grub.cfg`), not the
+title path: grub2-check-default knows only titles and rewrites a stale saved title to the newest
+kernel of any flavor, but leaves id paths alone; titles also carry the distro name. The unit
+is started from `%transfiletriggerin`/`%transfiletriggerpostun` on `/usr/lib/modules`, which run
+after the kernel's own `grub.cfg` refresh and after `%posttrans`.
 Reason: Tumbleweed's default is whichever kernel sorts highest by version, so it flips to
 kernel-default whenever kernel-default's version is higher, and an unenrolled kernel-cachyos
 under Secure Boot stops at "bad shim loader signature", then a GRUB menu with no countdown.
@@ -297,10 +302,10 @@ Alternatives considered: GRUB `fallback` (takes only top-level entry numbers, an
 sits in the Advanced submenu; it needs a generated top-level entry at a computed index, classic
 GRUB only); fallback plus steering; GRUB's `GRUB_SAVEDEFAULT` (saves a versioned entry, so
 updates would never become the default); keep Tumbleweed's version sort.
-Unverified: `update-bootloader --default` with `GRUB_DEFAULT=saved`; whether a
-`%transfiletrigger` runs after the kernel's bootloader refresh and `grub2-check-default`;
-grub2-bls and systemd-boot; snapshot boots (a snapper snapshot's kernel could look like a
-manual pick). Evidence: docs/research/boot-default.md.
+Verified 2026-12-07: `update-bootloader --default` with `GRUB_DEFAULT=saved` (VM, id and
+title paths) and the trigger order (container, zypper).
+Unverified: grub2-bls and systemd-boot; snapshot boots (a snapper snapshot's kernel could
+look like a manual pick). Evidence: docs/research/boot-default.md.
 
 ## Open
 - Installer: Calamares (we'd package it) or Agama. Either must queue the MOK cert

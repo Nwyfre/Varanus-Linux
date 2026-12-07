@@ -52,11 +52,82 @@ Why, from `grub-core/normal/menu.c` in the grub2-2.16-6.1 source RPM:
   entries, and the Advanced submenu is one of them). That means a generated entry and an index
   computed at `grub2-mkconfig` time. Not built.
 
+## `update-bootloader --default` with `GRUB_DEFAULT=saved` (VM, 2026-12-07)
+Run: `tests/boot-default/vm-saved-default-test.sh` (host, QEMU; Secure Boot off).
+kernel-cachyos `7.3.7-4` installed next to kernel-default `7.3.7-1`, so cachyos is entry 0.
+`GRUB_DEFAULT=saved`, then for each case: `update-bootloader --default ENTRY`,
+`update-bootloader --refresh` (grub2-mkconfig, which ends with grub2-check-default), reboot
+without touching the menu.
+
+| `saved_entry` | After refresh | Booted |
+|---|---|---|
+| unset | unset | 7.3.7-4-cachyos (entry 0) |
+| id path `gnulinux-advanced-<uuid>>gnulinux-7.3.7-1-default-advanced-<uuid>` | unchanged | 7.3.7-1-default |
+| title path `Advanced options for openSUSE Tumbleweed Minimal>openSUSE Tumbleweed Minimal, with Linux 7.3.7-1-default` | unchanged | 7.3.7-1-default |
+| `no-such-entry` | unchanged | 7.3.7-4-cachyos (entry 0) |
+| stale id path (kernel `0.0.1-1-default`, not installed) | unchanged | not booted |
+| stale title path (same kernel) | rewritten to `...with Linux 7.3.7-4-cachyos` | not booted |
+
+- `update-bootloader --default` works with `GRUB_DEFAULT=saved`: pbl's `grub2/default` runs
+  `grub2-set-default`, and GRUB honors id paths and title paths alike.
+- grub2-check-default (grub2 2.16-6.1, read in full) lists menu **titles** only. A saved
+  title that no longer exists is replaced by the first entry of its submenu, which is the
+  newest kernel of any flavor. An id path never matches a title, so the script leaves it
+  alone, valid or stale; a stale id makes GRUB boot entry 0.
+- Titles carry the distro name (`GRUB_DISTRIBUTOR`/os-release; "Minimal" in the cloud
+  image). Ids carry the root filesystem UUID. Both forms must be read from `grub.cfg`, not
+  composed.
+
+## Trigger order under zypper (container, 2026-12-07)
+Run: `docker run --rm -v "$PWD/tests/boot-default:/t:ro" -v "$PWD/build-out/obs-kernel:/k:ro"
+opensuse/tumbleweed bash /t/trigger-order.sh`.
+rpm 4.20.1-12.1, libzypp 17.38.17, zypper 1.14.102, suse-module-tools-scriptlets 16.1.7,
+update-bootloader 1.28, `LOADER_TYPE="grub2"`. dracut, grub2-mkconfig and
+grub2-check-default are loggers; a probe package has `%filetrigger*` and `%transfiletrigger*`
+on `/usr/lib/modules`.
+
+| Case | Order |
+|---|---|
+| install kernel-default | filetriggerin, dracut (`%post`), mkconfig, check-default, `dracut --regenerate-all` (`%posttrans`), **transfiletriggerin** |
+| install kernel-cachyos + htop, one zypper run | filetriggerin, dracut, mkconfig, check-default, **transfiletriggerin** |
+| remove kernel-cachyos | filetriggerpostun, mkconfig, check-default, **transfiletriggerpostun** |
+| remove kernel-default + htop, one zypper run | filetriggerpostun, mkconfig, check-default, **transfiletriggerpostun** |
+
+- On classic GRUB the kernel refreshes `grub.cfg` in its own `%post`/`%postun`
+  (`rpm-script` > `bootloader_entry add|remove` > pbl `config`). Its `%posttrans` only builds
+  initrds flagged in `/run/regenerate-initrd` (KMPs set `INITRD_IN_POSTTRANS`).
+- `%transfiletriggerin` and `%transfiletriggerpostun` on `/usr/lib/modules` run last, after
+  every refresh and after `%posttrans`, so a unit started from them sees the final
+  `grub.cfg` and its default is not rewritten afterwards.
+- Not covered: KMP installs alone (no kernel files, so no trigger on `/usr/lib/modules`;
+  they don't add menu entries either), and sdbootutil systems.
+
+## The default-boot-kernel unit (VM, 2026-12-07)
+Run: `tests/boot-default/vm-unit-test.sh` (host, QEMU; Secure Boot on, Microsoft keys, root
+locked). `varanus-secureboot` 0.2.0 from `tools/local-build secureboot`, kernel-cachyos
+`7.3.7-4`, kernel-default `7.3.7-1`, `GRUB_DEFAULT=saved`. 25 checks, 0 failures.
+
+| Step | `saved_entry` | Boot (no key press unless stated) | Preference |
+|---|---|---|---|
+| helper installed (file trigger, no cachyos yet) | 7.3.7-1-default | | cachyos |
+| kernel-cachyos installed, cert not enrolled | 7.3.7-1-default ("needs its certificate enrolled") | 7.3.7-1-default | cachyos |
+| cert queued by the helper, MokManager | 7.3.7-4-cachyos (set at that boot) | 7.3.7-1-default | cachyos |
+| next boot | | 7.3.7-4-cachyos | cachyos |
+| kernel-default picked in the boot menu | 7.3.7-1-default | 7.3.7-1-default | default |
+| next boot | | 7.3.7-1-default | default |
+| kernel-cachyos removed, then reinstalled | 7.3.7-1-default after both | | default |
+
+- The safety net works: an unenrolled kernel-cachyos no longer ends at "bad shim loader
+  signature". Booting kernel-default because of it doesn't count as a pick.
+- After enrollment, the first boot is still kernel-default (the default set before the
+  reboot). The unit switches the default at that boot; the next boot is kernel-cachyos.
+- With a saved submenu path, GRUB highlights "Advanced options" in the top menu (not the
+  first entry), and inside the submenu the saved kernel. The countdown boots it.
+- Removing kernel-cachyos with root locked makes zypper exit non-zero: the kernel's own
+  cert `%postun` (`mokutil --delete`) fails. The package is removed anyway. Not ours.
+- Version order within a flavor (`7.3.10` above `7.3.9`) was checked against a sample
+  `grub.cfg` only; a real update of the same flavor wasn't run (one build of each).
+
 ## Still to verify
-- `update-bootloader --default` with `GRUB_DEFAULT=saved`, and which entry string to pass
-  (id path or title path).
-- Whether a `%transfiletriggerin`/`un` on kernel images runs after the kernel's `%posttrans`
-  bootloader refresh (and `grub2-check-default`). Known so far: it runs after `%post`
-  (docs/research/secureboot.md).
 - grub2-bls and systemd-boot (sdbootutil default handling).
 - Snapshot boots from the snapper menu: the snapshot's kernel could look like a manual pick.
