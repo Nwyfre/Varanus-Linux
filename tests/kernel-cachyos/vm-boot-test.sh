@@ -125,6 +125,9 @@ if [ "$running" = "$uname_r" ]; then
   lockdown=$(g cat /sys/kernel/security/lockdown 2>&1)
   want=none; [ "$SB" = 1 ] && want=integrity
   grep -q "\[$want\]" <<<"$lockdown" && ok "lockdown $want" || bad "lockdown: $lockdown (want $want)"
+  # decisions.md "kernel-cachyos scheduler": BORE, on by default
+  [ "$(g sysctl -n kernel.sched_bore 2>&1)" = 1 ] && ok "BORE on ($(g "journalctl -k -b -g 'BORE CPU' -o cat -q" | head -1))" \
+    || bad "kernel.sched_bore: $(g sysctl -n kernel.sched_bore 2>&1)"
   g getenforce | grep -qx Enforcing && ok "SELinux enforcing" || bad "SELinux: $(g getenforce 2>&1)"
   g "findmnt -no FSTYPE /boot/efi" | grep -qx vfat && ok "/boot/efi mounted" || bad "/boot/efi not mounted"
   g "modprobe ntsync && lsmod | grep -q ntsync" && ok "modprobe ntsync (module from the root fs)" || bad "modprobe ntsync"

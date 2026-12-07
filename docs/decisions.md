@@ -178,7 +178,8 @@ Alternatives considered: keep the kernel default; defer until benchmarked.
 `varanus-base` requires Tumbleweed's `scx` package. `varanus-settings` ships a systemd
 preset that enables `scx.service`, which Tumbleweed leaves disabled. The scheduler is
 `scx`'s own default in `/etc/default/scx` (`scx_flash`). Users change it there or with
-`scxcli`/`scxtui`, or disable the service to return to EEVDF. We don't rebuild `scx`.
+`scxcli`/`scxtui`, or disable the service to return to the kernel's own scheduler
+(BORE on kernel-cachyos, EEVDF on kernel-default). We don't rebuild `scx`.
 Reason: no package to maintain, and it doesn't fight the scx-owned `/etc/default/scx`.
 `scx_flash` targets low-latency desktop use. Findings: `docs/research/sched-ext.md`.
 Alternatives considered: `scx_loader` (unauthenticated system D-Bus service flagged by
@@ -241,6 +242,41 @@ newer gamescope/protontricks in `:Gaming`; Bottles from Flathub only, via an OBS
 to games:tools (not in git, lags upstream), or as an `_aggregate` of games:tools binaries
 (binaries we didn't build or review).
 
+### kernel-cachyos scheduler: BORE, as linux-cachyos-bore (2026-12-07)
+`kernel-cachyos` adds CachyOS's BORE patch (`kernel-patches/<major>/sched/0001-bore-cachy.patch`,
+as `0008-sched-bore-cachy.patch`) and sets `SCHED_BORE=y`. The rest matches
+linux-cachyos-bore, whose config is identical to linux-cachyos's. `kernel.sched_bore=0`
+turns BORE off at runtime.
+Reason: BORE favors short-burst interactive tasks (games, compositor) over background load,
+and it is the fair-class scheduler whenever sched-ext isn't running (early boot, `scx.service`
+stopped or failed, see "sched-ext").
+Bumps: the patch isn't in the `CachyOS/linux` tarball, so the bump Action must also fetch it
+and verify it against linux-cachyos-bore's `b2sums` (`.SRCINFO`), still mechanical.
+Alternatives considered: EEVDF (linux-cachyos's default; one patch less to carry).
+Evidence: docs/research/kernel-cachyos.md "Spec findings".
+
+### kernel-cachyos MOK enrollment: the installer, plus a helper for later (2026-12-07)
+The installer queues the OBS cert with `mokutil --import` while the user is present,
+using the password they just set, and explains the MokManager screen they will see on the
+next boot. After install, a `varanus-secureboot` helper (run with sudo) asks for a
+one-time password and queues the cert. A login notification, from a systemd user unit
+sending a freedesktop notification (desktop-agnostic), tells the user to run it when
+Secure Boot is on and the cert isn't enrolled. SUSE's `cert-script` stays as it is: when
+root has a password, `--root-pw` still enrolls the cert, as for kernel-default.
+Reason: SUSE's `--root-pw` enrollment fails silently when root is locked (common with
+sudo-only setups), and the cert must be enrolled again when it is renewed (the OBS project
+cert expires 2029-02-10) and on systems not installed with our installer; this covers all three.
+The installer half waits on the installer decision (Open).
+Alternatives considered: require a root password (installer sets one; breaks silently if
+root is locked later, and at cert renewal); our own scriptlet that queues the cert with the
+first `wheel` user's password hash via `--hash-file` (automatic, but ambiguous with several
+admins, overrides SUSE's scriptlet, and MokManager support for Tumbleweed's hash format is
+unverified). Evidence: docs/research/kernel-cachyos.md "VM boot test".
+
 ## Open
-- Installer: Calamares (we'd package it) or Agama.
+- Installer: Calamares (we'd package it) or Agama. Either must queue the MOK cert
+  (see "kernel-cachyos MOK enrollment").
+- kernel-cachyos safety net: keep it from becoming the default boot entry under Secure
+  Boot until its cert is enrolled (today a failed enrollment leaves the user at a shim
+  "Verification failed" error, choosing kernel-default by hand).
 - Full rebuild vs curated list for `:Optimized`. Start curated.

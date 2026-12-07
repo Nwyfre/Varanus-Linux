@@ -19,9 +19,10 @@ paths:
   changes as a small, commented overlay (fragment) so upstream bumps stay mechanical.
   `config.cachyos` = linux-cachyos's `config` + a 3-line header; `config.varanus` = the
   overlay, which `apply-config.sh` enforces (a dropped line fails `%prep`). Mirror what
-  linux-cachyos's `prepare()` really applies, not what its options suggest (its default
-  is EEVDF: BORE needs a patch it only adds for `_cpusched=bore`).
-- Version bumps are automated (GitHub Action polls linux-cachyos + `CachyOS/linux` releases). Changes
+  linux-cachyos-bore's `prepare()` really applies, not what its options suggest. BORE is
+  `0008-sched-bore-cachy.patch` from `cachyos/kernel-patches` (not in the tarball): on a
+  bump, refetch it and match linux-cachyos-bore's `b2sums` (decisions.md "kernel-cachyos scheduler").
+- Version bumps are automated (GitHub Action polls linux-cachyos-bore + `CachyOS/linux` releases). Changes
   that make bumps manual need a note in `docs/decisions.md`.
 - Keep `_constraints` sized for the full build. Secure Boot signing goes through
   `pesign-obs-integration` with the OBS project cert. Never commit keys.

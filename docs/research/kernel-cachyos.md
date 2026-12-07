@@ -16,7 +16,7 @@ Setup: Tumbleweed kernel-default 7.3.7-1.1; linux-cachyos at 04f0581 (2026-12-04
   base patch. So "kernel.org sources + CachyOS patchset" is no longer how upstream
   distributes it.
 - `linux-cachyos/config` is a base config; `prepare()` then edits it with
-  `scripts/config`. Defaults: `_cpusched=cachyos` (EEVDF: see "Spec findings"), `CACHY`, 1000 Hz,
+  `scripts/config`. Defaults: `_cpusched=cachyos` (EEVDF: see "Spec findings"; Varanus uses linux-cachyos-bore's `bore`, see "BORE"), `CACHY`, 1000 Hz,
   full tickless, full preempt, `-O3`, THP always, clang ThinLTO (`_use_llvm_lto=thin`;
   with `none` the package is named `linux-cachyos-gcc`), and `-march=native` unless
   `_processor_opt` is set (`GENERIC_V3` sets `X86_64_VERSION=3`).
@@ -45,7 +45,7 @@ From the config-compare table (CachyOS base config vs kernel-default):
 | `MODVERSIONS` | y (+ `GENDWARFKSYMS`) | not set | ksym() provides and KMPs use symbol CRCs |
 | `ZSWAP_DEFAULT_ON` | not set | y | zswap on top of zram compresses twice (zram.md) |
 | `MODULE_SIG_SHA*` | SHA256, not `SIG_ALL` | SHA512, `SIG_ALL` | signing must go through pesign-obs-integration |
-| `LOCK_DOWN_IN_EFI_SECURE_BOOT`, `IMA_ARCH_POLICY` | y | absent | SUSE/distro patches; without them Secure Boot doesn't force lockdown |
+| `LOCK_DOWN_IN_EFI_SECURE_BOOT`, `IMA_ARCH_POLICY` | y | absent | SUSE/distro patches; without them Secure Boot doesn't force lockdown. Lockdown patches ported (0003-0007), integrity under SB verified (VM boot test); IMA still off |
 | `BTRFS_FS`, `EXT4_FS` | m | y | harmless |
 | `KERNEL_ZSTD` | not set | y | GRUB2 + shim boot it (VM boot test, 2026-12-06) |
 
@@ -166,7 +166,8 @@ kernel-default 7.3.7-1.1 / suse-kernel-rpm-scriptlets / rpm-config-SUSE.
 - **The default CachyOS kernel is EEVDF, not BORE.** The PKGBUILD only adds
   `sched/0001-bore-cachy.patch` for `_cpusched` = `bore`, `rt-bore` or `hardened`. With
   the default `cachyos`, its `scripts/config -e SCHED_BORE` is a no-op (the option
-  doesn't exist in the tarball), and the pkgdesc says "Linux EEVDF". `NO_HZ_FULL_NODEF`
+  doesn't exist in the tarball), and the pkgdesc says "Linux EEVDF". Varanus follows
+  linux-cachyos-bore instead (decisions.md "kernel-cachyos scheduler"); see "BORE" below. `NO_HZ_FULL_NODEF`
   (set for `_tickrate=full`) doesn't exist in the tree either. Found because
   `kernel-cachyos/apply-config.sh` checks that every overlay line survives `olddefconfig`.
 - `ksym()` Provides: rpm-config-SUSE's `find-provides.ksyms` runs
@@ -201,6 +202,24 @@ kernel-default 7.3.7-1.1 / suse-kernel-rpm-scriptlets / rpm-config-SUSE.
   the base config has but the tree doesn't (`MIN_BASE_SLICE_NS`, `SCHED_POC_SELECTOR`,
   `SATA_INIC162X`, `SENSORS_APPLESMC_T2`; CachyOS's own build drops them too). The module
   signing key type falls back to RSA (base: ECDSA), matching the RSA OBS cert.
+
+## BORE (checked 2026-12-07)
+- linux-cachyos-bore (linux-cachyos 04f0581, 7.3.7-2) differs from linux-cachyos only by
+  `_cpusched=bore`, which adds `sched/0001-bore-cachy.patch` from `cachyos/kernel-patches`
+  (`master`, pinned by `b2sums`) and runs `scripts/config -e SCHED_BORE`. Its `config`
+  file is identical; the diff of `prepare()` is only the clang AutoFDO/Propeller lines.
+- The patch at kernel-patches f3770b16 ("7.3: Rebase BORE", 2026-11-01) has the same
+  b2sum as linux-cachyos-bore's `.SRCINFO`. It is BORE 7.0.0 (Masahito Suzuki); the new
+  files carry no SPDX tag (kernel COPYING: GPL-2.0-only).
+- It adds `SCHED_BORE` (default y) and `MIN_BASE_SLICE_NS`; CachyOS's config already sets
+  the latter to 1600000. Runtime switch and tunables: `kernel.sched_bore`,
+  `kernel.sched_burst_*`.
+- Container dry run of `%prep` (2026-12-07): patches 0001-0008 apply to cachyos-7.3.7-2
+  with `--fuzz=0`, `apply-config.sh` keeps `SCHED_BORE=y`, `make kernelrelease` is
+  `7.3.7-3-cachyos`, and `kernel/sched/` (incl. `bore.o`), `fork.o`, `exit.o` and
+  `kernel/futex/` compile without warnings. Not yet built on OBS or booted.
+- With `scx.service` running a sched-ext scheduler (Varanus default, decisions.md
+  "sched-ext"), sched-ext schedules normal tasks, so BORE applies only when scx is off.
 
 ## Local build and install test (2026-12-05)
 Build: `tools/local-build` on a copy of `kernel-cachyos/` with the release tarball + `.asc`
@@ -249,11 +268,12 @@ Findings:
   kernel-default's build log).
 
 ## VM boot test (2026-12-06)
-`kernel-cachyos-7.3.7.2-2.1` from `:Kernel` (the build above), in the Tumbleweed
+First run: `kernel-cachyos-7.3.7.2-2.1` from `:Kernel` (the build above), in the Tumbleweed
 Minimal-VM Cloud image (Snapshot20261204, GRUB2 + shim, cloud-init) under QEMU/KVM with
 Tumbleweed's OVMF (`qemu-ovmf-x86_64-202608`). Run it yourself (on the host, QEMU only):
 `tests/kernel-cachyos/vm-boot-test.sh`, and `SECUREBOOT=1 PORT=2223 tests/kernel-cachyos/vm-boot-test.sh`
 (input files: script header). Both runs used `EXTRA_CMDLINE=loadpin.enforce=0` (see LoadPin below).
+Rerun on `7.3.7.2-3.1` (LoadPin off, lockdown patches 0003-0007) at the end of this section.
 
 | Check | No Secure Boot | Secure Boot (MS keys) |
 |---|---|---|
@@ -291,15 +311,28 @@ Findings:
 - MokManager (shim 16.1) key sequence, automated in the test: any key, Enroll MOK,
   Continue, Yes, password, Reboot.
 
+Rerun (2026-12-06): `kernel-cachyos-7.3.7.2-3.1` (uname `7.3.7-3-cachyos`), built on
+`:Kernel` from commit 0f1bd54, same image and commands, **without** `EXTRA_CMDLINE`.
+`signing-check.sh` on the RPM: 0 fails (6595 modules, all signed and `.ko.zst`).
+
+| Check | No Secure Boot | Secure Boot (MS keys) |
+|---|---|---|
+| Boot without `loadpin.enforce=0` | OK, `system running` | OK, `system running` |
+| `/sys/kernel/security/lsm` | `lockdown,capability,landlock,yama,safesetid,selinux,bpf` | same |
+| `/sys/kernel/security/lockdown` | none | **integrity** (as kernel-default) |
+| Taint, SELinux, `/boot/efi`, `modprobe ntsync` | 0, Enforcing, OK, OK | same |
+| Kernel log, err and above | only "TDX not supported" (VM) | same |
+| Test result | 0 fails | 0 fails |
+
+LoadPin is gone from the LSM list, and lockdown loads first (`SECURITY_LOCKDOWN_LSM_EARLY`).
+
 ## Still to verify
 - Booting on hardware, with and without Secure Boot.
-- The rebuilt kernel without `loadpin.enforce=0` (both VM test modes).
 - sdboot and grub2-bls images (Tumbleweed offers both; tested only classic GRUB2).
-- Secure Boot lockdown with the SUSE patches (0003-0007, from Factory kernel-source 7.3.7
-  `patches.suse`, "Lock down functions for secure boot" in `series.conf`; arm64 patches
-  left out). They apply to cachyos-7.3.7-2 without fuzz, `apply-config.sh` keeps
-  `LOCK_DOWN_IN_EFI_SECURE_BOOT=y` and `SECURITY_LOCKDOWN_LSM_EARLY=y` (Tumbleweed's
-  values), and the patched files compile (container dry run, 2026-12-06). Not booted yet.
+- What integrity lockdown blocks in practice on a gaming system (e.g. MSR writes for
+  undervolting tools, hibernation) under Secure Boot. Expected to match kernel-default,
+  not tested. The lockdown patches themselves (0003-0007, from Factory kernel-source 7.3.7
+  `patches.suse`; arm64 patches left out) are verified in the VM rerun above.
 - SUSE also carries `KEYS-Make-use-of-platform-keyring-for-module-signatu.patch` (module
   signatures checked against the platform keyring). Not ported: our modules and KMPs are
   signed with the built-in OBS cert. Whether a user's own MOK-signed module (DKMS) loads

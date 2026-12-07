@@ -1,4 +1,12 @@
 -------------------------------------------------------------------
+Mon Dec  7 11:55:32 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Add the BORE scheduler, as CachyOS's linux-cachyos-bore
+  (CONFIG_SCHED_BORE=y; kernel.sched_bore=0 turns it off at runtime).
+  * 0008-sched-bore-cachy.patch: CachyOS kernel-patches 7.3
+    sched/0001-bore-cachy.patch (BORE 7.0.0).
+
+-------------------------------------------------------------------
 Sun Dec  6 21:20:25 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Disable LoadPin (CONFIG_SECURITY_LOADPIN), as Tumbleweed does.

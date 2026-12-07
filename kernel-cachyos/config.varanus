@@ -6,14 +6,15 @@
 # CONFIG_X86_64_VERSION (from the OBS repository), CONFIG_MODULE_SIG_KEY (OBS cert).
 # Background: docs/research/kernel-cachyos.md.
 
-# --- 1. What linux-cachyos's PKGBUILD prepare() applies with its defaults -------------
-# (cpusched=cachyos, HZ 1000, tickrate full, preempt full, cc_harder, hugepage always),
-# for the GCC variant (_use_llvm_lto=none, decisions.md "Kernel": GCC).
+# --- 1. What linux-cachyos-bore's PKGBUILD prepare() applies with its defaults --------
+# (cpusched=bore, HZ 1000, tickrate full, preempt full, cc_harder, hugepage always),
+# for the GCC variant (_use_llvm_lto=none, decisions.md "Kernel": GCC). linux-cachyos-bore
+# has the same config as linux-cachyos; it adds patch 0008 (BORE) and SCHED_BORE.
 # Not taken: the DRM panic QR code (its URL is Arch's panic.archlinux.org).
-# Left out because they are no-ops there too: SCHED_BORE (the default cpusched=cachyos
-# doesn't add the BORE patch, so linux-cachyos is EEVDF) and NO_HZ_FULL_NODEF (no such
-# option in the tree). Both checked against cachyos-7.3.7-2 on 2026-12-05.
+# Left out because it is a no-op there too: NO_HZ_FULL_NODEF (no such option in the
+# tree; checked against cachyos-7.3.7-2 on 2026-12-05).
 CONFIG_CACHY=y
+CONFIG_SCHED_BORE=y
 CONFIG_GENERIC_CPU=y
 # CONFIG_MZEN4 is not set
 # CONFIG_X86_NATIVE_CPU is not set

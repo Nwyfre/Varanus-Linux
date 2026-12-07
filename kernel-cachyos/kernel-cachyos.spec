@@ -71,6 +71,8 @@ Patch4:         0004-lockdown-fix-kernel-lockdown-enforcement-issue-when-secure.
 Patch5:         0005-efi-Add-an-EFI_SECURE_BOOT-flag-to-indicate-secure-boot-mode.patch
 Patch6:         0006-efi-Lock-down-the-kernel-if-booted-in-secure-boot-mode.patch
 Patch7:         0007-efi-Lock-down-the-kernel-at-the-integrity-level-if-b.patch
+# BORE scheduler from CachyOS's kernel-patches, as linux-cachyos-bore (config.varanus: SCHED_BORE)
+Patch8:         0008-sched-bore-cachy.patch
 BuildRequires:  bc
 BuildRequires:  bison
 BuildRequires:  clang
@@ -128,8 +130,9 @@ OrderWithRequires(post): update-bootloader
 %obsolete_rebuilds %{name}
 
 %description
-The CachyOS kernel (scheduler, memory and performance patches from CachyOS),
-built from the signed CachyOS/linux release with the linux-cachyos config,
+The CachyOS kernel (scheduler, memory and performance patches from CachyOS)
+with the BORE scheduler, built from the signed CachyOS/linux release with the
+linux-cachyos config, as linux-cachyos-bore,
 for x86-64-v%{march_level}. Varanus adaptations: SELinux in the LSM list,
 module versioning, modules signed by the build service, zswap off by default.
 

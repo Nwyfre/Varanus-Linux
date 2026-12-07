@@ -3,16 +3,15 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Push the LoadPin fix and the Secure Boot lockdown patches 0003-0007 (2026-12-06) so
-   `:Kernel` rebuilds (about 93 min). Then `tools/tw osc getbinaries` the new RPM and rerun
-   `tests/kernel-cachyos/vm-boot-test.sh` with and without `SECUREBOOT=1`, without
-   `EXTRA_CMDLINE`; it now expects lockdown `integrity` with Secure Boot and `none`
-   without. The old RPM passed everything else with `loadpin.enforce=0`
-   (docs/research/kernel-cachyos.md "VM boot test"). The patches apply without fuzz and
-   their files compile (container dry run of %prep, 2026-12-06), but are not yet built
-   or booted.
-2. Open question for the user: ship EEVDF (what linux-cachyos ships by default) or add
-   CachyOS's BORE patch (`linux-cachyos-bore`)? Overlay currently matches linux-cachyos.
+1. Push BORE (`0008-sched-bore-cachy.patch`, `SCHED_BORE=y`, 2026-12-07) so `:Kernel`
+   rebuilds (about 93 min), then `tools/tw osc getbinaries` the new RPM and rerun
+   `tests/kernel-cachyos/vm-boot-test.sh` with and without `SECUREBOOT=1`; it now also
+   checks `kernel.sched_bore = 1`. Container dry run of `%prep` passed
+   (docs/research/kernel-cachyos.md "BORE").
+2. `varanus-secureboot`: helper + login notification for MOK enrollment (decisions.md
+   "kernel-cachyos MOK enrollment", 2026-12-07); see Phase 1.
+3. Boot kernel-cachyos on hardware, with and without Secure Boot (needs the user). VM tests
+   pass in both modes (docs/research/kernel-cachyos.md "VM boot test").
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -47,9 +46,14 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       2026-12-05); spec requirements in docs/research/kernel-cachyos.md
 - [x] OBS probe (`tests/obs-probe/`): server-side `#!RemoteAsset` fetch + `.asc` check of the
       270 MB tarball, and module signing with the project cert (2026-12-05; `:Probe` deleted)
-- [ ] Decide how `--root-pw` MOK enrollment works when root is locked (it fails: `%post`
-      exits 255, nothing queued). `mokutil` itself comes from `patterns-base-bootloader`
-      (Requires). Evidence: docs/research/kernel-cachyos.md "VM boot test"
+- [x] Decide how MOK enrollment works when root is locked (`--root-pw` fails: `%post` exits
+      255, nothing queued): installer + `varanus-secureboot` helper (decisions.md
+      "kernel-cachyos MOK enrollment", 2026-12-07). `mokutil` comes from
+      `patterns-base-bootloader` (Requires)
+- [ ] `varanus-secureboot` package: sudo helper that queues `/etc/uefi/certs/*.crt` with a
+      one-time password, plus a systemd user unit that sends a freedesktop notification
+      when Secure Boot is on and the cert isn't enrolled. VM-test it with root locked
+- [ ] Decide the boot-entry safety net (decisions.md Open)
 - [x] Spec from the CachyOS release tarball + config (GCC, `GENERIC_V3`) with a Varanus
       overlay (`kernel-cachyos/config.varanus`, enforced by `apply-config.sh`), SUSE
       scriptlets, `multiversion(kernel)`, devel tree for KMPs. Local build + install/KMP
@@ -65,12 +69,18 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] VM boot test (QEMU/OVMF, GRUB2 + shim), plain and Secure Boot with MOK enrollment
       driven through MokManager: `tests/kernel-cachyos/vm-boot-test.sh` (2026-12-06). Found
       enforcing LoadPin blocking root-fs modules; fixed in `config.varanus`
+- [x] Lockdown `integrity` under Secure Boot, `none` without, as kernel-default: SUSE
+      patches 0003-0007 (decisions.md "kernel-cachyos lockdown"). `7.3.7.2-3.1` passes both
+      VM test modes with no extra cmdline (2026-12-06)
+- [ ] BORE scheduler (decisions.md "kernel-cachyos scheduler", 2026-12-07): patch + overlay
+      done, dry run passes; OBS build + VM test pending
 - [ ] Boot test on hardware; sdboot / grub2-bls images
 - [ ] MOK enrollment docs
 - [ ] Firmware on Varanus: kernel-default and kernel-cachyos only *Recommend*
       `kernel-firmware`, which onlyRequires ignores. Decide what pulls firmware (varanus-base
       or the image)
-- [ ] GitHub Action: poll linux-cachyos + `CachyOS/linux` releases → update spec → push → OBS builds
+- [ ] GitHub Action: poll linux-cachyos-bore + `CachyOS/linux` releases → update spec and the
+      BORE patch (checked against linux-cachyos-bore's `b2sums`) → push → OBS builds
 - [ ] KMPs: nvidia-open, xpadneo, xone
 - [x] kernel-cachyos provides `kmod(ntsync.ko)` and `kmod(zram.ko)` (local build 2026-12-05)
 - [x] kernel-cachyos: `CONFIG_ZSWAP_DEFAULT_ON` unset (overlay, enforced)
@@ -140,6 +150,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Phase 5: Images + release
 - [ ] varanus-desktop-kde, branding, release package
 - [ ] Installer decision (Calamares vs Agama)
+- [ ] Installer: queue the kernel-cachyos MOK cert with the user's new password and explain
+      MokManager (decisions.md "kernel-cachyos MOK enrollment")
 - [ ] Installer/first-boot: add the first user to the `gamemode` group (GameMode's
       polkit rule and renice limit only apply to it; docs/system-config.md) and the
       `lact` group (lactd only accepts GPU changes from it: `admin_group` in
