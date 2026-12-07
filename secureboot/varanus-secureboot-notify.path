@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Varanus Linux: in each graphical session, starts varanus-secureboot-notify.service
+# when the flag set by varanus-secureboot-check.service exists, whether at login or
+# later in the session (after a kernel or driver update). To stop the reminders:
+#   systemctl --user disable --now varanus-secureboot-notify.path
+[Unit]
+Description=Watch for Secure Boot signing certificates that need enrolling
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Path]
+PathExists=/run/varanus-secureboot/enroll-needed
+Unit=varanus-secureboot-notify.service
+
+[Install]
+WantedBy=graphical-session.target

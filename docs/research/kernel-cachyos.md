@@ -311,7 +311,8 @@ Findings:
   Recommends being off doesn't drop it. With root locked (`!*` in shadow, as in the
   cloud image), `mokutil --import --root-pw` fails ("Failed to get root password hash"),
   `%post` exits 255, rpm warns, and the kernel stays installed but can't boot under
-  Secure Boot. With a root password set, MokManager asks for that password.
+  Secure Boot. With a root password set, MokManager asks for that password. Handled by
+  `varanus-secureboot` (docs/research/secureboot.md).
 - `KERNEL_ZSTD`: GRUB2 and shim boot the zstd-compressed bzImage without issue.
 - MokManager (shim 16.1) key sequence, automated in the test: any key, Enroll MOK,
   Continue, Yes, password, Reboot.

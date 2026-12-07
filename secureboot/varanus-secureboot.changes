@@ -1,0 +1,17 @@
+-------------------------------------------------------------------
+Mon Dec  7 15:16:53 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package varanus-secureboot 0.1.0:
+  * varanus-secureboot: queues the certificates in /etc/uefi/certs
+    that aren't enrolled in MOK, with a one-time password (works
+    when root is locked); status and check subcommands. Uses
+    mokutil --ca-check, so certs whose CA is enrolled (Tumbleweed's
+    own Signkey) count as enrolled, and --ignore-keyring, so a cert
+    built into the running kernel is still checked against MOK
+  * varanus-secureboot-check.service: sets
+    /run/varanus-secureboot/enroll-needed at boot under Secure Boot
+    when a certificate needs enrolling; a file trigger on
+    /etc/uefi/certs re-runs it
+  * user units varanus-secureboot-notify.{path,service}: desktop
+    notification in graphical sessions while the flag exists
+  * presets enable both

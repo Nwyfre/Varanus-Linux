@@ -17,6 +17,9 @@ sync_on_push:
         project: home:johnny_swingdice:Varanus:Core
         package: varanus-base
     - trigger_services:
+        project: home:johnny_swingdice:Varanus:Core
+        package: varanus-secureboot
+    - trigger_services:
         project: home:johnny_swingdice:Varanus:Gaming
         package: ananicy-cpp
     - trigger_services:

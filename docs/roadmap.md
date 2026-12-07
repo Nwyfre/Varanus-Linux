@@ -3,8 +3,8 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. `varanus-secureboot`: helper + login notification for MOK enrollment (decisions.md
-   "kernel-cachyos MOK enrollment", 2026-12-07); see Phase 1.
+1. Push, then apply `obs/packages/varanus-secureboot.meta.xml` (needs the user's OK) and
+   check `varanus-secureboot` and `varanus-base` 0.3.0 build on `:Core`.
 2. Boot kernel-cachyos on hardware, with and without Secure Boot (needs the user). VM tests
    pass in both modes (docs/research/kernel-cachyos.md "VM boot test", "BORE").
 
@@ -45,9 +45,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       255, nothing queued): installer + `varanus-secureboot` helper (decisions.md
       "kernel-cachyos MOK enrollment", 2026-12-07). `mokutil` comes from
       `patterns-base-bootloader` (Requires)
-- [ ] `varanus-secureboot` package: sudo helper that queues `/etc/uefi/certs/*.crt` with a
-      one-time password, plus a systemd user unit that sends a freedesktop notification
-      when Secure Boot is on and the cert isn't enrolled. VM-test it with root locked
+- [x] `varanus-secureboot` package (`secureboot/`, `:Core`, required by `varanus-base`
+      0.3.0): sudo helper, root boot check + file trigger, user notification. VM tests
+      pass with root locked and with a root password (2026-12-07; docs/research/secureboot.md)
+- [ ] Apply `varanus-secureboot`'s OBS meta and check the `:Core` build
+- [ ] Notification in a real Plasma session (hardware test)
 - [ ] Decide the boot-entry safety net (decisions.md Open)
 - [x] Spec from the CachyOS release tarball + config (GCC, `GENERIC_V3`) with a Varanus
       overlay (`kernel-cachyos/config.varanus`, enforced by `apply-config.sh`), SUSE

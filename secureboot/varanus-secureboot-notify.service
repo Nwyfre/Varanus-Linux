@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Varanus Linux: tells the user to run varanus-secureboot, through any desktop's
+# freedesktop notification server. Started by varanus-secureboot-notify.path.
+[Unit]
+Description=Ask the user to enroll Secure Boot signing certificates
+PartOf=graphical-session.target
+After=graphical-session.target
+# Retries (below) stop after 10 failed starts in 2 minutes.
+StartLimitIntervalSec=120
+StartLimitBurst=10
+
+[Service]
+Type=oneshot
+# Stays active after notifying, so the path unit doesn't start it again while the
+# flag exists: one notification per session.
+RemainAfterExit=yes
+# Critical: stays on screen until dismissed. Under Secure Boot, the next boot fails
+# for a kernel whose certificate isn't enrolled.
+ExecStart=/usr/bin/notify-send --app-name=Varanus --icon=dialog-warning --urgency=critical \
+  "Secure Boot key not enrolled" \
+  "Secure Boot will refuse to boot a newly installed kernel or load its drivers until its signing key is enrolled. Open a terminal and run: sudo varanus-secureboot"
+# The notification server may still be starting at login.
+Restart=on-failure
+RestartSec=5

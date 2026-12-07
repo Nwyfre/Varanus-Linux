@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-base
-Version:        0.2.0
+Version:        0.3.0
 Release:        0
 Summary:        Varanus Linux essential packages
 License:        MIT
@@ -29,6 +29,9 @@ Source0:        LICENSE
 #   GameMode's CPU/GPU tweaks and renice to apply (the installer adds the first user).
 # - scx: sched-ext CPU schedulers. varanus-settings' preset enables scx.service, which
 #   runs Tumbleweed's default scx_flash (docs/decisions.md "sched-ext").
+# - varanus-secureboot: enrolls the kernel-cachyos signing cert in MOK under Secure
+#   Boot when root is locked, and reminds the user at login until it is enrolled
+#   (docs/decisions.md "kernel-cachyos MOK enrollment").
 Requires:       gamemode
 Requires:       libgamemode.so.0
 Requires:       libgamemodeauto.so.0
@@ -36,6 +39,7 @@ Requires:       pipewire
 Requires:       pipewire-alsa
 Requires:       pipewire-pulseaudio
 Requires:       scx
+Requires:       varanus-secureboot
 Requires:       varanus-settings
 Requires:       wireplumber
 BuildArch:      noarch
@@ -47,6 +51,7 @@ Varanus ignores Recommends and installs no patterns:
 - PipeWire with its PulseAudio and ALSA servers, for game and desktop audio
 - GameMode, including the 32-bit libraries for 32-bit games
 - sched-ext CPU schedulers (scx), started at boot by scx.service
+- varanus-secureboot, which helps enroll kernel signing keys for Secure Boot
 
 %prep
 cp %{SOURCE0} .

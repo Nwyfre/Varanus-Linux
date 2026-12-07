@@ -261,7 +261,11 @@ using the password they just set, and explains the MokManager screen they will s
 next boot. After install, a `varanus-secureboot` helper (run with sudo) asks for a
 one-time password and queues the cert. A login notification, from a systemd user unit
 sending a freedesktop notification (desktop-agnostic), tells the user to run it when
-Secure Boot is on and the cert isn't enrolled. SUSE's `cert-script` stays as it is: when
+Secure Boot is on and the cert isn't enrolled. A root service checks at boot (before login)
+and from an RPM file trigger when certs change, reading the root-only
+`/sys/firmware/efi/mok-variables`, and sets a flag in `/run` that the user unit watches
+(2026-12-07, `varanus-secureboot` in `:Core`, required by `varanus-base`;
+docs/research/secureboot.md). SUSE's `cert-script` stays as it is: when
 root has a password, `--root-pw` still enrolls the cert, as for kernel-default.
 Reason: SUSE's `--root-pw` enrollment fails silently when root is locked (common with
 sudo-only setups), and the cert must be enrolled again when it is renewed (the OBS project

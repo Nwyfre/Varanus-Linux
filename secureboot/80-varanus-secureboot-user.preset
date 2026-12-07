@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Varanus Linux: watch for unenrolled Secure Boot certificates in every graphical
+# session (varanus-secureboot). Installed as user-preset/80-varanus-secureboot.preset;
+# 80 sorts before Tumbleweed's 99-default ("disable *").
+enable varanus-secureboot-notify.path

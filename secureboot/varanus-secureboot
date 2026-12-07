@@ -1,0 +1,174 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# varanus-secureboot: enroll the kernel and driver signing certificates in
+# /etc/uefi/certs in shim's Machine Owner Key list (MOK), so Secure Boot boots the
+# kernels and loads the modules they sign. Part of Varanus Linux; see
+# docs/decisions.md "kernel-cachyos MOK enrollment".
+set -euo pipefail
+
+CERT_DIR=/etc/uefi/certs
+FLAG_DIR=/run/varanus-secureboot
+FLAG=$FLAG_DIR/enroll-needed
+
+usage() {
+  cat <<'EOF'
+Usage: sudo varanus-secureboot [enroll|status|check]
+
+Enrolls the kernel and driver signing certificates in /etc/uefi/certs in the
+Machine Owner Key list (MOK), so Secure Boot accepts what they sign.
+
+  enroll  (default) queue every certificate that isn't enrolled yet, protected
+          by a one-time password; the next boot finishes the enrollment
+  status  show the Secure Boot state and each certificate's MOK state
+  check   update the flag behind the login notification (run at boot by
+          varanus-secureboot-check.service)
+EOF
+}
+
+die() { echo "varanus-secureboot: $*" >&2; exit 1; }
+
+# Secure Boot state: on, off, shim-off (shim doesn't verify), or no-efi.
+sb_state() {
+  [ -d /sys/firmware/efi/efivars ] || { echo no-efi; return; }
+  local out
+  out=$(mokutil --sb-state 2>&1) || true
+  case $out in
+    *"validation is disabled in shim"*) echo shim-off ;;
+    *"SecureBoot enabled"*) echo on ;;
+    *) echo off ;;
+  esac
+}
+
+# mokutil options for every query and import:
+# --ignore-keyring: ask only the firmware and shim. Without it, mokutil skips a
+#   certificate that the running kernel has built in (kernel-cachyos builds in its
+#   OBS signing cert), whether MOK has it or not.
+# --ca-check: a certificate whose issuing CA is enrolled needs nothing. Tumbleweed
+#   ships its kernel signing key (openSUSE Secure Boot Signkey) in /etc/uefi/certs,
+#   and shim's built-in openSUSE CA covers it. SUSE's cert-script passes it too.
+MOKOPTS=(--ignore-keyring --ca-check)
+
+# MOK state of one certificate: missing, enrolled, pending, blocked or error.
+cert_state() {
+  local out rc=0
+  out=$(mokutil "${MOKOPTS[@]}" --test-key "$1" 2>&1) || rc=$?
+  case $rc:$out in
+    *"CA of "*" is already enrolled"*) echo enrolled ;;
+    *"CA of "*" is blocked"*) echo blocked ;;
+    1:*"is not enrolled"*) echo missing ;;
+    0:*"already enrolled"* | 0:*"already in db"*) echo enrolled ;;
+    0:*"enrollment request"*) echo pending ;;
+    0:*blocked*) echo blocked ;;
+    *) echo error ;;
+  esac
+}
+
+subject() {
+  openssl x509 -inform DER -noout -subject -nameopt oneline,-esc_msb -in "$1" 2>/dev/null |
+    sed 's/^subject= *//' || echo "(unreadable)"
+}
+
+need_root() {
+  [ "$(id -u)" -eq 0 ] || die "needs root to read the MOK lists: run sudo varanus-secureboot${1:+ $1}"
+}
+
+shopt -s nullglob
+certs=("$CERT_DIR"/*.crt)
+
+# Fills missing, pending and problem with certificate paths.
+classify() {
+  missing=() pending=() problem=()
+  local c
+  for c in "${certs[@]}"; do
+    case $(cert_state "$c") in
+      missing) missing+=("$c") ;;
+      pending) pending+=("$c") ;;
+      enrolled) ;;
+      *) problem+=("$c") ;;
+    esac
+  done
+}
+
+cmd_check() {
+  need_root check
+  missing=()
+  [ "$(sb_state)" = on ] && classify
+  install -d -m 0755 "$FLAG_DIR"
+  if [ ${#missing[@]} -gt 0 ]; then
+    printf '%s\n' "${missing[@]}" > "$FLAG"
+  else
+    rm -f "$FLAG"
+  fi
+}
+
+cmd_status() {
+  need_root status
+  local state c
+  state=$(sb_state)
+  case $state in
+    no-efi) echo "Secure Boot: not available (not booted with UEFI)" ;;
+    shim-off) echo "Secure Boot: on, but validation is disabled in shim" ;;
+    *) echo "Secure Boot: $state" ;;
+  esac
+  [ "$state" = no-efi ] && return 0
+  [ ${#certs[@]} -gt 0 ] || { echo "No certificates in $CERT_DIR."; return 0; }
+  echo "Certificates in $CERT_DIR:"
+  for c in "${certs[@]}"; do
+    printf '  %-9s %s  %s\n' "$(cert_state "$c")" "${c##*/}" "$(subject "$c")"
+  done
+  echo "(missing: not enrolled; pending: enrolled on the next boot)"
+}
+
+cmd_enroll() {
+  need_root
+  local c
+  case $(sb_state) in
+    no-efi) echo "This system doesn't boot with UEFI, so there is nothing to enroll."; return 0 ;;
+    off) echo "Secure Boot is off, so kernels boot without enrolled keys."
+         echo "After turning it on in the firmware setup, boot and run this again."
+         cmd_check; return 0 ;;
+    shim-off) echo "Validation is disabled in shim, so there is nothing to enroll."
+              cmd_check; return 0 ;;
+  esac
+  [ ${#certs[@]} -gt 0 ] || { echo "No certificates in $CERT_DIR: nothing to enroll."; cmd_check; return 0; }
+  classify
+  for c in "${problem[@]}"; do
+    echo "Warning: can't enroll ${c##*/} ($(cert_state "$c")): $(subject "$c")" >&2
+  done
+  if [ ${#missing[@]} -eq 0 ]; then
+    if [ ${#pending[@]} -gt 0 ]; then
+      echo "Enrollment is already queued. Reboot and confirm it on the blue MOK management"
+      echo "screen (press a key within 10 seconds, then Enroll MOK, Continue, Yes, password)."
+    else
+      echo "Every certificate in $CERT_DIR is enrolled."
+    fi
+    cmd_check
+    return 0
+  fi
+
+  echo "These signing certificates are not enrolled yet:"
+  for c in "${missing[@]}"; do echo "  ${c##*/}  $(subject "$c")"; done
+  cat <<'EOF'
+
+Choose a one-time password now. On the next boot, a blue "Perform MOK management"
+screen asks for it:
+  1. Press any key within 10 seconds. If you miss it, the system boots as usual:
+     run sudo varanus-secureboot again.
+  2. Choose "Enroll MOK", then "Continue", then "Yes".
+  3. Type the password, then choose "Reboot".
+That screen uses a US keyboard layout, so letters and digits are the safest choice.
+
+EOF
+  mokutil "${MOKOPTS[@]}" --import "${missing[@]}" || die "mokutil failed; nothing was queued"
+  cmd_check
+  echo
+  echo "Queued. Reboot to finish the enrollment."
+}
+
+case ${1:-enroll} in
+  enroll) cmd_enroll ;;
+  status) cmd_status ;;
+  check) cmd_check ;;
+  -h | --help | help) usage ;;
+  *) usage >&2; exit 2 ;;
+esac

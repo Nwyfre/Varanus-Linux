@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Varanus Linux: checks at boot, before anyone can log in, whether a signing
+# certificate in /etc/uefi/certs still needs MOK enrollment under Secure Boot, and
+# sets the flag /run/varanus-secureboot/enroll-needed that the user unit
+# varanus-secureboot-notify.path reacts to. Runs as root because only root can read
+# the MOK lists. The package's file trigger also runs it when certificates change.
+[Unit]
+Description=Check that Secure Boot signing certificates are enrolled in MOK
+ConditionPathIsDirectory=/sys/firmware/efi/efivars
+After=sys-firmware-efi-efivars.mount
+Before=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/varanus-secureboot check
+
+[Install]
+WantedBy=multi-user.target
