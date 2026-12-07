@@ -1,4 +1,13 @@
 -------------------------------------------------------------------
+Mon Dec  7 20:05:10 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.1:
+  * varanus-secureboot default: also handles a grub.cfg without the
+    Advanced submenu (GRUB_DISABLE_SUBMENU=y, as on Varanus): there
+    it saves the kernel's own entry id, so the boot menu highlights
+    that kernel instead of "Advanced options"
+
+-------------------------------------------------------------------
 Mon Dec  7 18:01:32 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.2.0:

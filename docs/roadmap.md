@@ -5,12 +5,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Next up
 1. Boot kernel-cachyos on hardware, with and without Secure Boot (needs the user). VM tests
    pass in both modes (docs/research/kernel-cachyos.md "VM boot test", "BORE").
-2. Check that `varanus-secureboot` 0.2.0 (default-boot-kernel unit, pushed 2026-12-07 in
-   36d8750) built and published on `:Core` (`tools/tw osc results
-   home:johnny_swingdice:Varanus:Core varanus-secureboot`). At handoff osc prompted for a
-   password non-interactively, so the result is unchecked.
-3. Image: set `GRUB_DEFAULT=saved`, and decide on `GRUB_DISABLE_SUBMENU=y` (with a saved
-   submenu path GRUB highlights "Advanced options", not the kernel; docs/research/boot-default.md).
+2. After the next push: check that `varanus-secureboot` 0.2.1 (flat GRUB menu support)
+   built and published on `:Core`. osc prompts for a password non-interactively (session
+   cookie expired), so either re-login with osc in your own terminal or check the mirror:
+   `https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Core/x86_64_v3/noarch/`
+   (0.2.0 was confirmed there on 2026-12-07).
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -61,6 +60,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       installs/removals, `update-bootloader --default`; VM test passes (SB unenrolled →
       kernel-default, enrolled → cachyos, manual pick sticks, other flavor reinstalled keeps
       the default; 2026-12-07, docs/research/boot-default.md)
+- [x] `varanus-secureboot` 0.2.0 built and published on `:Core` (download mirror, 2026-12-07)
+- [x] `varanus-secureboot` 0.2.1: default-boot-kernel unit handles the flat GRUB menu
+      (decisions.md "GRUB menu"); VM test passes with `LAYOUT=flat` and `LAYOUT=submenu`
+      (2026-12-07)
 - [ ] Same-flavor kernel update moves the default to the new kernel (needs two builds of a
       flavor in the VM)
 - [ ] Default boot kernel on grub2-bls / systemd-boot, and snapshot boots
@@ -167,7 +170,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       `lact` group (lactd only accepts GPU changes from it: `admin_group` in
       `/etc/lact/config.yaml`)
 - [ ] KIWI live ISO (one description with a profile per desktop)
-- [ ] Image: `GRUB_DEFAULT=saved` in `/etc/default/grub` (decisions.md "Default boot kernel")
+- [ ] Image: `GRUB_DEFAULT=saved` and `GRUB_DISABLE_SUBMENU=y` in `/etc/default/grub`
+      (decisions.md "Default boot kernel", "GRUB menu")
+- [ ] Image: decide whether recovery entries add `nomodeset` (`GRUB_CMDLINE_LINUX_RECOVERY`;
+      stock is `single` only), as a failsafe for broken GPU drivers
 - [ ] First-boot helper (Packman / NVIDIA opt-in)
 - [ ] QEMU boot test in GitHub Actions → `osc release` into `:Release`
 

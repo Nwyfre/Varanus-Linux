@@ -6,12 +6,14 @@
 #   2. cert enrolled (helper + MokManager)          -> default returns to kernel-cachyos
 #   3. kernel-default picked from the boot menu     -> preference switches, pick sticks
 #   4. kernel-cachyos removed and reinstalled (sorts above kernel-default) -> stays default
+# LAYOUT=flat (default; Varanus: GRUB_DISABLE_SUBMENU=y, every kernel top-level) or
+# LAYOUT=submenu (stock Tumbleweed: kernels in the Advanced options submenu).
 # Runs on the host (QEMU only). Inputs, under build-out/:
 #   secureboot/varanus-secureboot-*.noarch.rpm   tools/local-build secureboot
 #   obs-kernel/kernel-cachyos-*.x86_64.rpm        see tests/kernel-cachyos/signing-check.sh
 #   vm/tw-cloud.qcow2, vm/ovmf/                   see tests/kernel-cachyos/vm-boot-test.sh
-# Usage: tests/boot-default/vm-unit-test.sh
-# Logs and screenshots: build-out/vm/default-unit/. Results: docs/research/boot-default.md
+# Usage: [LAYOUT=flat|submenu] tests/boot-default/vm-unit-test.sh
+# Logs and screenshots: build-out/vm/default-unit-$LAYOUT/. Results: docs/research/boot-default.md
 # shellcheck disable=SC2015  # ok/bad only echo, so `A && ok || bad` is a safe if/else here
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
@@ -21,7 +23,9 @@ fails=0
 
 # shellcheck disable=SC2034  # read by tests/lib/vm.sh
 SB=1 MOKPW=varanus7   # one-time password; throwaway VM only
-W=build-out/vm/default-unit PORT=${PORT:-2232}
+LAYOUT=${LAYOUT:-flat}
+case $LAYOUT in flat | submenu) ;; *) echo "LAYOUT must be flat or submenu" >&2; exit 2 ;; esac
+W=build-out/vm/default-unit-$LAYOUT PORT=${PORT:-2232}
 helper=$(ls build-out/secureboot/varanus-secureboot-*.noarch.rpm) || exit 1
 kernel=$(ls build-out/obs-kernel/kernel-cachyos-[0-9]*.x86_64.rpm) || exit 1
 # shellcheck disable=SC1091  # sourced from the repo root
@@ -31,11 +35,14 @@ vm_start || exit 1
 STATE=/var/lib/varanus-secureboot/default-kernel
 saved() { g "grub2-editenv list | sed -n 's/^saved_entry=//p'"; }
 pref() { g "sed -n 's/^flavor=//p' $STATE"; }
-# The id path the unit should have set for kernel release $1.
+# The id the unit should have set for kernel release $1: the entry id (flat) or the
+# id path "<submenu id>><entry id>" (submenu). Ids end in the root filesystem UUID.
 idpath() {
-  local sub
-  sub=$(g "sed -n \"s/^submenu .*'\\(gnulinux-advanced-[^']*\\)'.*/\\1/p\" /boot/grub2/grub.cfg")
-  echo "$sub>gnulinux-$1-advanced-${sub#gnulinux-advanced-}"
+  local uuid
+  uuid=$(g "grep -m1 -o \"menuentry_id_option 'gnulinux-[^']*-advanced-[^']*'\" /boot/grub2/grub.cfg" |
+    sed "s/.*-advanced-\\([^']*\\)'/\\1/")
+  if [ "$LAYOUT" = flat ]; then echo "gnulinux-$1-advanced-$uuid"
+  else echo "gnulinux-advanced-$uuid>gnulinux-$1-advanced-$uuid"; fi
 }
 # Wait for the --no-block service run started by a file trigger to finish.
 settle() {
@@ -59,9 +66,12 @@ echo "== boot 1: stock Tumbleweed, Secure Boot on, root locked"
 wait_ssh || exit 1
 g cloud-init status --wait >/dev/null 2>&1
 g "usermod -p '!*' root"
-# As the Varanus image will: GRUB_DEFAULT=saved. A visible menu with time for key presses.
+# As the Varanus image will: GRUB_DEFAULT=saved (and, for flat, GRUB_DISABLE_SUBMENU=y).
+# A visible menu with time for key presses.
 g "sed -i -e 's/^GRUB_DEFAULT=.*/GRUB_DEFAULT=saved/' -e 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=8/' \
-   -e 's/^GRUB_TIMEOUT_STYLE=.*/GRUB_TIMEOUT_STYLE=menu/' /etc/default/grub && update-bootloader --refresh"
+   -e 's/^GRUB_TIMEOUT_STYLE=.*/GRUB_TIMEOUT_STYLE=menu/' /etc/default/grub"
+[ "$LAYOUT" = flat ] && g "echo GRUB_DISABLE_SUBMENU=y >> /etc/default/grub"
+g "update-bootloader --refresh"
 kdef=$(g "ls /boot/vmlinuz-*-default | sort -V | tail -1 | sed 's|/boot/vmlinuz-||'")
 gput "$helper" "$kernel" || exit 1
 
@@ -101,9 +111,12 @@ expect_boot "enrolled kernel-cachyos" "$kc"
 echo "== boot 5: pick kernel-default from the boot menu"
 n=$(firmware_starts); g systemctl reboot
 timeout 120 bash -c "until [ \$(grep -ac 'BdsDxe: starting' '$W/serial.log') -gt $n ]; do sleep 0.2; done"
-# With a saved submenu path GRUB highlights "Advanced options" itself; inside, the saved
-# entry (kernel-cachyos, first) is highlighted: cachyos, cachyos recovery, default, ...
-sleep 4; shot menu; keys ret; sleep 1; keys down down; shot pick; keys ret
+# The saved entry (kernel-cachyos) is highlighted; the kernels are listed as cachyos,
+# cachyos recovery, default, ... (flat: in the top menu; submenu: GRUB highlights
+# "Advanced options" itself, and the list is inside it).
+sleep 4; shot menu
+[ "$LAYOUT" = submenu ] && { keys ret; sleep 1; }
+keys down down; shot pick; keys ret
 wait_ssh >/dev/null || exit 1
 expect_boot "manual pick" "$kdef"
 journal
@@ -111,7 +124,11 @@ journal
 expect_default "after manual pick" "$kdef"
 
 echo "== boot 6: no key press"
-reboot_vm >/dev/null || exit 1
+# Screenshot: kernel-default (not entry 0) should be highlighted (flat), or "Advanced options".
+n=$(firmware_starts); g systemctl reboot
+timeout 120 bash -c "until [ \$(grep -ac 'BdsDxe: starting' '$W/serial.log') -gt $n ]; do sleep 0.2; done"
+sleep 4; shot menu-default
+wait_ssh >/dev/null || exit 1
 expect_boot "pick sticks" "$kdef"
 [ "$(pref)" = default ] && ok "preference still default" || bad "preference: $(pref)"
 

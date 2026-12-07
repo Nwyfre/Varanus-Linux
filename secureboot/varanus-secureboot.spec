@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-secureboot
-Version:        0.2.0
+Version:        0.2.1
 Release:        0
 Summary:        Secure Boot MOK enrollment helper and default boot kernel for Varanus Linux
 License:        MIT

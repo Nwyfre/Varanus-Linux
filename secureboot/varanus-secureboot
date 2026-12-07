@@ -114,11 +114,17 @@ cmd_check() {
 
 flavor() { echo "${1##*-}"; }
 
-# One line per kernel entry in grub.cfg's Advanced submenu: "<release> <id path>".
-# The id path (submenu id>entry id) is what update-bootloader --default gets:
-# grub2-check-default rewrites a saved title that disappears, but leaves ids alone.
+# One line per kernel entry in grub.cfg: "<release> <id>". This is what
+# update-bootloader --default gets: grub2-check-default rewrites a saved title that
+# disappears, but leaves ids alone. Two layouts:
+# - Varanus (GRUB_DISABLE_SUBMENU=y): every kernel is a top-level entry; the id is
+#   the entry id, so GRUB highlights that kernel in the menu.
+# - Tumbleweed's default: the kernels sit in the Advanced submenu; the id is the
+#   path "<submenu id>><entry id>".
 grub_entries() {
   local sub
+  sed -n "s/^menuentry .*\$menuentry_id_option '\(gnulinux-\(.*\)-advanced-[^']*\)'.*/\2 \1/p" \
+    "$GRUB_CFG"
   sub=$(sed -n "s/^submenu .*\$menuentry_id_option '\(gnulinux-advanced-[^']*\)'.*/\1/p" \
     "$GRUB_CFG" | head -n 1)
   [ -n "$sub" ] || return 0

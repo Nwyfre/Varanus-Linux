@@ -288,7 +288,8 @@ after kernel installs and removals, with `update-bootloader --default` (pbl: `gr
 for GRUB, sdbootutil for grub2-bls and systemd-boot). It detects a manual pick by comparing the
 running kernel with the entry it last set as default. Needs `GRUB_DEFAULT=saved`, which the
 Varanus image sets (stock Tumbleweed has `0`, where `grub2-set-default` has no effect).
-On GRUB the unit passes the id path (`<submenu id>><entry id>`, read from `grub.cfg`), not the
+On GRUB the unit passes the id path (`<submenu id>><entry id>`, read from `grub.cfg`; the entry id
+alone in the flat menu, see "GRUB menu"), not the
 title path: grub2-check-default knows only titles and rewrites a stale saved title to the newest
 kernel of any flavor, but leaves id paths alone; titles also carry the distro name. The unit
 is started from `%transfiletriggerin`/`%transfiletriggerpostun` on `/usr/lib/modules`, which run
@@ -306,6 +307,22 @@ Verified 2026-12-07: `update-bootloader --default` with `GRUB_DEFAULT=saved` (VM
 title paths) and the trigger order (container, zypper).
 Unverified: grub2-bls and systemd-boot; snapshot boots (a snapper snapshot's kernel could
 look like a manual pick). Evidence: docs/research/boot-default.md.
+
+### GRUB menu: flat list, recovery entries kept (2026-12-07)
+The Varanus image sets `GRUB_DISABLE_SUBMENU=y` next to `GRUB_DEFAULT=saved` in
+`/etc/default/grub`: every kernel (both flavors, every installed version) is a top-level
+entry followed by its recovery entry, and GRUB highlights the saved kernel. `varanus-secureboot`
+0.2.1 saves the entry id in this layout, and still the id path in Tumbleweed's submenu layout
+(systems not installed from the image). Tumbleweed's grub2 reads only `/etc/default/grub` (no
+drop-in directory), so this is an image setting, not a package one.
+Reason: with a saved submenu path GRUB highlights "Advanced options", not the kernel; a flat
+list shows the flavor choice from "Default boot kernel" directly and takes one keypress to switch.
+Recovery entries stay as a failsafe (stock: `single`, without `GRUB_CMDLINE_LINUX_DEFAULT`).
+Alternatives considered: flat with `GRUB_DISABLE_RECOVERY=true` (shortest menu, loses the
+failsafe); keep Tumbleweed's submenu (no change, misleading highlight).
+Verified 2026-12-07: `tests/boot-default/vm-unit-test.sh` with `LAYOUT=flat` and
+`LAYOUT=submenu` (VM, Secure Boot on), 0 failures each; the flat menu screenshot highlights
+the saved kernel. Evidence: docs/research/boot-default.md "Flat menu".
 
 ## Open
 - Installer: Calamares (we'd package it) or Agama. Either must queue the MOK cert

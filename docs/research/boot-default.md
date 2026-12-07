@@ -128,6 +128,20 @@ locked). `varanus-secureboot` 0.2.0 from `tools/local-build secureboot`, kernel-
 - Version order within a flavor (`7.3.10` above `7.3.9`) was checked against a sample
   `grub.cfg` only; a real update of the same flavor wasn't run (one build of each).
 
+## Flat menu: `GRUB_DISABLE_SUBMENU=y` (VM + package, 2026-12-07)
+Decision: decisions.md "GRUB menu". Run: `LAYOUT=flat tests/boot-default/vm-unit-test.sh`
+and `LAYOUT=submenu ...` (host, QEMU; same setup as above, `varanus-secureboot` 0.2.1 from
+`tools/local-build secureboot`). Screenshots: `build-out/vm/default-unit-<layout>/`.
+- grub2 2.16-6.1 `10_linux` honors `GRUB_DISABLE_SUBMENU` (`y`, `yes` or `true`): no
+  "simple" entry, no submenu; each kernel is a top-level `menuentry` with the id
+  `gnulinux-<release>-advanced-<uuid>`, followed by its recovery entry.
+- Recovery entries use `GRUB_CMDLINE_LINUX_RECOVERY`, which defaults to `single` (not
+  `nomodeset`), plus `GRUB_CMDLINE_LINUX`, without `GRUB_CMDLINE_LINUX_DEFAULT`.
+- `grub2-mkconfig` sources only `/etc/default/grub`; there is no drop-in directory.
+- Both layouts: all 24 checks of the unit test pass. In the flat menu GRUB highlights
+  the saved kernel itself: kernel-cachyos at boot 5, and kernel-default (the third entry,
+  after kernel-cachyos and its recovery entry) at boot 6, after the manual pick.
+
 ## Still to verify
 - grub2-bls and systemd-boot (sdbootutil default handling).
 - Snapshot boots from the snapper menu: the snapshot's kernel could look like a manual pick.
