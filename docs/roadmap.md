@@ -5,11 +5,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Next up
 1. Boot kernel-cachyos on hardware, with and without Secure Boot (needs the user). VM tests
    pass in both modes (docs/research/kernel-cachyos.md "VM boot test", "BORE").
-2. After the next push: check that `varanus-secureboot` 0.2.1 (flat GRUB menu support)
-   built and published on `:Core`. osc prompts for a password non-interactively (session
-   cookie expired), so either re-login with osc in your own terminal or check the mirror:
-   `https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Core/x86_64_v3/noarch/`
-   (0.2.0 was confirmed there on 2026-12-07).
+2. osc login expired: run `tools/tw osc whois` in your own terminal (password prompt) so
+   Claude can read OBS results again. Until then the download mirror shows what published.
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -63,7 +60,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] `varanus-secureboot` 0.2.0 built and published on `:Core` (download mirror, 2026-12-07)
 - [x] `varanus-secureboot` 0.2.1: default-boot-kernel unit handles the flat GRUB menu
       (decisions.md "GRUB menu"); VM test passes with `LAYOUT=flat` and `LAYOUT=submenu`
-      (2026-12-07)
+      (2026-12-07). Built and published on `:Core` (0.2.1-1.1, 8522cc9)
 - [ ] Same-flavor kernel update moves the default to the new kernel (needs two builds of a
       flavor in the VM)
 - [ ] Default boot kernel on grub2-bls / systemd-boot, and snapshot boots
