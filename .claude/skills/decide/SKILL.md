@@ -2,6 +2,7 @@
 name: decide
 description: Record, revisit, or reverse a Varanus design decision in docs/decisions.md, checking it against existing decisions and propagating it to the roadmap and rules. Use when the user makes or asks for an architectural choice (installer, OBS layout, CPU targets, packaging policy) or says "let's go with X".
 argument-hint: "<decision or open question>"
+model: sonnet
 ---
 
 # Decide
