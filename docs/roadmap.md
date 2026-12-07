@@ -3,15 +3,10 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Push BORE (`0008-sched-bore-cachy.patch`, `SCHED_BORE=y`, 2026-12-07) so `:Kernel`
-   rebuilds (about 93 min), then `tools/tw osc getbinaries` the new RPM and rerun
-   `tests/kernel-cachyos/vm-boot-test.sh` with and without `SECUREBOOT=1`; it now also
-   checks `kernel.sched_bore = 1`. Container dry run of `%prep` passed
-   (docs/research/kernel-cachyos.md "BORE").
-2. `varanus-secureboot`: helper + login notification for MOK enrollment (decisions.md
+1. `varanus-secureboot`: helper + login notification for MOK enrollment (decisions.md
    "kernel-cachyos MOK enrollment", 2026-12-07); see Phase 1.
-3. Boot kernel-cachyos on hardware, with and without Secure Boot (needs the user). VM tests
-   pass in both modes (docs/research/kernel-cachyos.md "VM boot test").
+2. Boot kernel-cachyos on hardware, with and without Secure Boot (needs the user). VM tests
+   pass in both modes (docs/research/kernel-cachyos.md "VM boot test", "BORE").
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -72,8 +67,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] Lockdown `integrity` under Secure Boot, `none` without, as kernel-default: SUSE
       patches 0003-0007 (decisions.md "kernel-cachyos lockdown"). `7.3.7.2-3.1` passes both
       VM test modes with no extra cmdline (2026-12-06)
-- [ ] BORE scheduler (decisions.md "kernel-cachyos scheduler", 2026-12-07): patch + overlay
-      done, dry run passes; OBS build + VM test pending
+- [x] BORE scheduler (decisions.md "kernel-cachyos scheduler", 2026-12-07): `7.3.7.2-4.1`
+      builds on OBS and passes both VM test modes with `kernel.sched_bore = 1`
 - [ ] Boot test on hardware; sdboot / grub2-bls images
 - [ ] MOK enrollment docs
 - [ ] Firmware on Varanus: kernel-default and kernel-cachyos only *Recommend*

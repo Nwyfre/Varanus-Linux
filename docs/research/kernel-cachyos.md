@@ -217,7 +217,12 @@ kernel-default 7.3.7-1.1 / suse-kernel-rpm-scriptlets / rpm-config-SUSE.
 - Container dry run of `%prep` (2026-12-07): patches 0001-0008 apply to cachyos-7.3.7-2
   with `--fuzz=0`, `apply-config.sh` keeps `SCHED_BORE=y`, `make kernelrelease` is
   `7.3.7-3-cachyos`, and `kernel/sched/` (incl. `bore.o`), `fork.o`, `exit.o` and
-  `kernel/futex/` compile without warnings. Not yet built on OBS or booted.
+  `kernel/futex/` compile without warnings.
+- OBS build `kernel-cachyos-7.3.7.2-4.1` (uname `7.3.7-4-cachyos`, commit 45644ab,
+  2026-12-07): `signing-check.sh` 0 fails (6595 modules); `vm-boot-test.sh` 0 fails with
+  and without `SECUREBOOT=1`. `kernel.sched_bore = 1`, the kernel log has "BORE CPU
+  Scheduler modification 7.0.0 by Masahito Suzuki", lockdown `none` / `integrity`, and
+  everything else as in the "VM boot test" rerun.
 - With `scx.service` running a sched-ext scheduler (Varanus default, decisions.md
   "sched-ext"), sched-ext schedules normal tasks, so BORE applies only when scx is off.
 
