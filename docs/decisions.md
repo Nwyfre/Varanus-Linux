@@ -277,10 +277,32 @@ first `wheel` user's password hash via `--hash-file` (automatic, but ambiguous w
 admins, overrides SUSE's scriptlet, and MokManager support for Tumbleweed's hash format is
 unverified). Evidence: docs/research/kernel-cachyos.md "VM boot test".
 
+### Default boot kernel: kernel-cachyos, then the user's last pick, kernel-default until the cert is enrolled (2026-12-07)
+kernel-cachyos is the initial default. When the user boots a different kernel from the boot
+menu, that kernel's flavor becomes the default until they pick another. The default
+entry is always the newest kernel of the preferred flavor. Safety net: while Secure Boot is
+on and the kernel-cachyos cert isn't enrolled, the default is the newest kernel-default
+instead, without changing the preference, and kernel-cachyos returns once the cert is enrolled.
+A root unit in `varanus-secureboot` (it already knows the cert state) applies this at boot and
+after kernel installs and removals, with `update-bootloader --default` (pbl: `grub2-set-default`
+for GRUB, sdbootutil for grub2-bls and systemd-boot). It detects a manual pick by comparing the
+running kernel with the entry it last set as default. Needs `GRUB_DEFAULT=saved`, which the
+Varanus image sets (stock Tumbleweed has `0`, where `grub2-set-default` has no effect).
+Reason: Tumbleweed's default is whichever kernel sorts highest by version, so it flips to
+kernel-default whenever kernel-default's version is higher, and an unenrolled kernel-cachyos
+under Secure Boot stops at "bad shim loader signature", then a GRUB menu with no countdown.
+Known gap: a MOK list wiped by firmware isn't noticed until the user boots kernel-default by
+hand once.
+Alternatives considered: GRUB `fallback` (takes only top-level entry numbers, and kernel-default
+sits in the Advanced submenu; it needs a generated top-level entry at a computed index, classic
+GRUB only); fallback plus steering; GRUB's `GRUB_SAVEDEFAULT` (saves a versioned entry, so
+updates would never become the default); keep Tumbleweed's version sort.
+Unverified: `update-bootloader --default` with `GRUB_DEFAULT=saved`; whether a
+`%transfiletrigger` runs after the kernel's bootloader refresh and `grub2-check-default`;
+grub2-bls and systemd-boot; snapshot boots (a snapper snapshot's kernel could look like a
+manual pick). Evidence: docs/research/boot-default.md.
+
 ## Open
 - Installer: Calamares (we'd package it) or Agama. Either must queue the MOK cert
   (see "kernel-cachyos MOK enrollment").
-- kernel-cachyos safety net: keep it from becoming the default boot entry under Secure
-  Boot until its cert is enrolled (today a failed enrollment leaves the user at a shim
-  "Verification failed" error, choosing kernel-default by hand).
 - Full rebuild vs curated list for `:Optimized`. Start curated.

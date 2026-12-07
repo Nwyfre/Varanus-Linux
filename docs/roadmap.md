@@ -5,9 +5,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Next up
 1. Boot kernel-cachyos on hardware, with and without Secure Boot (needs the user). VM tests
    pass in both modes (docs/research/kernel-cachyos.md "VM boot test", "BORE").
-2. Decide the kernel-cachyos boot-entry safety net (decisions.md Open): keep it from being
-   the default under Secure Boot until its cert is enrolled; `varanus-secureboot check`
-   already knows the state.
+2. Implement the default-boot-kernel unit in `varanus-secureboot` (decisions.md "Default boot
+   kernel"). First verify `update-bootloader --default` with `GRUB_DEFAULT=saved` and the
+   trigger order against the kernel's bootloader refresh (docs/research/boot-default.md).
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -51,7 +51,13 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       pass with root locked and with a root password (2026-12-07; docs/research/secureboot.md)
 - [x] `varanus-secureboot` 0.1.0 and `varanus-base` 0.3.0 build and publish on `:Core` (2026-12-07)
 - [ ] Notification in a real Plasma session (hardware test)
-- [ ] Decide the boot-entry safety net (decisions.md Open)
+- [x] Decide the boot-entry safety net: kernel-cachyos default, then the user's last pick,
+      kernel-default until the cert is enrolled (decisions.md "Default boot kernel",
+      2026-12-07; GRUB `fallback` tested and rejected, docs/research/boot-default.md)
+- [ ] Default-boot-kernel unit in `varanus-secureboot`: at boot and after kernel
+      installs/removals, `update-bootloader --default`; VM test (SB unenrolled → kernel-default,
+      enrolled → cachyos, manual pick sticks, kernel update keeps the flavor)
+- [ ] Default boot kernel on grub2-bls / systemd-boot, and snapshot boots
 - [x] Spec from the CachyOS release tarball + config (GCC, `GENERIC_V3`) with a Varanus
       overlay (`kernel-cachyos/config.varanus`, enforced by `apply-config.sh`), SUSE
       scriptlets, `multiversion(kernel)`, devel tree for KMPs. Local build + install/KMP
@@ -155,6 +161,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       `lact` group (lactd only accepts GPU changes from it: `admin_group` in
       `/etc/lact/config.yaml`)
 - [ ] KIWI live ISO (one description with a profile per desktop)
+- [ ] Image: `GRUB_DEFAULT=saved` in `/etc/default/grub` (decisions.md "Default boot kernel")
 - [ ] First-boot helper (Packman / NVIDIA opt-in)
 - [ ] QEMU boot test in GitHub Actions → `osc release` into `:Release`
 
