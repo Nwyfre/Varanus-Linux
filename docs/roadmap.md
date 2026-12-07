@@ -5,8 +5,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Next up
 1. Boot kernel-cachyos on hardware, with and without Secure Boot (needs the user). VM tests
    pass in both modes (docs/research/kernel-cachyos.md "VM boot test", "BORE").
-2. Publish `varanus-secureboot` 0.2.0 (default-boot-kernel unit; VM test passes,
-   docs/research/boot-default.md) on `:Core` (needs the user's OK to push).
+2. Check that `varanus-secureboot` 0.2.0 (default-boot-kernel unit, pushed 2026-12-07 in
+   36d8750) built and published on `:Core` (`tools/tw osc results
+   home:johnny_swingdice:Varanus:Core varanus-secureboot`). At handoff osc prompted for a
+   password non-interactively, so the result is unchecked.
+3. Image: set `GRUB_DEFAULT=saved`, and decide on `GRUB_DISABLE_SUBMENU=y` (with a saved
+   submenu path GRUB highlights "Advanced options", not the kernel; docs/research/boot-default.md).
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
