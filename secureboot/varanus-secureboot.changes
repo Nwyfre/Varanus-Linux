@@ -1,4 +1,18 @@
 -------------------------------------------------------------------
+Tue Dec  8 13:09:04 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.2.2:
+  * varanus-secureboot default: does nothing on a snapshot booted
+    from GRUB's read-only snapshot menu. Before, the snapshot's
+    kernel could count as a pick from the boot menu and change the
+    preferred flavor, or the unit failed on the read-only grubenv
+  * varanus-secureboot default: after snapper rollback, the kernel
+    the new root boots doesn't count as a pick; the default is set
+    again from the preference. The state file records the root
+    subvolume for this
+  * Requires findmnt
+
+-------------------------------------------------------------------
 Mon Dec  7 20:05:10 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.2.1:

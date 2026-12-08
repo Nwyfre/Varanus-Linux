@@ -3,13 +3,8 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Snapshot boots vs the default-boot-kernel unit (agreed 2026-12-08): booting a read-only
-   snapper snapshot from GRUB runs that snapshot's kernel, which `varanus-secureboot
-   default` could take for a manual pick and switch the preferred flavor. Check how
-   grub2-snapper-plugin boots a snapshot (its grub.cfg/grubenv, `/proc/cmdline` shows
-   `rootflags=subvol=@/.snapshots/N/snapshot`), then build a VM test on
-   `tests/boot-default/vm-update-test.sh` (kernel-default 7.3.5 from the history repo is in
-   `build-out/history/`) and, if needed, skip pick detection on snapshot boots.
+1. Publish `varanus-secureboot` 0.2.2 on `:Core` (push to main triggers the scmsync
+   service run; check the download mirror while osc login is expired, item 3).
 2. (user action) Boot kernel-cachyos on hardware, with and without Secure Boot. VM tests
    pass in both modes (docs/research/kernel-cachyos.md "VM boot test", "BORE").
 3. (user action) osc login expired: run `tools/tw osc whois` in your own terminal (password
@@ -72,7 +67,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] Same-flavor kernel update moves the default to the new kernel: VM test with
       kernel-default 7.3.5 → 7.3.7, both GRUB layouts (2026-12-08;
       `tests/boot-default/vm-update-test.sh`, docs/research/boot-default.md)
-- [ ] Default boot kernel on grub2-bls / systemd-boot, and snapshot boots
+- [x] Snapshot boots: `varanus-secureboot` 0.2.2 skips a snapshot booted from GRUB's snapshot
+      menu, and a kernel booted after `snapper rollback` isn't a pick. VM test passes in both
+      layouts; 0.2.1 fails it (2026-12-08; `tests/boot-default/vm-snapshot-test.sh`,
+      docs/research/boot-default.md)
+- [ ] Default boot kernel on grub2-bls / systemd-boot
 - [x] Spec from the CachyOS release tarball + config (GCC, `GENERIC_V3`) with a Varanus
       overlay (`kernel-cachyos/config.varanus`, enforced by `apply-config.sh`), SUSE
       scriptlets, `multiversion(kernel)`, devel tree for KMPs. Local build + install/KMP

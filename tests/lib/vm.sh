@@ -5,13 +5,16 @@
 # the repo root after setting:
 #   W     work dir (wiped)          PORT  host port forwarded to the guest's ssh
 #   SB    1 = Secure Boot (Microsoft keys)            MOKPW  password typed in MokManager
-# Optional: BASE (cloud image), OVMF (dir with ovmf-x86_64-{,ms-}4m-{code,vars}.bin).
+# Optional: BASE (cloud image), OVMF (dir with ovmf-x86_64-{,ms-}4m-{code,vars}.bin),
+#   SEED (cloud-init, or combustion for the btrfs kvm-and-xen image), SIZE (overlay disk).
 # Users: tests/kernel-cachyos/vm-boot-test.sh, tests/secureboot/vm-test.sh.
 
 BASE=${BASE:-build-out/vm/tw-cloud.qcow2}
 OVMF=${OVMF:-build-out/vm/ovmf}
+SEED=${SEED:-cloud-init}
+SIZE=${SIZE:-12G}
 
-# Boots a fresh overlay of $BASE with cloud-init giving root our ssh key.
+# Boots a fresh overlay of $BASE with cloud-init (or combustion) giving root our ssh key.
 vm_start() {
   local code vars
   if [ "$SB" = 1 ]; then
@@ -21,16 +24,32 @@ vm_start() {
   fi
   rm -rf "$W" && mkdir -p "$W/seed"
   ssh-keygen -q -t ed25519 -N '' -f "$W/key"
-  cat > "$W/seed/user-data" <<EOF
+  if [ "$SEED" = combustion ]; then
+    # The kvm-and-xen image has no cloud-init: combustion runs this script on first
+    # boot. The last two lines keep the jeos-firstboot wizard from waiting on the console.
+    mkdir -p "$W/seed/combustion"
+    cat > "$W/seed/combustion/script" <<EOF
+#!/bin/bash
+mkdir -pm700 /root/.ssh
+echo '$(cat "$W/key.pub")' > /root/.ssh/authorized_keys
+chmod 600 /root/.ssh/authorized_keys
+systemctl enable sshd.service
+rm -f /var/lib/YaST2/reconfig_system
+systemctl disable jeos-firstboot.service 2>/dev/null || true
+EOF
+    xorriso -as mkisofs -quiet -V combustion -J -R -o "$W/seed.iso" "$W/seed" 2>/dev/null
+  else
+    cat > "$W/seed/user-data" <<EOF
 #cloud-config
 disable_root: false
 users:
   - name: root
     ssh_authorized_keys: ["$(cat "$W/key.pub")"]
 EOF
-  printf 'instance-id: varanus-vm-test\nlocal-hostname: varanus-test\n' > "$W/seed/meta-data"
-  xorriso -as mkisofs -quiet -V cidata -J -R -o "$W/seed.iso" "$W/seed" 2>/dev/null
-  qemu-img create -q -f qcow2 -b "$(realpath "$BASE")" -F qcow2 "$W/disk.qcow2" 12G
+    printf 'instance-id: varanus-vm-test\nlocal-hostname: varanus-test\n' > "$W/seed/meta-data"
+    xorriso -as mkisofs -quiet -V cidata -J -R -o "$W/seed.iso" "$W/seed" 2>/dev/null
+  fi
+  qemu-img create -q -f qcow2 -b "$(realpath "$BASE")" -F qcow2 "$W/disk.qcow2" "$SIZE"
   cp "$vars" "$W/vars.bin"
   qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 4 -m 4G \
     -drive if=pflash,format=raw,readonly=on,file="$code" \

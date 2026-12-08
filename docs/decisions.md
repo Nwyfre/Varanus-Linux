@@ -305,8 +305,11 @@ GRUB only); fallback plus steering; GRUB's `GRUB_SAVEDEFAULT` (saves a versioned
 updates would never become the default); keep Tumbleweed's version sort.
 Verified 2026-12-07: `update-bootloader --default` with `GRUB_DEFAULT=saved` (VM, id and
 title paths) and the trigger order (container, zypper).
-Unverified: grub2-bls and systemd-boot; snapshot boots (a snapper snapshot's kernel could
-look like a manual pick). Evidence: docs/research/boot-default.md.
+Snapshot boots (2026-12-08): the unit does nothing when `/` isn't the btrfs default
+subvolume (a read-only snapshot booted from GRUB's snapshot menu runs whatever kernel that
+snapshot's frozen grubenv names), and a kernel booted after the root subvolume changed
+(`snapper rollback`) isn't a pick: the default is set again from the preference.
+Unverified: grub2-bls and systemd-boot. Evidence: docs/research/boot-default.md.
 
 ### GRUB menu: flat list, recovery entries kept (2026-12-07)
 The Varanus image sets `GRUB_DISABLE_SUBMENU=y` next to `GRUB_DEFAULT=saved` in

@@ -160,6 +160,56 @@ QEMU; Secure Boot off). `varanus-secureboot` 0.2.1, kernel-cachyos `7.3.7-4`, ke
   `kernel-default` next to it. The unit goes by kernel release, so the package name doesn't
   matter.
 
+## Snapshot boots and snapper rollback (VM, 2026-12-08)
+Run: `LAYOUT=flat tests/boot-default/vm-snapshot-test.sh` and `LAYOUT=submenu ...` (host,
+QEMU; Secure Boot off). Image: Minimal-VM `kvm-and-xen` Snapshot20261206 (btrfs, snapper
+0.13.1, grub2-snapper-plugin 2.16-6.1; combustion, not cloud-init), linked as
+`build-out/vm/tw-kvm.qcow2`. `varanus-secureboot` 0.2.2, kernel-cachyos `7.3.7-4`,
+kernel-default `7.3.7-1`.
+
+How a snapshot boots (read from the image's `grub.cfg`, `/.snapshots/grub-snapshot.cfg`
+and `/usr/lib/snapper/plugins/00-grub`):
+- A normal boot already mounts a snapshot subvolume as `/` (`/@/.snapshots/1/snapshot`): the
+  btrfs default subvolume. A snapshot path in the root mount doesn't mean a snapshot boot.
+- The "Start bootloader from a read-only snapshot" entry sets `btrfs_subvol` and
+  `extra_cmdline="rootflags=subvol=/@/.snapshots/N/snapshot"`, then runs `configfile` on the
+  snapshot's own `boot/grub2/grub.cfg`. That menu loads the snapshot's frozen `grubenv` file,
+  so it boots the `saved_entry` the snapshot was taken with.
+- On btrfs, `grubenv` has `env_block=512+1`: a reserved block on the device that holds
+  `next_entry` (so `grub2-reboot` reaches into the snapshot menu). `saved_entry` stays in
+  each root's `grubenv` file.
+- `/` of a snapshot boot is read-only (`touch /x`: Read-only file system); `/var` is its
+  own subvolume and stays writable, so the unit's state file is shared with the real root.
+- `snapper rollback` from a snapshot boot makes a writable copy the new default subvolume
+  (`/@/.snapshots/7/snapshot` here). Its `grubenv` is the snapshot's, so the next normal boot
+  runs the snapshot's default kernel.
+
+With 0.2.1 (control run, `HELPER=` the 0.2.1 RPM, flat layout; 6 failures):
+- Booting snapshot A (taken while kernel-default was the default) counted as a manual pick
+  and set the preference to default in `/var`. The next normal boot booted kernel-cachyos
+  and counted *that* as a pick, flipping it back.
+- After `snapper rollback` to A the preference stayed default for good: boot 7 ran
+  kernel-default with no key press.
+- Seen by hand on 0.2.1: when the snapshot's saved entry isn't the unit's target,
+  `update-bootloader` writes to the read-only root and the unit fails.
+
+0.2.2 skips snapshot boots (`/`'s `subvolid` isn't `btrfs subvolume get-default /`; without
+btrfsprogs, `rootflags=subvol=` on the kernel command line) and records `/`'s subvolume
+(`findmnt -no FSROOT /`) in its state; a kernel booted after the root changed isn't a pick.
+26 checks per layout, 0 failures.
+
+| Boot | How | Kernel booted | Unit |
+|---|---|---|---|
+| 2 | no key press | 7.3.7-4-cachyos | no change |
+| 3 | snapshot A from the snapshot menu | 7.3.7-1-default | "booted from a snapshot", state file unchanged, unit not failed |
+| 4 | no key press | 7.3.7-4-cachyos | no pick, preference cachyos |
+| 5 | snapshot A, then `snapper rollback` | 7.3.7-1-default | (snapshot boot) |
+| 6 | rolled-back root, no key press | 7.3.7-1-default | "root filesystem changed", default set back to cachyos |
+| 7 | no key press | 7.3.7-4-cachyos | no pick |
+| 8 | kernel-default picked once (`grub2-reboot`) | 7.3.7-1-default | pick: preference default |
+
+`vm-unit-test.sh` (flat) and `vm-update-test.sh` (flat) also pass with 0.2.2 on the XFS
+cloud image, where `/` is `/` and no snapshot boot is possible.
+
 ## Still to verify
 - grub2-bls and systemd-boot (sdbootutil default handling).
-- Snapshot boots from the snapper menu: the snapshot's kernel could look like a manual pick.

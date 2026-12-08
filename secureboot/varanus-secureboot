@@ -156,7 +156,7 @@ kernel_blocked() {
 }
 
 read_state() {
-  pref=$INITIAL_FLAVOR last="" boot=""
+  pref=$INITIAL_FLAVOR last="" boot="" root=""
   [ -r "$STATE" ] || return 0
   local k v
   while IFS='=' read -r k v; do
@@ -164,19 +164,40 @@ read_state() {
       flavor) [[ $v =~ ^[a-z0-9_]+$ ]] && pref=$v ;;
       last) last=$v ;;
       boot) boot=$v ;;
+      root) root=$v ;;
     esac
   done <"$STATE"
 }
 
 write_state() {
   install -d -m 0755 "$STATE_DIR"
-  printf 'flavor=%s\nlast=%s\nboot=%s\n' "$pref" "$last" "$boot" >"$STATE.new"
+  printf 'flavor=%s\nlast=%s\nboot=%s\nroot=%s\n' "$pref" "$last" "$boot" "$root" >"$STATE.new"
   mv -f "$STATE.new" "$STATE"
+}
+
+# The filesystem path of what is mounted at /: on btrfs the subvolume, such as
+# /@/.snapshots/1/snapshot ("/" on other filesystems). snapper rollback changes it.
+root_path() { findmnt -no FSROOT / 2>/dev/null || true; }
+
+# Succeeds when / isn't the btrfs default subvolume: a snapshot booted from GRUB's
+# "Start bootloader from a read-only snapshot" menu (grub2-snapper-plugin adds
+# rootflags=subvol=<snapshot> to the kernel command line). Its /boot and grubenv are
+# the snapshot's, read-only and frozen, while /var is shared with the real root.
+snapshot_boot() {
+  [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] || return 1
+  local id def
+  id=$(findmnt -no OPTIONS / | grep -o 'subvolid=[0-9]*' | head -n 1) || true
+  def=$(btrfs subvolume get-default / 2>/dev/null | awk '{print $2}') || true
+  if [ -n "${id#subvolid=}" ] && [ -n "$def" ]; then
+    [ "${id#subvolid=}" != "$def" ]
+    return
+  fi
+  grep -Eq '(^| )rootflags=([^ ]*,)?subvol=' /proc/cmdline
 }
 
 cmd_default() {
   need_root default
-  local loader bootid running target alt id cur
+  local loader bootid running rootnow target alt id cur
   loader=$(sed -n 's/^LOADER_TYPE="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /etc/sysconfig/bootloader \
     2>/dev/null) || true
   case $loader in
@@ -187,6 +208,12 @@ cmd_default() {
     echo "default: GRUB_DEFAULT isn't 'saved' in /etc/default/grub; nothing changed"
     return 0
   fi
+  # A snapshot boot runs whatever kernel the snapshot's own boot menu defaulted to,
+  # which says nothing about the user's preference, and its grubenv can't be written.
+  if snapshot_boot; then
+    echo "default: booted from a snapshot ($(root_path)); nothing changed"
+    return 0
+  fi
   entries=$(grub_entries)
   [ -n "$entries" ] || { echo "default: no kernel entries in $GRUB_CFG; nothing changed"; return 0; }
 
@@ -194,14 +221,22 @@ cmd_default() {
   sb=$(sb_state)
   bootid=$(cat /proc/sys/kernel/random/boot_id)
   running=$(uname -r)
+  rootnow=$(root_path)
   # A pick from the boot menu: on the first run of this boot, the running kernel
   # isn't the one set last time, that one could have booted, and the flavor differs.
+  # After snapper rollback the root (and its grubenv) is a different one, so the
+  # kernel it booted wasn't picked: the default is set again from the preference.
   if [ "$boot" != "$bootid" ] && [ -n "$last" ] && [ "$running" != "$last" ] &&
     [ "$(flavor "$running")" != "$pref" ] && ! kernel_blocked "$last"; then
-    pref=$(flavor "$running")
-    echo "default: $running was picked from the boot menu; $pref kernels are now preferred"
+    if [ -n "$root" ] && [ "$root" != "$rootnow" ]; then
+      echo "default: the root filesystem changed ($root -> $rootnow, snapper rollback?);" \
+        "$running doesn't count as a pick from the boot menu"
+    else
+      pref=$(flavor "$running")
+      echo "default: $running was picked from the boot menu; $pref kernels are now preferred"
+    fi
   fi
-  boot=$bootid
+  boot=$bootid root=$rootnow
 
   target=$(newest "$pref")
   [ -n "$target" ] || target=$(newest "$INITIAL_FLAVOR")
