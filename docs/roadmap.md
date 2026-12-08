@@ -86,9 +86,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       builds on OBS and passes both VM test modes with `kernel.sched_bore = 1`
 - [ ] Boot test on hardware; sdboot / grub2-bls images
 - [ ] MOK enrollment docs
-- [ ] Firmware on Varanus: kernel-default and kernel-cachyos only *Recommend*
-      `kernel-firmware`, which onlyRequires ignores. Decide what pulls firmware (varanus-base
-      or the image)
+- [x] Firmware on Varanus: `varanus-base` 0.4.0 Requires the desktop firmware set,
+      `sof-firmware` and CPU microcode (decisions.md "Firmware"; docs/research/firmware.md).
+      Local build + `tests/varanus-base/install-test.sh` pass (2026-12-07)
+- [ ] `varanus-base` 0.4.0 built and published on `:Core` (after push)
 - [ ] GitHub Action: poll linux-cachyos-bore + `CachyOS/linux` releases → update spec and the
       BORE patch (checked against linux-cachyos-bore's `b2sums`) → push → OBS builds
 - [ ] KMPs: nvidia-open, xpadneo, xone

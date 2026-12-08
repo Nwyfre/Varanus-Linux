@@ -3,7 +3,7 @@
 # Install-test varanus-gaming and the ananicy-cpp and lactd presets in a throwaway
 # Tumbleweed container, in each install order rpm can produce. The stock image has
 # Non-OSS enabled (steam, wine-mono). Run from the repo root after tools/local-build
-# for settings, base, gaming, bottles, ananicy-cpp, ananicy-rules-cachyos and
+# for settings, secureboot, base, gaming, bottles, ananicy-cpp, ananicy-rules-cachyos and
 # game-devices-udev:
 #   for o in together ananicy-first settings-first; do
 #     docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-gaming:/t:ro" \
@@ -24,6 +24,7 @@ ananicy=(/rpms/ananicy-cpp/ananicy-cpp-[0-9]*.x86_64.rpm
          /rpms/bottles/Bottles-[0-9]*.noarch.rpm
          /rpms/game-devices-udev/game-devices-udev-[0-9]*.noarch.rpm)
 ours=(/rpms/settings/varanus-settings-[0-9]*.noarch.rpm
+      /rpms/secureboot/varanus-secureboot-[0-9]*.noarch.rpm
       /rpms/base/varanus-base-[0-9]*.noarch.rpm)
 gaming=(/rpms/gaming/varanus-gaming-[0-9]*.noarch.rpm)
 

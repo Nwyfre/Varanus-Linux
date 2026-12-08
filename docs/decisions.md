@@ -324,6 +324,23 @@ Verified 2026-12-07: `tests/boot-default/vm-unit-test.sh` with `LAYOUT=flat` and
 `LAYOUT=submenu` (VM, Secure Boot on), 0 failures each; the flat menu screenshot highlights
 the saved kernel. Evidence: docs/research/boot-default.md "Flat menu".
 
+### Firmware: varanus-base Requires the desktop firmware set and CPU microcode (2026-12-07)
+`varanus-base` (0.4.0) Requires every `kernel-firmware-*` subpackage except
+server/datacenter NIC firmware (bnx2, chelsio, dpaa2, liquidio, mellanox, nfp, prestera,
+qlogic), plus `sof-firmware`, `ucode-amd` and `ucode-intel`. That is about 690 MiB installed.
+The image, installs and Tumbleweed systems moved to Varanus all get the same set. When Tumbleweed
+adds or renames a subpackage, the list is updated; `tests/varanus-base/install-test.sh` fails
+on any subpackage that is neither required nor excluded.
+Reason: with onlyRequires, a kernel install brings CPU microcode but no device firmware (the
+kernel only Recommends `kernel-firmware`, and the subpackages' hardware Supplements fire only
+on `zypper inr`), so amdgpu, Intel/NVIDIA GPUs, Wi-Fi and Bluetooth have none. Requiring
+the set also covers a GPU or Wi-Fi card swapped in after install.
+Alternatives considered: everything, like stock Tumbleweed (`kernel-firmware-all`, about
+940 MiB with SOF and microcode; no list to keep); hardware-matched only (the image ships all,
+installed systems keep matched firmware via a `zypper inr` unit; smallest, but swapped-in
+hardware has none until it runs).
+Verified 2026-12-07: container experiment, docs/research/firmware.md.
+
 ## Open
 - Installer: Calamares (we'd package it) or Agama. Either must queue the MOK cert
   (see "kernel-cachyos MOK enrollment").

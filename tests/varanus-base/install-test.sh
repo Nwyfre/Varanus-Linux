@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Install-test varanus-base (with varanus-settings) in a throwaway Tumbleweed container.
-# Run from the repo root after tools/local-build settings and tools/local-build base:
+# Run from the repo root after tools/local-build settings, secureboot and base:
 #   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-base:/t:ro" \
 #     opensuse/tumbleweed bash /t/install-test.sh
 # The image already sets solver.onlyRequires (no-recommends.conf), as Varanus does.
@@ -22,7 +22,7 @@ plan=$(zypper -n in -D wireplumber 2>&1)
 check "control: wireplumber alone does not pull pipewire-pulseaudio" not grep -qw pipewire-pulseaudio <<<"$plan"
 
 zypper -n -q --no-gpg-checks in -y /rpms/settings/varanus-settings-*.noarch.rpm \
-  /rpms/base/varanus-base-*.noarch.rpm >/dev/null || { echo "FAIL: install"; exit 1; }
+  /rpms/secureboot/varanus-secureboot-*.noarch.rpm /rpms/base/varanus-base-*.noarch.rpm >/dev/null || { echo "FAIL: install"; exit 1; }
 echo "PASS: installed $(rpm -q varanus-base varanus-settings | tr '\n' ' ')"
 
 for p in pipewire wireplumber pipewire-pulseaudio pipewire-alsa rtkit \
@@ -34,5 +34,23 @@ check "scx installed" installed scx
 # One transaction installs scx, varanus-settings' preset and its trigger together
 # (docs/research/sched-ext.md); systemctl works offline here.
 check "scx.service enabled by 80-varanus.preset" quiet systemctl is-enabled scx.service
+# Firmware (docs/decisions.md "Firmware"): the desktop set, not the server NIC firmware.
+for p in kernel-firmware-amdgpu kernel-firmware-i915 kernel-firmware-nvidia \
+         kernel-firmware-iwlwifi kernel-firmware-bluetooth sof-firmware ucode-amd ucode-intel; do
+  check "$p installed" installed "$p"
+done
+check "kernel-firmware-mellanox not installed" not installed kernel-firmware-mellanox
+check "kernel-firmware-all not installed" not installed kernel-firmware-all
+# Every kernel-firmware-* subpackage Tumbleweed has is either required or excluded on
+# purpose: a new or renamed subpackage shows up here.
+server="bnx2 chelsio dpaa2 liquidio mellanox nfp prestera qlogic"
+new=$(zypper -n -q se -t package 'kernel-firmware-*' | awk -F'|' 'NR>2{gsub(/ /,"",$2); print $2}' |
+  while read -r p; do
+    f=${p#kernel-firmware-}
+    [ "$p" = kernel-firmware-all ] && continue
+    grep -qw "$f" <<<"$server" && continue
+    rpm -q "$p" >/dev/null || echo "$p"
+  done)
+check "no kernel-firmware subpackage left out by accident${new:+: $new}" test -z "$new"
 check "rpm -V clean" rpm -V varanus-base
 exit $fail

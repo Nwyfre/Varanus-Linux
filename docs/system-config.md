@@ -41,6 +41,7 @@ Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
   Steam or ProtonPlus; no Proton RPM
 - Tools: gamescope, MangoHud, GameMode, vkBasalt, GOverlay (64- and 32-bit where they apply)
 - Graphics: Mesa + Vulkan for AMD/Intel (64- and 32-bit), LACT (`lactd.service`)
+- Firmware and CPU microcode: required by varanus-base (decisions.md "Firmware")
 - Controllers: steam-devices and game-devices-udev (ours, `:Gaming`, without the Stadia
   flashing rules), both required by varanus-gaming (docs/research/game-devices-udev.md);
   xpadneo/xone KMPs built for kernel-cachyos

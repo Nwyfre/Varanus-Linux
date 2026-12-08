@@ -1,4 +1,14 @@
 -------------------------------------------------------------------
+Mon Dec  7 21:43:28 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.4.0:
+  * Requires firmware for desktop and laptop hardware: every
+    kernel-firmware-* subpackage except server/datacenter NIC
+    firmware, plus sof-firmware. With onlyRequires, kernels only
+    got CPU microcode, so GPUs, Wi-Fi and Bluetooth had no firmware
+  * Requires ucode-amd and ucode-intel
+
+-------------------------------------------------------------------
 Mon Dec  7 15:16:53 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.3.0:

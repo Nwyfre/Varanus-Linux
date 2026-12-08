@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-base
-Version:        0.3.0
+Version:        0.4.0
 Release:        0
 Summary:        Varanus Linux essential packages
 License:        MIT
@@ -32,13 +32,48 @@ Source0:        LICENSE
 # - varanus-secureboot: enrolls the kernel-cachyos signing cert in MOK under Secure
 #   Boot when root is locked, and reminds the user at login until it is enrolled
 #   (docs/decisions.md "kernel-cachyos MOK enrollment").
+# - Firmware (docs/decisions.md "Firmware"): kernels only Recommend kernel-firmware,
+#   and the subpackages' hardware Supplements fire only on "zypper inr", so require
+#   the desktop set: every kernel-firmware-* subpackage except server/datacenter NIC
+#   firmware (bnx2, chelsio, dpaa2, liquidio, mellanox, nfp, prestera, qlogic), plus
+#   SOF audio firmware. CPU microcode is pulled in with the kernel, but require it
+#   so it can't go missing. When Tumbleweed adds or renames a subpackage, update
+#   this list (tools/tw-pkg search kernel-firmware).
 Requires:       gamemode
+Requires:       kernel-firmware-amdgpu
+Requires:       kernel-firmware-ath10k
+Requires:       kernel-firmware-ath11k
+Requires:       kernel-firmware-ath12k
+Requires:       kernel-firmware-atheros
+Requires:       kernel-firmware-bluetooth
+Requires:       kernel-firmware-brcm
+Requires:       kernel-firmware-i915
+Requires:       kernel-firmware-intel
+Requires:       kernel-firmware-iwlwifi
+Requires:       kernel-firmware-marvell
+Requires:       kernel-firmware-media
+Requires:       kernel-firmware-mediatek
+Requires:       kernel-firmware-mwifiex
+Requires:       kernel-firmware-network
+Requires:       kernel-firmware-nvidia
+Requires:       kernel-firmware-platform
+Requires:       kernel-firmware-qcom
+Requires:       kernel-firmware-radeon
+Requires:       kernel-firmware-realtek
+Requires:       kernel-firmware-serial
+Requires:       kernel-firmware-sound
+Requires:       kernel-firmware-ti
+Requires:       kernel-firmware-ueagle
+Requires:       kernel-firmware-usb-network
 Requires:       libgamemode.so.0
 Requires:       libgamemodeauto.so.0
 Requires:       pipewire
 Requires:       pipewire-alsa
 Requires:       pipewire-pulseaudio
 Requires:       scx
+Requires:       sof-firmware
+Requires:       ucode-amd
+Requires:       ucode-intel
 Requires:       varanus-secureboot
 Requires:       varanus-settings
 Requires:       wireplumber
@@ -52,6 +87,8 @@ Varanus ignores Recommends and installs no patterns:
 - GameMode, including the 32-bit libraries for 32-bit games
 - sched-ext CPU schedulers (scx), started at boot by scx.service
 - varanus-secureboot, which helps enroll kernel signing keys for Secure Boot
+- Firmware for desktop and laptop hardware (GPUs, Wi-Fi, Bluetooth, audio) and
+  CPU microcode
 
 %prep
 cp %{SOURCE0} .
