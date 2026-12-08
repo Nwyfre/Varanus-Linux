@@ -2,7 +2,7 @@
 <!-- Throwaway project for tests/obs-probe (see README.md). Delete after the probe. -->
 <project name="home:johnny_swingdice:Varanus:Probe">
   <title>Varanus Linux: probe (throwaway)</title>
-  <description>Short-lived OBS probe for kernel-cachyos: remote asset fetch and module signing. Source: https://github.com/Nwyfre/Varanus-Linux tests/obs-probe</description>
+  <description>Short-lived OBS probes (kernel-cachyos remote assets and signing; RPM arch x86_64_v3). Source: https://github.com/Nwyfre/Varanus-Linux tests/obs-probe</description>
   <person userid="johnny_swingdice" role="maintainer"/>
   <repository name="tumbleweed">
     <path project="openSUSE:Factory" repository="snapshot"/>

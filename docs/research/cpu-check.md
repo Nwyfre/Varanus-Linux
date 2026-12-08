@@ -72,10 +72,29 @@ Run: `tests/cpu-check/vm-test.sh` (host, QEMU; Minimal-VM Cloud image, `-cpu Ivy
 - `tools/tw osc api /architectures` on build.opensuse.org lists no `x86_64_v2/v3/v4`
   scheduler arch (i586, x86_64, aarch64, ... only). A repository can't use `x86_64_v3` as
   its arch.
-- Still to probe (needs a throwaway `:Probe` project, as `tests/obs-probe/`): whether a
-  package in an `x86_64` repository can produce RPMs with arch `x86_64_v3` (rpmbuild
-  `--target`, `BuildArch:` or prjconf), whether the worker's own CPU level blocks that, and
-  whether OBS publishes such RPMs.
+- obs-build passes a spec's `#!BuildTarget:` (or a prjconf `Target:`) to
+  `rpmbuild --target` (`/usr/lib/build/build-recipe-spec`, `Build/Rpm.pm`). openSUSE:Factory's
+  prjconf already uses it: `%suse_build_hwcaps_libs` expands to
+  `#!BuildTarget: x86_64_v3-linux,x86_64-linux` plus
+  `#!BuildConstraint: hardware:cpu:flag x86-64-v3`, so one job builds both arches on a v3
+  worker (zstd, xz, flac, libjpeg-turbo, lz4, brotli use it). Factory's `Optflags: x86_64_v3`
+  is `-march=x86-64-v3 -fcf-protection`.
+- Those `x86_64_v3` RPMs never come out of the build: `post-build-checks` (84.87, a
+  `Support:` package in every Tumbleweed build root) runs
+  `/usr/lib/build/post-mkbaselibs-checks/01-delete-x86_64-subarches` after mkbaselibs. It
+  deletes each `x86_64_v[234]` RPM that has an `x86_64` twin (only baselibs'
+  `<lib>-x86-64-v3.x86_64` repackages survive; checked with `osc ls -b Archiving zstd
+  openSUSE_Factory x86_64`), and on a lone `x86_64_v3` RPM its `find -type d -delete` hits
+  a non-empty directory and fails the build. The Tumbleweed oss repo has no `x86_64_v3/`
+  directory.
+- Locally (`tools/local-build tests/obs-probe/arch`, 2026-12-08): `#!BuildTarget:
+  x86_64_v3-linux` + `#!BuildIgnore: post-build-checks` builds and keeps
+  `varanus-arch-probe-0.1.0-0.x86_64_v3.rpm` (RPM arch `x86_64_v3`, `-march=x86-64-v3`).
+  `Support: !post-build-checks` in a prjconf would do the same project-wide (Build.pm list
+  syntax; not tried). Without the BuildIgnore the build fails as above.
+- Still to probe on OBS (`tests/obs-probe/README.md`, throwaway `:Probe` project): whether
+  the backend keeps a lone `x86_64_v3` RPM from an `x86_64` repository, whether the
+  publisher puts it in the repo (and in which directory), and the worker's CPU levels.
 
 ## Sources
 - `rpm --showrc` and `/usr/lib/rpm/rpmrc` in the container (arch_compat for x86_64_v2/3/4).

@@ -1,0 +1,5 @@
+-------------------------------------------------------------------
+Tue Dec  8 17:00:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Throwaway probe: build an RPM with arch x86_64_v3 on OBS and see
+  whether the backend keeps and publishes it
