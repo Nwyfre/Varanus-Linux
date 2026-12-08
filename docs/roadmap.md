@@ -3,10 +3,18 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Boot kernel-cachyos on hardware, with and without Secure Boot (needs the user). VM tests
+1. Snapshot boots vs the default-boot-kernel unit (agreed 2026-12-08): booting a read-only
+   snapper snapshot from GRUB runs that snapshot's kernel, which `varanus-secureboot
+   default` could take for a manual pick and switch the preferred flavor. Check how
+   grub2-snapper-plugin boots a snapshot (its grub.cfg/grubenv, `/proc/cmdline` shows
+   `rootflags=subvol=@/.snapshots/N/snapshot`), then build a VM test on
+   `tests/boot-default/vm-update-test.sh` (kernel-default 7.3.5 from the history repo is in
+   `build-out/history/`) and, if needed, skip pick detection on snapshot boots.
+2. (user action) Boot kernel-cachyos on hardware, with and without Secure Boot. VM tests
    pass in both modes (docs/research/kernel-cachyos.md "VM boot test", "BORE").
-2. osc login expired: run `tools/tw osc whois` in your own terminal (password prompt) so
-   Claude can read OBS results again. Until then the download mirror shows what published.
+3. (user action) osc login expired: run `tools/tw osc whois` in your own terminal (password
+   prompt) so Claude can read OBS results again. Until then, check publishing on the
+   download mirror (`download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Core/`).
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
