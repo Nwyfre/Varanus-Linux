@@ -3,13 +3,11 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Check the OBS builds started by 11d2ac2 (push of "require varanus-cpu-check"): ananicy-cpp on
-   `:Gaming` and kernel-cachyos on `:Kernel` (about 93 min) with
-   `tools/tw osc results home:johnny_swingdice:Varanus:<Gaming|Kernel> <pkg>`, then the
-   download mirror. Then tick the "Requires(pre): varanus-cpu-check" sub-task.
-2. OBS probe for RPM arch `x86_64_v3` (docs/research/cpu-check.md "OBS and arch"): a throwaway
-   `:Probe` project as `tests/obs-probe/`; creating and deleting it needs the user's OK.
-3. (user action) Boot kernel-cachyos on hardware, with and without Secure Boot. VM tests
+1. Implement the CPU-check decision (decisions.md "CPU check", tasks under Phase 2
+   "x86-64-v3 CPU check"): first find out whether the build settings work in
+   `obs/core.prjconf` (needs an OBS test; changing `:Core`'s prjconf needs the user's OK),
+   then the marker package, then rebuild kernel-cachyos and ananicy-cpp.
+2. (user action) Boot kernel-cachyos on hardware, with and without Secure Boot. VM tests
    pass in both modes (docs/research/kernel-cachyos.md "VM boot test", "BORE").
 
 ## Phase 0: Setup
@@ -132,10 +130,23 @@ Check items off as they're completed. `/handoff` updates this file at the end of
   - [x] `varanus-cpu-check` 0.1.0 (`cpu-check/`, `:Core`): Lua `%pretrans` gate; local build +
         VM test pass (IvyBridge refused, host installs; 2026-12-08, `tests/cpu-check/vm-test.sh`)
   - [x] OBS package applied, built and published on `:Core` (0.1.0-1.1, 2026-12-08)
-  - [ ] `Requires(pre): varanus-cpu-check` (+ `#!BuildIgnore`) in kernel-cachyos and
-        ananicy-cpp: specs done (ananicy-cpp local build passes; 2026-12-08); push, then check
-        both build on OBS (kernel-cachyos takes about 93 min)
-  - [ ] (after osc login) OBS probe: can a repository build and publish RPM arch `x86_64_v3`?
+  - [x] `Requires(pre): varanus-cpu-check` (+ `#!BuildIgnore`) in kernel-cachyos and
+        ananicy-cpp: built and published on OBS (kernel-cachyos 7.3.7.2-5.1, ananicy-cpp
+        1.2.0-29.1; dependency type `pre` checked in the RPMs, 2026-12-08)
+  - [x] OBS probe: an `x86_64` repository can build and publish RPM arch `x86_64_v3`
+        (`#!BuildTarget` + `#!BuildIgnore: post-build-checks`); zypper hides it on non-v3
+        arch (2026-12-08, docs/research/cpu-check.md; `:Probe` project deleted)
+  - [x] Decided: RPM arch `x86_64_v3` + marker `varanus-needs-x86-64-v3-cpu` + keep
+        `varanus-cpu-check` (decisions.md "CPU check", 2026-12-08)
+  - [ ] Build settings: try `Target: x86_64_v3-linux`, `Support: !post-build-checks` and
+        `Constraint: hardware:cpu:flag x86-64-v3` under `%ifarch x86_64` in the x86_64_v3 block
+        of `obs/core.prjconf` (unverified that OBS honors them there); fall back to
+        `#!BuildTarget: x86_64:x86_64_v3-linux` etc. per spec
+  - [ ] `varanus-needs-x86-64-v3-cpu` package (`:Core`, arch `x86_64_v3`)
+  - [ ] Rebuild kernel-cachyos and ananicy-cpp as `x86_64_v3`; check kernel install,
+        boot entries and `kernel-cachyos-devel` with a kernel of that arch (VM)
+  - [ ] Meta packages: `varanus-gaming` (ananicy-cpp) gets the marker + conditional Requires
+  - [ ] KIWI: an image build from the `x86_64_v3` repositories still picks up the v3 packages
   - [ ] ISO check, with the installer decision
 - [ ] "Unpattern" helper for existing Tumbleweed users
 - [ ] Recommends audit for gaming packages

@@ -68,7 +68,7 @@ Run: `tests/cpu-check/vm-test.sh` (host, QEMU; Minimal-VM Cloud image, `-cpu Ivy
   the v3 host under zypper. The gate now runs the loader with `GLIBC_TUNABLES=` cleared.
   Inferred: libzypp sets it, to keep binaries off hwcaps libraries during the transaction.
 
-## OBS and arch `x86_64_v3` (2026-12-08, not finished)
+## OBS and arch `x86_64_v3` (2026-12-08)
 - `tools/tw osc api /architectures` on build.opensuse.org lists no `x86_64_v2/v3/v4`
   scheduler arch (i586, x86_64, aarch64, ... only). A repository can't use `x86_64_v3` as
   its arch.
@@ -92,9 +92,46 @@ Run: `tests/cpu-check/vm-test.sh` (host, QEMU; Minimal-VM Cloud image, `-cpu Ivy
   `varanus-arch-probe-0.1.0-0.x86_64_v3.rpm` (RPM arch `x86_64_v3`, `-march=x86-64-v3`).
   `Support: !post-build-checks` in a prjconf would do the same project-wide (Build.pm list
   syntax; not tried). Without the BuildIgnore the build fails as above.
-- Still to probe on OBS (`tests/obs-probe/README.md`, throwaway `:Probe` project): whether
-  the backend keeps a lone `x86_64_v3` RPM from an `x86_64` repository, whether the
-  publisher puts it in the repo (and in which directory), and the worker's CPU levels.
+- On OBS (2026-12-08, throwaway `home:johnny_swingdice:Varanus:Probe`, repository
+  `tumbleweed` arch `x86_64`, steps in `tests/obs-probe/README.md`, project deleted after):
+
+  | Check | Result |
+  |---|---|
+  | Build with `#!BuildTarget: x86_64_v3-linux` + `#!BuildIgnore: post-build-checks` | succeeded, "build target is x86_64_v3-linux", `-march=x86-64-v3` |
+  | Worker CPU (`ld.so --help` in the build) | x86-64-v3 and v2 supported (no v4); no `#!BuildConstraint` was set |
+  | Backend keeps the RPMs (`osc ls -b`) | yes: `varanus-arch-probe-0.1.0-1.1.x86_64_v3.rpm` (+ debuginfo, debugsource) |
+  | Published to the download mirror | yes, in `<repo>/x86_64_v3/` next to `src/` and `repodata/` |
+  | `zypper in` from that repo in a TW container on an x86-64-v4 host | installs and runs |
+  | Same with `arch = x86_64` in `/etc/zypp/zypp.conf.d/` (stands in for a pre-v3 CPU) | "No provider of 'varanus-arch-probe' found" |
+
+  So OBS can build and publish RPM arch `x86_64_v3` from an ordinary `x86_64` repository,
+  and libzypp hides such packages on systems whose arch isn't v3 (a hard gate). Not tested:
+  a worker without v3 (add `#!BuildConstraint: hardware:cpu:flag x86-64-v3` to be safe, as
+  Factory does), real pre-v3 hardware, mixing `x86_64` and `x86_64_v3` versions of one
+  package, and KIWI images built from such a repository.
+
+## Readable error under the arch gate (2026-12-08)
+Run: `docker run --rm -v "$PWD/tests/cpu-check:/t:ro" opensuse/tumbleweed bash /t/arch-gate.sh`.
+Empty test RPMs in a local repo: `ananicy-cpp` and the marker `varanus-needs-x86-64-v3-cpu`
+built as arch `x86_64_v3`, and noarch meta packages that require them in different ways.
+"CPU below v3" is simulated with `arch = x86_64` in `/etc/zypp/zypp.conf.d/` (host is v4).
+
+| Case (`zypper in -D`) | v3+ CPU | Below v3: zypper's problem text |
+|---|---|---|
+| meta requires marker + `ananicy-cpp` (either order) | resolves | `nothing provides 'ananicy-cpp' needed by ... meta` |
+| meta requires `ananicy-cpp` only | resolves | `nothing provides 'ananicy-cpp' ...` |
+| **C:** meta requires marker + `(ananicy-cpp if varanus-needs-x86-64-v3-cpu)` | resolves, installs `ananicy-cpp` + marker | `nothing provides 'varanus-needs-x86-64-v3-cpu' needed by ... meta` |
+| **D:** meta requires a v3 helper package that requires `ananicy-cpp` | resolves | `nothing provides '<helper>' ...` |
+| `zypper in ananicy-cpp` directly | resolves | `No provider of 'ananicy-cpp' found.` |
+| `zypper in varanus-cpu-check` (noarch) | resolves | resolves (its `%pretrans` would then refuse) |
+
+- zypper names only one missing dependency per package, and with plain `Requires` it picked
+  `ananicy-cpp` over the marker in both orders, so a marker alone doesn't help.
+- C names the marker and nothing else: on a CPU below v3 the conditional is skipped, so the
+  marker is the only missing dependency. On v3+ the marker is installable and pulls in the
+  conditional packages.
+- A direct `zypper in <v3 package>` still says only "No provider". Install instructions
+  should go through the meta packages.
 
 ## Sources
 - `rpm --showrc` and `/usr/lib/rpm/rpmrc` in the container (arch_compat for x86_64_v2/3/4).

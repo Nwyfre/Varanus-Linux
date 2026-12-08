@@ -32,25 +32,39 @@ Reason: one place to change compiler flags per target, so adding v4/znver4 means
 Alternatives considered: copy the Optflags block into every subproject's prjconf
 (drifts); guard with `%_is_this_project` (stops the inheritance this relies on).
 
-### CPU check: a `varanus-cpu-check` %pretrans gate now, RPM arch `x86_64_v3` probed later (2026-12-08)
-The add-on repo half of "CPU target". A small noarch package, `varanus-cpu-check`, refuses
-installation in a Lua `%pretrans` when `/lib64/ld-linux-x86-64.so.2 --help` doesn't list
-`x86-64-v3 (supported`, run with `GLIBC_TUNABLES` cleared (zypper sets a hwcaps mask for
-rpm that hides the CPU's levels). It allows build roots (`/.buildenv`, `/image/config.xml`),
-a missing loader (bootstrap), unrecognized loader output, and `VARANUS_SKIP_CPU_CHECK=1`
-(images built for another machine). Every package that contains code compiled for x86-64-v3 has
-`Requires(pre): varanus-cpu-check` on x86_64 (kernel-cachyos first; i586 builds use baseline
-flags and don't). This is a soft gate: zypper reports the error and stops before the
-packages that need it in its default (classic) commit mode, but packages already committed
-stay, and a single rpm transaction (`ZYPP_SINGLE_RPMTRANS=1`) installs the dependents anyway.
-Later, once osc works again: probe whether OBS can build and publish RPMs with arch
-`x86_64_v3`, which rpm and libzypp refuse natively on older CPUs (a hard gate).
-Reason: it works today with no change to the OBS layout, and it gives a readable message
-on the CPUs most likely to hit it (pre-Haswell).
-Alternatives considered: RPM arch `x86_64_v3` now (OBS support unverified, restructures the
-repos); `Requires: namespace:modalias(cpu:...)` (never satisfied, even on a v3 CPU: tested);
-no gate (kernel-cachyos would become the default boot kernel on a CPU it can't run on).
-Evidence: docs/research/cpu-check.md.
+### CPU check: RPM arch `x86_64_v3` (hard gate) + a marker for a readable error, `varanus-cpu-check` kept (2026-12-08)
+The add-on repo half of "CPU target". Three parts:
+1. **Hard gate.** Every package with code compiled for x86-64-v3 (non-noarch, x86_64, in an
+   `x86_64_v3` repository) is built as RPM arch `x86_64_v3`: build target
+   `x86_64_v3-linux`, `post-build-checks` left out of the build root (it deletes or rejects
+   `x86_64_v3` RPMs), and the build constrained to workers with `x86-64-v3`. libzypp hides
+   such packages on CPUs below v3, so they can't be installed there. i586 builds stay
+   baseline.
+2. **Readable error.** A tiny package `varanus-needs-x86-64-v3-cpu`, built as arch
+   `x86_64_v3`, explains the requirement. Noarch meta packages (`varanus-gaming`,
+   `varanus-base`, ...) `Requires: varanus-needs-x86-64-v3-cpu` and pull each v3 package
+   with `Requires: (<pkg> if varanus-needs-x86-64-v3-cpu)`. On a CPU below v3 zypper then
+   says `nothing provides 'varanus-needs-x86-64-v3-cpu' needed by varanus-gaming`; with
+   plain `Requires` it would name the v3 package instead (zypper reports one per package).
+3. **Backstop.** `varanus-cpu-check` (noarch, Lua `%pretrans`, checks
+   `ld-linux-x86-64.so.2 --help` with `GLIBC_TUNABLES` cleared; allows build roots, a
+   missing loader, unrecognized output and `VARANUS_SKIP_CPU_CHECK=1`) stays, and v3
+   packages keep `Requires(pre): varanus-cpu-check` on x86_64. It only matters when zypp's
+   arch is forced (e.g. `arch =` in zypp.conf).
+Reason: the `%pretrans` gate alone is soft (packages committed earlier stay;
+`ZYPP_SINGLE_RPMTRANS=1` skips it); OBS builds and publishes `x86_64_v3` RPMs from an
+ordinary `x86_64` repository, and the marker keeps the error readable.
+Alternatives considered: the `%pretrans` gate alone (soft); arch only (error names the
+v3 package or says "No provider"); a marker with plain `Requires` (zypper names the v3
+package, not the marker: tested); a v3 helper package carrying the dependencies (works,
+but one more package per meta package); `Requires: namespace:modalias(cpu:...)` (never
+satisfied, even on a v3 CPU: tested); no gate.
+Open: whether the build settings can live once in `obs/core.prjconf` (`Target:`,
+`Support: !post-build-checks`, `Constraint:`) or need `#!` lines per spec; kernel-cachyos as
+`x86_64_v3` with bootloader tooling; KIWI images from an `x86_64_v3` repository.
+Changed 2026-12-08: was "`%pretrans` gate now, RPM arch `x86_64_v3` probed later". The OBS
+probe and the marker test settled it.
+Evidence: docs/research/cpu-check.md ("OBS and arch", "Readable error under the arch gate").
 
 ### Desktop: KDE Plasma first; COSMIC and others later
 - Keep `varanus-settings` and `varanus-base` desktop-agnostic. Desktop specifics go
