@@ -68,6 +68,15 @@ Run: `tests/cpu-check/vm-test.sh` (host, QEMU; Minimal-VM Cloud image, `-cpu Ivy
   the v3 host under zypper. The gate now runs the loader with `GLIBC_TUNABLES=` cleared.
   Inferred: libzypp sets it, to keep binaries off hwcaps libraries during the transaction.
 
+## OBS and arch `x86_64_v3` (2026-12-08, not finished)
+- `tools/tw osc api /architectures` on build.opensuse.org lists no `x86_64_v2/v3/v4`
+  scheduler arch (i586, x86_64, aarch64, ... only). A repository can't use `x86_64_v3` as
+  its arch.
+- Still to probe (needs a throwaway `:Probe` project, as `tests/obs-probe/`): whether a
+  package in an `x86_64` repository can produce RPMs with arch `x86_64_v3` (rpmbuild
+  `--target`, `BuildArch:` or prjconf), whether the worker's own CPU level blocks that, and
+  whether OBS publishes such RPMs.
+
 ## Sources
 - `rpm --showrc` and `/usr/lib/rpm/rpmrc` in the container (arch_compat for x86_64_v2/3/4).
 - `/var/log/zypper.log` (Arch.cc `_autoDetectSystemArchitecture`).

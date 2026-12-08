@@ -3,11 +3,14 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. (user action) Boot kernel-cachyos on hardware, with and without Secure Boot. VM tests
+1. Check the OBS builds started by 11d2ac2 (push of "require varanus-cpu-check"): ananicy-cpp on
+   `:Gaming` and kernel-cachyos on `:Kernel` (about 93 min) with
+   `tools/tw osc results home:johnny_swingdice:Varanus:<Gaming|Kernel> <pkg>`, then the
+   download mirror. Then tick the "Requires(pre): varanus-cpu-check" sub-task.
+2. OBS probe for RPM arch `x86_64_v3` (docs/research/cpu-check.md "OBS and arch"): a throwaway
+   `:Probe` project as `tests/obs-probe/`; creating and deleting it needs the user's OK.
+3. (user action) Boot kernel-cachyos on hardware, with and without Secure Boot. VM tests
    pass in both modes (docs/research/kernel-cachyos.md "VM boot test", "BORE").
-2. (user action) osc login expired: run `tools/tw osc whois` in your own terminal (password
-   prompt) so Claude can read OBS results again. Until then, check publishing on the
-   download mirror (`download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Core/`).
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
