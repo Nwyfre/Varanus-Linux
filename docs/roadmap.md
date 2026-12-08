@@ -89,7 +89,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] Firmware on Varanus: `varanus-base` 0.4.0 Requires the desktop firmware set,
       `sof-firmware` and CPU microcode (decisions.md "Firmware"; docs/research/firmware.md).
       Local build + `tests/varanus-base/install-test.sh` pass (2026-12-07)
-- [ ] `varanus-base` 0.4.0 built and published on `:Core` (after push)
+- [x] `varanus-base` 0.4.0 built and published on `:Core` (0.4.0-1.1, 8dab289; 2026-12-08)
 - [ ] GitHub Action: poll linux-cachyos-bore + `CachyOS/linux` releases → update spec and the
       BORE patch (checked against linux-cachyos-bore's `b2sums`) → push → OBS builds
 - [ ] KMPs: nvidia-open, xpadneo, xone
