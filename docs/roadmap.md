@@ -3,8 +3,8 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Publish `varanus-secureboot` 0.2.2 on `:Core` (push to main triggers the scmsync
-   service run; check the download mirror while osc login is expired, item 3).
+1. Publish `varanus-secureboot` 0.3.0 on `:Core` (push to main; check the download mirror,
+   osc login is expired).
 2. (user action) Boot kernel-cachyos on hardware, with and without Secure Boot. VM tests
    pass in both modes (docs/research/kernel-cachyos.md "VM boot test", "BORE").
 3. (user action) osc login expired: run `tools/tw osc whois` in your own terminal (password
@@ -70,8 +70,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] Snapshot boots: `varanus-secureboot` 0.2.2 skips a snapshot booted from GRUB's snapshot
       menu, and a kernel booted after `snapper rollback` isn't a pick. VM test passes in both
       layouts; 0.2.1 fails it (2026-12-08; `tests/boot-default/vm-snapshot-test.sh`,
-      docs/research/boot-default.md)
-- [ ] Default boot kernel on grub2-bls / systemd-boot
+      docs/research/boot-default.md). Built and published on `:Core` (0.2.2-1.1, 3d5db54)
+- [x] Default boot kernel on systemd-boot and grub2-bls: `varanus-secureboot` 0.3.0 reads and
+      sets entries through sdbootutil. VM test passes on both images; 0.2.2 fails it
+      (2026-12-08; `tests/boot-default/vm-bls-test.sh`, docs/research/boot-default.md)
+- [ ] Default boot kernel with Secure Boot on systemd-boot / grub2-bls (VM, MOK enrolled
+      and not)
 - [x] Spec from the CachyOS release tarball + config (GCC, `GENERIC_V3`) with a Varanus
       overlay (`kernel-cachyos/config.varanus`, enforced by `apply-config.sh`), SUSE
       scriptlets, `multiversion(kernel)`, devel tree for KMPs. Local build + install/KMP

@@ -309,7 +309,10 @@ Snapshot boots (2026-12-08): the unit does nothing when `/` isn't the btrfs defa
 subvolume (a read-only snapshot booted from GRUB's snapshot menu runs whatever kernel that
 snapshot's frozen grubenv names), and a kernel booted after the root subvolume changed
 (`snapper rollback`) isn't a pick: the default is set again from the preference.
-Unverified: grub2-bls and systemd-boot. Evidence: docs/research/boot-default.md.
+systemd-boot and grub2-bls (2026-12-08, `varanus-secureboot` 0.3.0): the same rules, with
+the entries and the default read through sdbootutil; Tumbleweed sets the newest kernel there
+too (`sdbootutil set-default-snapshot`). Unverified: Secure Boot on those two loaders.
+Evidence: docs/research/boot-default.md.
 
 ### GRUB menu: flat list, recovery entries kept (2026-12-07)
 The Varanus image sets `GRUB_DISABLE_SUBMENU=y` next to `GRUB_DEFAULT=saved` in

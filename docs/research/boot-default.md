@@ -194,7 +194,8 @@ With 0.2.1 (control run, `HELPER=` the 0.2.1 RPM, flat layout; 6 failures):
   `update-bootloader` writes to the read-only root and the unit fails.
 
 0.2.2 skips snapshot boots (`/`'s `subvolid` isn't `btrfs subvolume get-default /`; without
-btrfsprogs, `rootflags=subvol=` on the kernel command line) and records `/`'s subvolume
+btrfsprogs, `rootflags=subvol=` on the kernel command line, replaced in 0.3.0 by a read-only
+`/`: see "systemd-boot and grub2-bls") and records `/`'s subvolume
 (`findmnt -no FSROOT /`) in its state; a kernel booted after the root changed isn't a pick.
 26 checks per layout, 0 failures.
 
@@ -211,5 +212,56 @@ btrfsprogs, `rootflags=subvol=` on the kernel command line) and records `/`'s su
 `vm-unit-test.sh` (flat) and `vm-update-test.sh` (flat) also pass with 0.2.2 on the XFS
 cloud image, where `/` is `/` and no snapshot boot is possible.
 
+## systemd-boot and grub2-bls (VM, 2026-12-08)
+Run: `LOADER=sdboot tests/boot-default/vm-bls-test.sh` and `LOADER=grub-bls ...` (host, QEMU;
+Secure Boot off). Images: Minimal-VM `kvm-and-xen-sdboot` and `kvm-and-xen-grub-bls`
+Snapshot20261206 (btrfs, snapper, sdbootutil 1+git20261111.77a75dc, systemd-boot 262.2),
+linked as `build-out/vm/tw-kvm-sdboot.qcow2` and `tw-kvm-grub-bls.qcow2`.
+`varanus-secureboot` 0.3.0, kernel-cachyos `7.3.7-4`, kernel-default `7.3.7-1` and `7.3.5-1`.
+
+How Tumbleweed handles the default there (read from `/usr/bin/sdbootutil`,
+`/usr/lib/bootloader/systemd-boot/default` and
+`/usr/lib/module-init-tools/kernel-scriptlets/rpm-script` on the sdboot image):
+- `LOADER_TYPE` in `/etc/sysconfig/bootloader` is `systemd-boot` or `grub2-bls`.
+- Boot Loader Specification entries, one per kernel and snapshot:
+  `opensuse-tumbleweed-<release>-<snapshot>.conf` on sdboot,
+  `system-opensuse-tumbleweed-<release>-<snapshot>.conf` on grub2-bls (another entry token).
+  Snapper snapshots get their own entries in the same menu (title "Snapper: ...").
+- `sdbootutil list-kernels` prints `ok /lib/modules/<release>/vmlinuz -> <entry id>` for the
+  running root's snapshot; `sdbootutil get-default` prints the default entry id.
+- `update-bootloader --default ID` runs `sdbootutil set-default ID`. On systemd-boot 262 it
+  writes the EFI variable `LoaderEntryPreferred` (seen in the VM); with a loader that lacks
+  that feature, `LoaderEntryDefault`. On grub2-bls 2.13 and later `LoaderEntryDefault`
+  (read from the code), else grubenv `default`.
+- A kernel install runs `sdbootutil add-kernel` and then `sdbootutil set-default-snapshot`,
+  which sets the snapshot's top entry, the newest version of any flavor: the same rule as
+  classic GRUB. `snapper rollback` does the same for the new root (seen: the default became
+  `...-7.3.7-4-cachyos-9.conf` on both loaders).
+- Every systemd-boot entry, the normal one too, carries `rootflags=subvol=@/.snapshots/N/snapshot`,
+  so the kernel command line doesn't tell a snapshot boot. In a snapshot boot `test -w /`
+  fails (read-only subvolume): 0.3.0 uses that when btrfsprogs is missing.
+
+Results, 29 checks per loader, 0 failures (0.2.2 on sdboot, control: 11 failures, "boot
+loader 'systemd-boot' isn't handled"):
+
+| Step | Kernel booted | Unit / default |
+|---|---|---|
+| kernel-cachyos added, preference set to default | | default 7.3.7-1-default |
+| kernel-default 7.3.5 installed | | default stays 7.3.7-1-default |
+| boot 3, no key press | 7.3.7-1-default | no pick |
+| boot 4, `bootctl set-oneshot` of snapshot 7's kernel-cachyos entry | 7.3.7-4-cachyos | "booted from a snapshot", state unchanged |
+| boot 5, no key press | 7.3.7-1-default | no pick |
+| boot 6, after `snapper rollback 7` | 7.3.7-4-cachyos (sdbootutil's top entry) | "root filesystem changed", default back to 7.3.7-1-default |
+| boot 7, no key press | 7.3.7-1-default | no pick |
+| boot 8, `bootctl set-oneshot` of kernel-cachyos | 7.3.7-4-cachyos | pick: preference cachyos |
+
+- The test doesn't show whether the 7.3.5 install moved the default to kernel-cachyos before
+  the unit's file trigger moved it back; the rollback step shows sdbootutil choosing the top
+  entry, and the unit correcting it.
+- A one-shot boot (`LoaderEntryOneShot`) stands in for a pick from the menu; both loaders
+  honor it.
+- With 0.3.0, `vm-unit-test.sh` and `vm-snapshot-test.sh` (classic GRUB, flat) still pass.
+
 ## Still to verify
-- grub2-bls and systemd-boot (sdbootutil default handling).
+- Secure Boot on systemd-boot and grub2-bls (shim, the kernel-default fallback while the
+  kernel-cachyos cert isn't enrolled). Not covered by these tests.

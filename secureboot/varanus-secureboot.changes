@@ -1,4 +1,17 @@
 -------------------------------------------------------------------
+Tue Dec  8 14:25:27 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.3.0:
+  * varanus-secureboot default: also handles systemd-boot and
+    grub2-bls (LOADER_TYPE in /etc/sysconfig/bootloader), through
+    sdbootutil: it reads the running root's entries with
+    sdbootutil list-kernels and sets the default with
+    update-bootloader --default (sdbootutil set-default)
+  * Snapshot boots without btrfsprogs: a read-only / counts as a
+    snapshot boot, not rootflags=subvol= on the kernel command line,
+    which every systemd-boot entry has
+
+-------------------------------------------------------------------
 Tue Dec  8 13:09:04 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.2.2:

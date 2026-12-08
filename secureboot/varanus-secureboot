@@ -132,7 +132,15 @@ grub_entries() {
     "$GRUB_CFG"
 }
 
-# newest FLAVOR (empty: any flavor): newest release among the grub.cfg entries.
+# One line per kernel of the running root in the boot loader entries (Boot Loader
+# Specification, for systemd-boot and grub2-bls): "<release> <entry id>", from
+# sdbootutil, which names entries per snapshot (opensuse-tumbleweed-<release>-<N>.conf).
+bls_entries() {
+  sdbootutil list-kernels 2>/dev/null |
+    sed -n 's|^ok /.*/modules/\([^/ ]*\)/vmlinuz -> \([^ ]*\)$|\1 \2|p' || true
+}
+
+# newest FLAVOR (empty: any flavor): newest release among the boot entries.
 newest() {
   local r
   r=$(awk '{print $1}' <<<"$entries" | { if [ -n "$1" ]; then grep -- "-$1\$"; else cat; fi; } |
@@ -180,9 +188,10 @@ write_state() {
 root_path() { findmnt -no FSROOT / 2>/dev/null || true; }
 
 # Succeeds when / isn't the btrfs default subvolume: a snapshot booted from GRUB's
-# "Start bootloader from a read-only snapshot" menu (grub2-snapper-plugin adds
-# rootflags=subvol=<snapshot> to the kernel command line). Its /boot and grubenv are
-# the snapshot's, read-only and frozen, while /var is shared with the real root.
+# "Start bootloader from a read-only snapshot" menu or a "Snapper:" entry of
+# systemd-boot. It runs read-only, with its own /boot and grubenv, while /var is
+# shared with the real root. Without btrfsprogs: / is read-only. (The kernel command
+# line doesn't tell: on systemd-boot every entry has rootflags=subvol=.)
 snapshot_boot() {
   [ "$(findmnt -no FSTYPE / 2>/dev/null)" = btrfs ] || return 1
   local id def
@@ -192,7 +201,7 @@ snapshot_boot() {
     [ "${id#subvolid=}" != "$def" ]
     return
   fi
-  grep -Eq '(^| )rootflags=([^ ]*,)?subvol=' /proc/cmdline
+  [ ! -w / ]
 }
 
 cmd_default() {
@@ -201,21 +210,29 @@ cmd_default() {
   loader=$(sed -n 's/^LOADER_TYPE="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /etc/sysconfig/bootloader \
     2>/dev/null) || true
   case $loader in
-    grub2 | grub2-efi) ;;
+    grub2 | grub2-efi)
+      if ! grep -Eq "^GRUB_DEFAULT=[\"']?saved[\"']?\$" /etc/default/grub 2>/dev/null; then
+        echo "default: GRUB_DEFAULT isn't 'saved' in /etc/default/grub; nothing changed"
+        return 0
+      fi ;;
+    systemd-boot | grub2-bls)
+      if ! command -v sdbootutil >/dev/null; then
+        echo "default: sdbootutil isn't installed; nothing changed"
+        return 0
+      fi ;;
     *) echo "default: boot loader '${loader:-none}' isn't handled; nothing changed"; return 0 ;;
   esac
-  if ! grep -Eq "^GRUB_DEFAULT=[\"']?saved[\"']?\$" /etc/default/grub 2>/dev/null; then
-    echo "default: GRUB_DEFAULT isn't 'saved' in /etc/default/grub; nothing changed"
-    return 0
-  fi
   # A snapshot boot runs whatever kernel the snapshot's own boot menu defaulted to,
   # which says nothing about the user's preference, and its grubenv can't be written.
   if snapshot_boot; then
     echo "default: booted from a snapshot ($(root_path)); nothing changed"
     return 0
   fi
-  entries=$(grub_entries)
-  [ -n "$entries" ] || { echo "default: no kernel entries in $GRUB_CFG; nothing changed"; return 0; }
+  case $loader in
+    systemd-boot | grub2-bls) entries=$(bls_entries) ;;
+    *) entries=$(grub_entries) ;;
+  esac
+  [ -n "$entries" ] || { echo "default: no kernel entries for $loader; nothing changed"; return 0; }
 
   read_state
   sb=$(sb_state)
@@ -250,7 +267,10 @@ cmd_default() {
   fi
 
   id=$(awk -v k="$target" '$1 == k {print $2; exit}' <<<"$entries")
-  cur=$(grub2-editenv list 2>/dev/null | sed -n 's/^saved_entry=//p') || true
+  case $loader in
+    systemd-boot | grub2-bls) cur=$(sdbootutil get-default 2>/dev/null) || true ;;
+    *) cur=$(grub2-editenv list 2>/dev/null | sed -n 's/^saved_entry=//p') || true ;;
+  esac
   if [ "$cur" != "$id" ]; then
     update-bootloader --default "$id" || die "update-bootloader --default failed"
     echo "default: boot entry set to $target"

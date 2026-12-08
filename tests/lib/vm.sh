@@ -7,7 +7,7 @@
 #   SB    1 = Secure Boot (Microsoft keys)            MOKPW  password typed in MokManager
 # Optional: BASE (cloud image), OVMF (dir with ovmf-x86_64-{,ms-}4m-{code,vars}.bin),
 #   SEED (cloud-init, or combustion for the btrfs kvm-and-xen image), SIZE (overlay disk).
-# Users: tests/kernel-cachyos/vm-boot-test.sh, tests/secureboot/vm-test.sh.
+# Users: tests/kernel-cachyos/vm-boot-test.sh, tests/secureboot/vm-test.sh, tests/boot-default/.
 
 BASE=${BASE:-build-out/vm/tw-cloud.qcow2}
 OVMF=${OVMF:-build-out/vm/ovmf}

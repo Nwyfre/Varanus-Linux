@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-secureboot
-Version:        0.2.2
+Version:        0.3.0
 Release:        0
 Summary:        Secure Boot MOK enrollment helper and default boot kernel for Varanus Linux
 License:        MIT
@@ -29,10 +29,11 @@ BuildRequires:  pkgconfig(systemd)
 #   rpmlint reads a "lib" package name as a library dependency.
 # - mokutil: queues and checks the certificates.
 # - openssl: shows each certificate's subject.
-# - update-bootloader: sets the default boot entry (grub2-set-default for GRUB).
+# - update-bootloader: sets the default boot entry (grub2-set-default for GRUB;
+#   sdbootutil, which systemd-boot and grub2-bls systems already have, for those).
 # - findmnt (util-linux-systemd): tells a snapshot boot and a rollback from a manual
-#   pick. btrfs (btrfsprogs) is used when present; without it the kernel command
-#   line tells a snapshot boot.
+#   pick. btrfs (btrfsprogs) is used when present; without it a read-only / tells
+#   a snapshot boot.
 Requires:       %{_bindir}/findmnt
 Requires:       %{_bindir}/notify-send
 Requires:       mokutil
