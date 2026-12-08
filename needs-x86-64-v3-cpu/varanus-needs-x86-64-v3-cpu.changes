@@ -1,4 +1,9 @@
 -------------------------------------------------------------------
+Tue Dec  8 20:05:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Disable debug packages: OBS built an empty -debugsource RPM
+
+-------------------------------------------------------------------
 Tue Dec  8 19:01:45 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Initial package 1.0: marker for the x86-64-v3 CPU gate; built as

@@ -16,6 +16,7 @@ model: sonnet
 3. **Build:** `tools/check <dir>`, then `tools/local-build <dir>`, then check
    `rpm -qp --requires` / `-qlp` on the result. If the build still fails after 3 fix
    attempts, stop and report the error instead of iterating further.
-4. **Wire up:** `obs/packages/<name>.meta.xml`, a `trigger_services` step in
-   `.obs/workflows.yml`, a README layout row, and a roadmap line. Applying the meta
-   happens after the push (the guard asks the user).
+4. **Wire up:** `obs/packages/<name>.meta.xml`, a README layout row, and a roadmap
+   line. Applying the meta happens after the push (the guard asks the user). Add the
+   `trigger_services` step to `.obs/workflows.yml` only after the meta is applied: a
+   step for a package OBS doesn't have yet makes every push sync return 404.

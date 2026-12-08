@@ -4,7 +4,8 @@
 #
 # sync_on_push: on every push to main, OBS re-syncs each scmsync package from git
 # and rebuilds it if its sources changed. Add a trigger_services step for each new
-# package that has a meta in obs/packages/.
+# package that has a meta in obs/packages/, but only after that meta is applied: a step
+# for a package OBS lacks makes the whole workflow 404 and nothing syncs (2026-12-08).
 # Verified 2026-12-04: trigger_services re-syncs scmsync packages (decisions.md
 # "Source delivery").
 

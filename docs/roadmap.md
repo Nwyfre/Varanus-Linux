@@ -3,21 +3,17 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Apply on OBS (each needs the user's OK): `tools/tw osc meta prjconf -F obs/core.prjconf
-   home:johnny_swingdice:Varanus:Core`, then `tools/tw osc meta pkg -F
-   obs/packages/varanus-needs-x86-64-v3-cpu.meta.xml home:johnny_swingdice:Varanus:Core
-   varanus-needs-x86-64-v3-cpu`. Then check with `osc results`/`osc ls -b` that the marker,
-   ananicy-cpp and kernel-cachyos (about 93 min) build as `x86_64_v3`, varanus-gaming
-   resolves, and the mirror has an `x86_64_v3/` directory; `osc checkconstraints` for `Constraint:`.
-2. Then: install test from the repos (marker + varanus-gaming on v3; readable error with
-   `arch = x86_64`), kernel-cachyos as `x86_64_v3` in a VM (boot entries, `-devel`), KIWI check.
-3. (user action) Boot kernel-cachyos on hardware, with and without Secure Boot.
+1. Check kernel-cachyos on `:Kernel` (rebuild started 2026-12-08 19:52 UTC, about 93 min):
+   `osc ls -b home:johnny_swingdice:Varanus:Kernel kernel-cachyos x86_64_v3 x86_64` should
+   list `*.x86_64_v3.rpm`. Then test it in a VM: install, boot entries, `kernel-cachyos-devel`.
+2. Confirm the marker rebuild after the push of the `debug_package` fix publishes no
+   `-debugsource` RPM.
+3. KIWI check: an image build from the `x86_64_v3` repositories picks up the v3 packages.
+4. (user action) Boot kernel-cachyos on hardware, with and without Secure Boot.
 
-> In progress: CPU-check hard gate (decisions.md "CPU check"). All files pushed
-> 2026-12-08; nothing applied on OBS yet. The push rebuilds ananicy-cpp, kernel-cachyos and
-> varanus-gaming as plain x86_64 (prjconf not applied), and varanus-gaming stays
-> unresolvable until the marker package exists on `:Core`. Applying the prjconf rebuilds
-> them again as x86_64_v3.
+> CPU-check hard gate is live on OBS (2026-12-08; docs/research/cpu-check.md "On OBS"):
+> prjconf and marker applied, ananicy-cpp and the marker publish as `x86_64_v3`, and
+> varanus-gaming resolves on v3 and gives the readable error on `arch = x86_64`.
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -150,14 +146,14 @@ Check items off as they're completed. `/handoff` updates this file at the end of
   - [x] Build settings in `obs/core.prjconf` (`Target:`, `Support: !post-build-checks`) work
         in local obs-build; specs need `%{x86_64}` for `%ifarch`/`ExclusiveArch` (2026-12-08,
         docs/research/cpu-check.md "Build settings in the prjconf")
-  - [ ] Apply `obs/core.prjconf` (block written, pushed 2026-12-08, not applied); confirm on
-        OBS that `Constraint:` is honored (`osc checkconstraints`) and builds come out `x86_64_v3`
+  - [x] `obs/core.prjconf` applied on OBS (2026-12-08): builds come out `x86_64_v3` in
+        `:Core`, `:Gaming` and `:Kernel`; `Constraint:` accepted (all workers match)
   - [x] Spec fixes: ananicy-cpp `%ifarch %{x86_64}`, kernel-cachyos `ExclusiveArch: %{x86_64}`
         (pushed 2026-12-08)
-  - [ ] `varanus-needs-x86-64-v3-cpu` 1.0 (`needs-x86-64-v3-cpu/`, `:Core`): local build passes
-        (as x86_64: local-build has no `%_repository`); apply
-        `obs/packages/varanus-needs-x86-64-v3-cpu.meta.xml`
-  - [ ] Rebuild kernel-cachyos and ananicy-cpp as `x86_64_v3`; check kernel install,
+  - [x] `varanus-needs-x86-64-v3-cpu` 1.0 (`needs-x86-64-v3-cpu/`, `:Core`): applied, built
+        and published as `x86_64_v3` (2026-12-08); `tests/cpu-check/repo-install.sh` passes
+  - [x] ananicy-cpp rebuilt and published as `x86_64_v3` (1.2.0-32.2, 2026-12-08)
+  - [ ] kernel-cachyos as `x86_64_v3` (rebuild running 2026-12-08); check kernel install,
         boot entries and `kernel-cachyos-devel` with a kernel of that arch (VM)
   - [x] Meta packages: `varanus-gaming` 0.3.0 requires the marker and
         `(ananicy-cpp if varanus-needs-x86-64-v3-cpu)` (local build passes, 2026-12-08)

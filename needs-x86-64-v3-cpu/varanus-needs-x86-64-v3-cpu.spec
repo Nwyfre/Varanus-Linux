@@ -13,6 +13,8 @@
 # "Requires: (<pkg> if varanus-needs-x86-64-v3-cpu)", so on an older CPU zypper's error
 # names this package instead of a random dependency.
 
+# Arch-specific but ships no binaries: skip the empty -debugsource/-debuginfo packages.
+%global debug_package %{nil}
 Name:           varanus-needs-x86-64-v3-cpu
 Version:        1.0
 Release:        0

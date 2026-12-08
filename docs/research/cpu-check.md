@@ -163,6 +163,25 @@ backend defines it) + `obs/core.prjconf` + this block:
   `ExclusiveArch: %{x86_64}`. A bare `x86_64` silently drops `%ifarch` blocks (e.g. the
   `Requires(pre): varanus-cpu-check`) or fails the build.
 
+## On OBS (2026-12-08)
+`obs/core.prjconf` applied to `:Core` at 19:48:53 UTC, together with the marker package.
+Repro of the install check (on an x86-64-v3 host):
+`docker run --rm -v "$PWD/tests/cpu-check:/t:ro" opensuse/tumbleweed bash /t/repo-install.sh`
+
+| Check | Result |
+|---|---|
+| `/build/<:Kernel>/x86_64_v3/_buildconfig` | ends with `Target: x86_64_v3-linux`, `Support: !post-build-checks`, `Constraint: hardware:cpu:flag x86-64-v3`: `:Gaming` and `:Kernel` inherit it through the repository path |
+| Marker, ananicy-cpp (`:Gaming`) | RPM arch `x86_64_v3`, published under `x86_64_v3/x86_64_v3/` on download.opensuse.org; the old `x86_64/` directory is emptied |
+| Builds dispatched before the change (ananicy-cpp 3 s, kernel-cachyos 3 s before it) | kept the old config: plain `x86_64` RPMs, and OBS did **not** rebuild them afterwards. Needed `osc abortbuild` / `osc rebuild` |
+| `osc checkconstraints` | 1020 x86_64 workers match, about every x86_64 worker in `/worker/_status`. Unverified: whether a worker below v3 would be refused (there seems to be none) |
+| varanus-gaming dry run, this host (x86-64-v3) | resolves, pulls `varanus-needs-x86-64-v3-cpu` and `ananicy-cpp` (exit 0) |
+| Same, `arch = x86_64` | `nothing provides 'varanus-needs-x86-64-v3-cpu' needed by ... varanus-gaming-0.3.0-1.1.noarch` (exit 4) |
+
+- An arch-specific package with no binaries gets an empty `-debugsource` RPM; the marker
+  now sets `%global debug_package %{nil}`.
+- A `trigger_services` step in `.obs/workflows.yml` for a package OBS doesn't have yet made
+  the push webhook return 404, so no package synced. Apply the meta first, then add the step.
+
 ## Sources
 - `rpm --showrc` and `/usr/lib/rpm/rpmrc` in the container (arch_compat for x86_64_v2/3/4).
 - `/var/log/zypper.log` (Arch.cc `_autoDetectSystemArchitecture`).

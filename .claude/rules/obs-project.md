@@ -39,4 +39,6 @@ paths:
   (decision "Source delivery"). Package sources are never `osc commit`ted. The build
   description must sit at the top of `<dir>`.
 - Every scmsync package also gets a `trigger_services` step in `.obs/workflows.yml`, or
-  pushes won't reach OBS.
+  pushes won't reach OBS. Add the step only once the package exists on OBS (meta
+  applied). A step naming a missing package makes the whole workflow return 404, and
+  then no package syncs (seen 2026-12-08).

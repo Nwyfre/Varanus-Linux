@@ -50,6 +50,13 @@ tools/tw osc meta prjconf -F obs/<sub>.prjconf <project>
 Changing project flags (e.g. `<debuginfo>`) in a meta doesn't rebuild anything; OBS only
 rebuilds on source or dependency changes. Follow with
 `tools/tw osc rebuild <project> [<pkg>]` (a write, asks the user). Verified 2026-12-04.
+A prjconf change doesn't rebuild either, not even in projects that path to it. Verified
+2026-12-08: after `:Core`'s `Target: x86_64_v3` went live, `:Gaming` showed ananicy-cpp
+as published with plain x86_64 RPMs. A job dispatched even seconds before the prjconf
+change keeps the old config, too. So after a prjconf change, check each affected
+build's `started "build` time in its log against the change time
+(`osc api /source/<project>/_project/_history`, last `<time>`). Then rebuild what started
+before it, and `osc abortbuild` long builds first.
 Working copies go in `osc/` (gitignored, throwaway). Edits always happen in the repo
 package dir and get copied over (`rsync -a --delete --exclude=.osc <pkgdir>/ osc/<project>/<pkg>/`).
 Package sources reach OBS through per-package scmsync from GitHub (decisions.md
