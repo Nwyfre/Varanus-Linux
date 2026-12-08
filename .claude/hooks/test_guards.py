@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Self-test for the PreToolUse guards. Run: python3 .claude/hooks/test_guards.py"""
+"""Self-test for the PreToolUse guards and the context watcher. Run: python3 .claude/hooks/test_guards.py"""
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -68,5 +69,42 @@ for path, want in FILES:
     if got != want:
         fails += 1
         print(f"FAIL file  {path!r}: got {got}, want {want}")
+
+# context_watch.py: (context tokens, tool_name, skill, expected: "-" silent, "warn", "limit")
+CONTEXT = [
+    (50000, "Bash", "", "-"),
+    (185000, "Bash", "", "warn"),
+    (186000, "Bash", "", "-"),        # warn fires once
+    (201000, "Bash", "", "limit"),
+    (205000, "Read", "", "-"),        # limit repeats only every 15k
+    (217000, "Read", "", "limit"),
+    (218000, "Skill", "handoff", "-"),  # handoff started: quiet from now on
+    (240000, "Bash", "", "-"),
+]
+
+
+def run_context(tmp: Path, tokens: int, tool: str, skill: str) -> str:
+    transcript = tmp / "t.jsonl"
+    usage = {"input_tokens": 5, "cache_read_input_tokens": tokens - 1005, "cache_creation_input_tokens": 1000}
+    lines = [{"type": "assistant", "message": {"usage": usage}},
+             {"type": "assistant", "isSidechain": True, "message": {"usage": {"input_tokens": 999999}}},
+             {"type": "user", "message": {"content": "x"}}]
+    transcript.write_text("\n".join(json.dumps(x) for x in lines) + "\n")
+    data = {"hook_event_name": "PostToolUse", "session_id": "test", "transcript_path": str(transcript),
+            "tool_name": tool, "tool_input": {"skill": skill} if skill else {}}
+    r = subprocess.run([sys.executable, str(HERE / "context_watch.py")], input=json.dumps(data),
+                       capture_output=True, text=True, env={"TMPDIR": str(tmp), "PATH": "/usr/bin:/bin"})
+    out = r.stdout.strip()
+    if not out:
+        return "-"
+    return "limit" if "CONTEXT LIMIT" in json.loads(out)["hookSpecificOutput"]["additionalContext"] else "warn"
+
+
+with tempfile.TemporaryDirectory() as d:
+    for tokens, tool, skill, want in CONTEXT:
+        got = run_context(Path(d), tokens, tool, skill)
+        if got != want:
+            fails += 1
+            print(f"FAIL ctx   {tokens} {tool} {skill}: got {got}, want {want}")
 print("all passed" if not fails else f"{fails} failure(s)")
 sys.exit(1 if fails else 0)
