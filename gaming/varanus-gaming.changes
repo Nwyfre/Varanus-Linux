@@ -1,4 +1,11 @@
 -------------------------------------------------------------------
+Tue Dec  8 19:10:29 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.3.0:
+  * Require varanus-needs-x86-64-v3-cpu and pull ananicy-cpp only
+    through it, so zypper names the marker on CPUs below x86-64-v3
+
+-------------------------------------------------------------------
 Sat Dec  5 13:16:46 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.2.1:

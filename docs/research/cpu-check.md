@@ -133,6 +133,36 @@ built as arch `x86_64_v3`, and noarch meta packages that require them in differe
 - A direct `zypper in <v3 package>` still says only "No provider". Install instructions
   should go through the meta packages.
 
+## Build settings in the prjconf (2026-12-08, local obs-build)
+Run: `tools/tw --build bash /work/tests/cpu-check/prjconf-target.sh`. Builds a small spec
+with no `#!` lines against `tumbleweed.conf` + `%define _repository x86_64_v3` (the OBS
+backend defines it) + `obs/core.prjconf` + this block:
+
+    %if "%_repository" == "x86_64_v3"
+    %ifarch x86_64
+    Target: x86_64_v3-linux
+    Support: !post-build-checks
+    Constraint: hardware:cpu:flag x86-64-v3
+    %endif
+    %endif
+
+| Case | Result |
+|---|---|
+| Build with the block | "build target is x86_64_v3-linux", `-march=x86-64-v3`, RPM arch `x86_64_v3` |
+| `post-build-checks` in the build root | not installed |
+| `%ifarch x86_64` in the spec | **does not match** (`_target_cpu` is `x86_64_v3`, `_arch` stays `x86_64`) |
+| `%ifarch %{x86_64}` / `%ifarch x86_64_v3` | match (`%{x86_64}` = `x86_64 x86_64_v2 x86_64_v3 x86_64_v4 amd64 em64t`) |
+| `ExclusiveArch: x86_64` | **fails**: "Architecture is not included: x86_64_v3" |
+| `ExclusiveArch: %{x86_64}` | builds |
+| `BuildArch: noarch` with the same target | `noarch` RPM |
+| `Constraint:` | can't be checked locally (`queryconfig` has no such query; only the OBS scheduler reads it) |
+
+- `Target:` and `Support: !` work from the prjconf, so the settings can live once in
+  `obs/core.prjconf`. `Constraint:` there still has to be confirmed on OBS.
+- Specs built in the x86_64_v3 repositories must write `%ifarch %{x86_64}` and
+  `ExclusiveArch: %{x86_64}`. A bare `x86_64` silently drops `%ifarch` blocks (e.g. the
+  `Requires(pre): varanus-cpu-check`) or fails the build.
+
 ## Sources
 - `rpm --showrc` and `/usr/lib/rpm/rpmrc` in the container (arch_compat for x86_64_v2/3/4).
 - `/var/log/zypper.log` (Arch.cc `_autoDetectSystemArchitecture`).

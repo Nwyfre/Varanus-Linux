@@ -1,4 +1,10 @@
 -------------------------------------------------------------------
+Tue Dec  8 19:01:14 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- ExclusiveArch: %{x86_64}: in the x86_64_v3 repository the build
+  target is x86_64_v3, which a bare x86_64 rejects
+
+-------------------------------------------------------------------
 Tue Dec  8 16:07:27 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Requires(pre) varanus-cpu-check: installation stops on CPUs

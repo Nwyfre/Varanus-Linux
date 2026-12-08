@@ -1,0 +1,5 @@
+-------------------------------------------------------------------
+Tue Dec  8 19:01:45 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package 1.0: marker for the x86-64-v3 CPU gate; built as
+  RPM arch x86_64_v3 in the x86_64_v3 repositories

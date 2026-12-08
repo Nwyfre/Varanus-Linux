@@ -9,17 +9,21 @@
 #
 
 Name:           varanus-gaming
-Version:        0.2.1
+Version:        0.3.0
 Release:        0
 Summary:        Varanus Linux gaming packages
 License:        MIT
 URL:            https://github.com/Nwyfre/Varanus-Linux
 Source0:        LICENSE
+Requires:       (ananicy-cpp if varanus-needs-x86-64-v3-cpu)
 # Requires, not Recommends: Varanus runs with solver.onlyRequires = true. spec-cleaner
 # sorts the list below, so the reasons are collected here.
 # Built in :Gaming (varanus-base in :Core keeps the essentials from Tumbleweed):
 # - ananicy-cpp: auto nice daemon; varanus-settings' preset enables ananicy-cpp.service.
 #   It only requires the virtual "ananicy-rules", so name the rule set we ship.
+#   It's built as RPM arch x86_64_v3, so it comes in only through the marker
+#   varanus-needs-x86-64-v3-cpu: on a CPU below x86-64-v3 zypper then names the marker
+#   (decisions.md "CPU check"; docs/research/cpu-check.md).
 # - Bottles: Wine prefix manager (decisions.md "Gaming package set").
 # - game-devices-udev: controller udev rules that add to steam-devices (21 more devices,
 #   joystick classification for 8BitDo pads); docs/research/game-devices-udev.md.
@@ -48,7 +52,6 @@ Requires:       Bottles
 Requires:       Mesa-libEGL1-32bit
 Requires:       Mesa-libGL1-32bit
 Requires:       ProtonPlus
-Requires:       ananicy-cpp
 Requires:       ananicy-rules-cachyos
 Requires:       game-devices-udev
 Requires:       gamescope
@@ -63,6 +66,7 @@ Requires:       protontricks
 Requires:       steam
 Requires:       steam-devices
 Requires:       varanus-base
+Requires:       varanus-needs-x86-64-v3-cpu
 Requires:       vkbasalt
 Requires:       wine-gecko
 Requires:       wine-mono

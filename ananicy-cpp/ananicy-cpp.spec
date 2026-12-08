@@ -37,7 +37,7 @@ BuildRequires:  pkgconfig(zlib)
 # Needs at least one rules set in /etc/ananicy.d to do anything.
 Requires:       ananicy-rules
 %{?systemd_ordering}
-%ifarch x86_64
+%ifarch %{x86_64}
 # Built with x86-64-v3 Optflags: refuses older CPUs before anything is installed
 # (docs/decisions.md "CPU check"). obs-build would install Requires(pre) into the
 # build root; the gate isn't needed there.

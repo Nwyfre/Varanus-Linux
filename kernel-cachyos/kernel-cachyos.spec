@@ -127,7 +127,7 @@ Recommends:     kernel-firmware
 Conflicts:      filesystem < 16
 Provides:       multiversion(kernel)
 Provides:       %{name}-%{kernelrelease}
-ExclusiveArch:  x86_64
+ExclusiveArch:  %{x86_64}
 # Ordering hints only (as kernel-default): whichever bootloader tool is installed runs first.
 OrderWithRequires(post): perl-Bootloader
 OrderWithRequires(post): systemd-boot

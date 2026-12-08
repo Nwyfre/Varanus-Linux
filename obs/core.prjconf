@@ -12,4 +12,15 @@
 # stack protector, LTO, ...) is still appended to it. Affects only packages that build
 # with the rpm optflags macro / RPM_OPT_FLAGS; i586 keeps its baseline entry.
 Optflags: x86_64 -march=x86-64-v3 -fcf-protection
+# Hard CPU gate (docs/decisions.md "CPU check"): x86_64 builds come out as RPM arch
+# x86_64_v3, which libzypp hides on CPUs below v3. Noarch packages stay noarch; i586 is
+# untouched. Specs must test %{x86_64}, not a bare x86_64 (.claude/rules/rpm-packaging.md).
+# post-build-checks deletes x86_64_v3 RPMs or fails the build on them, so it's left out.
+# Factory's Optflags entry for x86_64_v3 is the same -march=x86-64-v3 -fcf-protection.
+# Verified in local obs-build (tests/cpu-check/prjconf-target.sh); Constraint only on OBS.
+%ifarch x86_64
+Target: x86_64_v3-linux
+Support: !post-build-checks
+Constraint: hardware:cpu:flag x86-64-v3
+%endif
 %endif

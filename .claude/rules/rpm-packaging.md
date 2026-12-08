@@ -27,12 +27,15 @@ paths:
   packages on stock Tumbleweed. Note why when promoting a Recommends to Requires.
 - Config-only packages are `BuildArch: noarch`. 32-bit variants come from `baselibs.conf`.
 - A package with code compiled for x86-64-v3 (anything not noarch built in an `x86_64_v3`
-  repository) is built as RPM arch `x86_64_v3` and carries `%ifarch x86_64`
+  repository) is built as RPM arch `x86_64_v3` and carries `%ifarch %{x86_64}`
   `Requires(pre): varanus-cpu-check` `%endif`, with `#!BuildIgnore: varanus-cpu-check` next
   to it (obs-build puts `Requires(pre)` into the build root). i586 builds use baseline flags
   and don't. Noarch meta packages pull such a package with
   `Requires: (<pkg> if varanus-needs-x86-64-v3-cpu)` plus `Requires: varanus-needs-x86-64-v3-cpu`,
   never a plain `Requires: <pkg>` (decisions.md "CPU check").
+- Arch tests in such specs use the macro list: `%ifarch %{x86_64}`, `ExclusiveArch: %{x86_64}`.
+  With target `x86_64_v3` a bare `x86_64` doesn't match (`%ifarch` blocks vanish silently,
+  `ExclusiveArch` fails the build; docs/research/cpu-check.md "Build settings in the prjconf").
 - `%license` for license files, `%doc` for docs. Every installed file appears in `%files`.
 - Renames/replacements: `Provides: old = %{version}` + `Obsoletes: old < %{version}`.
 - An rpmlint filter (`<name>-rpmlintrc`) needs a comment saying why the warning is wrong.
