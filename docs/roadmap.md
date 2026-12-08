@@ -3,11 +3,9 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Publish `varanus-secureboot` 0.3.0 on `:Core` (push to main; check the download mirror,
-   osc login is expired).
-2. (user action) Boot kernel-cachyos on hardware, with and without Secure Boot. VM tests
+1. (user action) Boot kernel-cachyos on hardware, with and without Secure Boot. VM tests
    pass in both modes (docs/research/kernel-cachyos.md "VM boot test", "BORE").
-3. (user action) osc login expired: run `tools/tw osc whois` in your own terminal (password
+2. (user action) osc login expired: run `tools/tw osc whois` in your own terminal (password
    prompt) so Claude can read OBS results again. Until then, check publishing on the
    download mirror (`download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Core/`).
 
@@ -73,9 +71,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       docs/research/boot-default.md). Built and published on `:Core` (0.2.2-1.1, 3d5db54)
 - [x] Default boot kernel on systemd-boot and grub2-bls: `varanus-secureboot` 0.3.0 reads and
       sets entries through sdbootutil. VM test passes on both images; 0.2.2 fails it
-      (2026-12-08; `tests/boot-default/vm-bls-test.sh`, docs/research/boot-default.md)
-- [ ] Default boot kernel with Secure Boot on systemd-boot / grub2-bls (VM, MOK enrolled
-      and not)
+      (2026-12-08; `tests/boot-default/vm-bls-test.sh`, docs/research/boot-default.md).
+      Built and published on `:Core` (0.3.0-1.1, 93b156f)
+- [x] Default boot kernel with Secure Boot on systemd-boot and grub2-bls: VM test passes on
+      both, no package change (2026-12-08; `tests/boot-default/vm-bls-sb-test.sh`,
+      docs/research/boot-default.md)
 - [x] Spec from the CachyOS release tarball + config (GCC, `GENERIC_V3`) with a Varanus
       overlay (`kernel-cachyos/config.varanus`, enforced by `apply-config.sh`), SUSE
       scriptlets, `multiversion(kernel)`, devel tree for KMPs. Local build + install/KMP
@@ -125,7 +125,15 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [ ] KIWI `config.sh`: enable `scx.service` and `ananicy-cpp.service` explicitly (don't rely on scriptlet order)
 - [ ] (optional) Report to Tumbleweed: `libgamemodeauto0-32bit` doesn't require
       `libgamemode0-32bit` (the 64-bit pair does), so 32-bit GameMode breaks without it
-- [ ] x86-64-v3 CPU check (refuse on unsupported CPUs)
+- [ ] x86-64-v3 CPU check (decisions.md "CPU check"; docs/research/cpu-check.md):
+  - [x] `varanus-cpu-check` 0.1.0 (`cpu-check/`, `:Core`): Lua `%pretrans` gate; local build +
+        VM test pass (IvyBridge refused, host installs; 2026-12-08, `tests/cpu-check/vm-test.sh`)
+  - [ ] (user action) apply `obs/packages/varanus-cpu-check.meta.xml` after the push, then
+        check it publishes on `:Core`
+  - [ ] `Requires(pre): varanus-cpu-check` in kernel-cachyos and the other x86-64-v3 packages,
+        once varanus-cpu-check is published (kernel-cachyos rebuilds for about 93 min)
+  - [ ] (after osc login) OBS probe: can a repository build and publish RPM arch `x86_64_v3`?
+  - [ ] ISO check, with the installer decision
 - [ ] "Unpattern" helper for existing Tumbleweed users
 - [ ] Recommends audit for gaming packages
 

@@ -262,6 +262,32 @@ loader 'systemd-boot' isn't handled"):
   honor it.
 - With 0.3.0, `vm-unit-test.sh` and `vm-snapshot-test.sh` (classic GRUB, flat) still pass.
 
+## Secure Boot on systemd-boot and grub2-bls (VM, 2026-12-08)
+Run: `LOADER=sdboot tests/boot-default/vm-bls-sb-test.sh` and `LOADER=grub-bls ...` (host,
+QEMU; OVMF with Microsoft keys, root locked). Same images and kernels as above,
+`varanus-secureboot` 0.3.0. 17 checks per loader, 0 failures.
+
+| Step | Default | Boot |
+|---|---|---|
+| kernel-cachyos installed, cert not enrolled | 7.3.7-1-default ("needs its certificate enrolled") | |
+| boot 2, no key press | | 7.3.7-1-default, preference stays cachyos |
+| boot 3, `bootctl set-oneshot` of the unenrolled kernel-cachyos | | see below |
+| cert enrolled (`varanus-secureboot`, MokManager), boot 4 | 7.3.7-4-cachyos (set at boot 4) | 7.3.7-1-default |
+| boot 5, no key press | | 7.3.7-4-cachyos |
+
+Booting the unenrolled kernel-cachyos (boot 3, screenshots in the log directory):
+- systemd-boot: `Verification failed: Security Policy Violation`, then
+  `Error loading EFI binary \opensuse-tumbleweed\7.3.7-4-cachyos\linux-...: Security violation`.
+  shim's MokManager comes up ("Press any key to perform MOK management", 10 s), the machine
+  reboots, and the menu boots the default (kernel-default) on its own. Inferred, not tested:
+  with kernel-cachyos as the default this would repeat on every boot.
+- grub2-bls: as classic GRUB, `shim_lock_verifier_write:210:bad shim loader signature` and
+  `you need to load the kernel first`, then "Failed to boot both default and fallback
+  entries. Press any key to continue..." It waits for a key (no ssh after 80 s; the test
+  resets the VM).
+- Either way, the kernel-default default while the cert isn't enrolled is what keeps an
+  unattended boot working.
+
 ## Still to verify
-- Secure Boot on systemd-boot and grub2-bls (shim, the kernel-default fallback while the
-  kernel-cachyos cert isn't enrolled). Not covered by these tests.
+- Nothing open for the default boot kernel in VMs. Hardware: roadmap "Boot kernel-cachyos
+  on hardware".

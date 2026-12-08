@@ -32,6 +32,26 @@ Reason: one place to change compiler flags per target, so adding v4/znver4 means
 Alternatives considered: copy the Optflags block into every subproject's prjconf
 (drifts); guard with `%_is_this_project` (stops the inheritance this relies on).
 
+### CPU check: a `varanus-cpu-check` %pretrans gate now, RPM arch `x86_64_v3` probed later (2026-12-08)
+The add-on repo half of "CPU target". A small noarch package, `varanus-cpu-check`, refuses
+installation in a Lua `%pretrans` when `/lib64/ld-linux-x86-64.so.2 --help` doesn't list
+`x86-64-v3 (supported`, run with `GLIBC_TUNABLES` cleared (zypper sets a hwcaps mask for
+rpm that hides the CPU's levels). It allows build roots (`/.buildenv`, `/image/config.xml`),
+a missing loader (bootstrap), unrecognized loader output, and `VARANUS_SKIP_CPU_CHECK=1`
+(images built for another machine). Every package that contains code compiled for x86-64-v3 has
+`Requires(pre): varanus-cpu-check` on x86_64 (kernel-cachyos first; i586 builds use baseline
+flags and don't). This is a soft gate: zypper reports the error and stops before the
+packages that need it in its default (classic) commit mode, but packages already committed
+stay, and a single rpm transaction (`ZYPP_SINGLE_RPMTRANS=1`) installs the dependents anyway.
+Later, once osc works again: probe whether OBS can build and publish RPMs with arch
+`x86_64_v3`, which rpm and libzypp refuse natively on older CPUs (a hard gate).
+Reason: it works today with no change to the OBS layout, and it gives a readable message
+on the CPUs most likely to hit it (pre-Haswell).
+Alternatives considered: RPM arch `x86_64_v3` now (OBS support unverified, restructures the
+repos); `Requires: namespace:modalias(cpu:...)` (never satisfied, even on a v3 CPU: tested);
+no gate (kernel-cachyos would become the default boot kernel on a CPU it can't run on).
+Evidence: docs/research/cpu-check.md.
+
 ### Desktop: KDE Plasma first; COSMIC and others later
 - Keep `varanus-settings` and `varanus-base` desktop-agnostic. Desktop specifics go
   in per-desktop packages: `varanus-desktop-kde` now, `varanus-desktop-cosmic` later.
@@ -311,8 +331,9 @@ snapshot's frozen grubenv names), and a kernel booted after the root subvolume c
 (`snapper rollback`) isn't a pick: the default is set again from the preference.
 systemd-boot and grub2-bls (2026-12-08, `varanus-secureboot` 0.3.0): the same rules, with
 the entries and the default read through sdbootutil; Tumbleweed sets the newest kernel there
-too (`sdbootutil set-default-snapshot`). Unverified: Secure Boot on those two loaders.
-Evidence: docs/research/boot-default.md.
+too (`sdbootutil set-default-snapshot`). Secure Boot verified there too (2026-12-08): an
+unenrolled kernel-cachyos fails on both, and grub2-bls then waits for a key, as classic GRUB
+does. Evidence: docs/research/boot-default.md.
 
 ### GRUB menu: flat list, recovery entries kept (2026-12-07)
 The Varanus image sets `GRUB_DISABLE_SUBMENU=y` next to `GRUB_DEFAULT=saved` in

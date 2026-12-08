@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply once (after cpu-check/ is pushed to main):
+     tools/tw osc meta pkg -F obs/packages/varanus-cpu-check.meta.xml home:johnny_swingdice:Varanus:Core varanus-cpu-check -->
+<package name="varanus-cpu-check" project="home:johnny_swingdice:Varanus:Core">
+  <title>varanus-cpu-check</title>
+  <description>Refuses to install Varanus Linux packages on CPUs below x86-64-v3. Built from cpu-check/ in https://github.com/Nwyfre/Varanus-Linux</description>
+  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=cpu-check#main</scmsync>
+</package>

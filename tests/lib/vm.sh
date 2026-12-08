@@ -6,13 +6,15 @@
 #   W     work dir (wiped)          PORT  host port forwarded to the guest's ssh
 #   SB    1 = Secure Boot (Microsoft keys)            MOKPW  password typed in MokManager
 # Optional: BASE (cloud image), OVMF (dir with ovmf-x86_64-{,ms-}4m-{code,vars}.bin),
-#   SEED (cloud-init, or combustion for the btrfs kvm-and-xen image), SIZE (overlay disk).
+#   SEED (cloud-init, or combustion for the btrfs kvm-and-xen image), SIZE (overlay disk),
+#   CPU (QEMU -cpu model; host by default).
 # Users: tests/kernel-cachyos/vm-boot-test.sh, tests/secureboot/vm-test.sh, tests/boot-default/.
 
 BASE=${BASE:-build-out/vm/tw-cloud.qcow2}
 OVMF=${OVMF:-build-out/vm/ovmf}
 SEED=${SEED:-cloud-init}
 SIZE=${SIZE:-12G}
+CPU=${CPU:-host}
 
 # Boots a fresh overlay of $BASE with cloud-init (or combustion) giving root our ssh key.
 vm_start() {
@@ -51,7 +53,7 @@ EOF
   fi
   qemu-img create -q -f qcow2 -b "$(realpath "$BASE")" -F qcow2 "$W/disk.qcow2" "$SIZE"
   cp "$vars" "$W/vars.bin"
-  qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 4 -m 4G \
+  qemu-system-x86_64 -machine q35,accel=kvm -cpu "$CPU" -smp 4 -m 4G \
     -drive if=pflash,format=raw,readonly=on,file="$code" \
     -drive if=pflash,format=raw,file="$W/vars.bin" \
     -drive file="$W/disk.qcow2",if=virtio -cdrom "$W/seed.iso" \

@@ -1,0 +1,8 @@
+-------------------------------------------------------------------
+Tue Dec  8 15:07:00 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package 0.1.0: a Lua %pretrans that refuses installation
+  when the dynamic loader doesn't report x86-64-v3 support (with
+  zypper's GLIBC_TUNABLES hwcaps mask cleared); allowed
+  in build roots and with VARANUS_SKIP_CPU_CHECK=1
+

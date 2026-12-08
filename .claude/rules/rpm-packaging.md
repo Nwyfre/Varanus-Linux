@@ -26,6 +26,9 @@ paths:
   package truly needs must be `Requires:`. `Recommends:` only serves people using our
   packages on stock Tumbleweed. Note why when promoting a Recommends to Requires.
 - Config-only packages are `BuildArch: noarch`. 32-bit variants come from `baselibs.conf`.
+- A package with code compiled for x86-64-v3 (anything not noarch built in an `x86_64_v3`
+  repository) carries `%ifarch x86_64` `Requires(pre): varanus-cpu-check` `%endif`
+  (decisions.md "CPU check"). i586 builds use baseline flags and don't.
 - `%license` for license files, `%doc` for docs. Every installed file appears in `%files`.
 - Renames/replacements: `Provides: old = %{version}` + `Obsoletes: old < %{version}`.
 - An rpmlint filter (`<name>-rpmlintrc`) needs a comment saying why the warning is wrong.
