@@ -126,7 +126,7 @@ locked). `varanus-secureboot` 0.2.0 from `tools/local-build secureboot`, kernel-
 - Removing kernel-cachyos with root locked makes zypper exit non-zero: the kernel's own
   cert `%postun` (`mokutil --delete`) fails. The package is removed anyway. Not ours.
 - Version order within a flavor (`7.3.10` above `7.3.9`) was checked against a sample
-  `grub.cfg` only; a real update of the same flavor wasn't run (one build of each).
+  `grub.cfg` only. A real same-flavor update: see "Same-flavor kernel update".
 
 ## Flat menu: `GRUB_DISABLE_SUBMENU=y` (VM + package, 2026-12-07)
 Decision: decisions.md "GRUB menu". Run: `LAYOUT=flat tests/boot-default/vm-unit-test.sh`
@@ -141,6 +141,24 @@ and `LAYOUT=submenu ...` (host, QEMU; same setup as above, `varanus-secureboot` 
 - Both layouts: all 24 checks of the unit test pass. In the flat menu GRUB highlights
   the saved kernel itself: kernel-cachyos at boot 5, and kernel-default (the third entry,
   after kernel-cachyos and its recovery entry) at boot 6, after the manual pick.
+
+## Same-flavor kernel update (VM, 2026-12-08)
+Run: `LAYOUT=flat tests/boot-default/vm-update-test.sh` and `LAYOUT=submenu ...` (host,
+QEMU; Secure Boot off). `varanus-secureboot` 0.2.1, kernel-cachyos `7.3.7-4`, kernel-default
+`7.3.5-1.1` from `download.opensuse.org/history/20261125/` and `7.3.7-1.1` from the live repo.
+10 checks per layout, 0 failures.
+
+| Step | Kernels installed | `saved_entry` | Boot |
+|---|---|---|---|
+| kernel-cachyos + kernel-default 7.3.5 added to the image | 7.3.5, 7.3.7 default; cachyos | 7.3.7-4-cachyos | 7.3.7-4-cachyos |
+| image's 7.3.7 default removed, preference set to default | 7.3.5 default; cachyos | 7.3.5-1-default | |
+| `zypper up kernel-default` | 7.3.5, 7.3.7 default; cachyos | 7.3.7-1-default (file trigger) | 7.3.7-1-default, no key press |
+
+- The update moves the default to the new kernel of the preferred flavor, from the
+  `%transfiletriggerin`, and booting it doesn't count as a manual pick (preference stays).
+- The cloud image ships `kernel-default-base`; `zypper up kernel-default` installs
+  `kernel-default` next to it. The unit goes by kernel release, so the package name doesn't
+  matter.
 
 ## Still to verify
 - grub2-bls and systemd-boot (sdbootutil default handling).

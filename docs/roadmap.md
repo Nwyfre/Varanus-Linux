@@ -61,8 +61,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] `varanus-secureboot` 0.2.1: default-boot-kernel unit handles the flat GRUB menu
       (decisions.md "GRUB menu"); VM test passes with `LAYOUT=flat` and `LAYOUT=submenu`
       (2026-12-07). Built and published on `:Core` (0.2.1-1.1, 8522cc9)
-- [ ] Same-flavor kernel update moves the default to the new kernel (needs two builds of a
-      flavor in the VM)
+- [x] Same-flavor kernel update moves the default to the new kernel: VM test with
+      kernel-default 7.3.5 → 7.3.7, both GRUB layouts (2026-12-08;
+      `tests/boot-default/vm-update-test.sh`, docs/research/boot-default.md)
 - [ ] Default boot kernel on grub2-bls / systemd-boot, and snapshot boots
 - [x] Spec from the CachyOS release tarball + config (GCC, `GENERIC_V3`) with a Varanus
       overlay (`kernel-cachyos/config.varanus`, enforced by `apply-config.sh`), SUSE
