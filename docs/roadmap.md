@@ -3,12 +3,21 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Implement the CPU-check decision (decisions.md "CPU check", tasks under Phase 2
-   "x86-64-v3 CPU check"): first find out whether the build settings work in
-   `obs/core.prjconf` (needs an OBS test; changing `:Core`'s prjconf needs the user's OK),
-   then the marker package, then rebuild kernel-cachyos and ananicy-cpp.
-2. (user action) Boot kernel-cachyos on hardware, with and without Secure Boot. VM tests
-   pass in both modes (docs/research/kernel-cachyos.md "VM boot test", "BORE").
+1. Apply on OBS (each needs the user's OK): `tools/tw osc meta prjconf -F obs/core.prjconf
+   home:johnny_swingdice:Varanus:Core`, then `tools/tw osc meta pkg -F
+   obs/packages/varanus-needs-x86-64-v3-cpu.meta.xml home:johnny_swingdice:Varanus:Core
+   varanus-needs-x86-64-v3-cpu`. Then check with `osc results`/`osc ls -b` that the marker,
+   ananicy-cpp and kernel-cachyos (about 93 min) build as `x86_64_v3`, varanus-gaming
+   resolves, and the mirror has an `x86_64_v3/` directory; `osc checkconstraints` for `Constraint:`.
+2. Then: install test from the repos (marker + varanus-gaming on v3; readable error with
+   `arch = x86_64`), kernel-cachyos as `x86_64_v3` in a VM (boot entries, `-devel`), KIWI check.
+3. (user action) Boot kernel-cachyos on hardware, with and without Secure Boot.
+
+> In progress: CPU-check hard gate (decisions.md "CPU check"). All files pushed
+> 2026-12-08; nothing applied on OBS yet. The push rebuilds ananicy-cpp, kernel-cachyos and
+> varanus-gaming as plain x86_64 (prjconf not applied), and varanus-gaming stays
+> unresolvable until the marker package exists on `:Core`. Applying the prjconf rebuilds
+> them again as x86_64_v3.
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -138,14 +147,20 @@ Check items off as they're completed. `/handoff` updates this file at the end of
         arch (2026-12-08, docs/research/cpu-check.md; `:Probe` project deleted)
   - [x] Decided: RPM arch `x86_64_v3` + marker `varanus-needs-x86-64-v3-cpu` + keep
         `varanus-cpu-check` (decisions.md "CPU check", 2026-12-08)
-  - [ ] Build settings: try `Target: x86_64_v3-linux`, `Support: !post-build-checks` and
-        `Constraint: hardware:cpu:flag x86-64-v3` under `%ifarch x86_64` in the x86_64_v3 block
-        of `obs/core.prjconf` (unverified that OBS honors them there); fall back to
-        `#!BuildTarget: x86_64:x86_64_v3-linux` etc. per spec
-  - [ ] `varanus-needs-x86-64-v3-cpu` package (`:Core`, arch `x86_64_v3`)
+  - [x] Build settings in `obs/core.prjconf` (`Target:`, `Support: !post-build-checks`) work
+        in local obs-build; specs need `%{x86_64}` for `%ifarch`/`ExclusiveArch` (2026-12-08,
+        docs/research/cpu-check.md "Build settings in the prjconf")
+  - [ ] Apply `obs/core.prjconf` (block written, pushed 2026-12-08, not applied); confirm on
+        OBS that `Constraint:` is honored (`osc checkconstraints`) and builds come out `x86_64_v3`
+  - [x] Spec fixes: ananicy-cpp `%ifarch %{x86_64}`, kernel-cachyos `ExclusiveArch: %{x86_64}`
+        (pushed 2026-12-08)
+  - [ ] `varanus-needs-x86-64-v3-cpu` 1.0 (`needs-x86-64-v3-cpu/`, `:Core`): local build passes
+        (as x86_64: local-build has no `%_repository`); apply
+        `obs/packages/varanus-needs-x86-64-v3-cpu.meta.xml`
   - [ ] Rebuild kernel-cachyos and ananicy-cpp as `x86_64_v3`; check kernel install,
         boot entries and `kernel-cachyos-devel` with a kernel of that arch (VM)
-  - [ ] Meta packages: `varanus-gaming` (ananicy-cpp) gets the marker + conditional Requires
+  - [x] Meta packages: `varanus-gaming` 0.3.0 requires the marker and
+        `(ananicy-cpp if varanus-needs-x86-64-v3-cpu)` (local build passes, 2026-12-08)
   - [ ] KIWI: an image build from the `x86_64_v3` repositories still picks up the v3 packages
   - [ ] ISO check, with the installer decision
 - [ ] "Unpattern" helper for existing Tumbleweed users
