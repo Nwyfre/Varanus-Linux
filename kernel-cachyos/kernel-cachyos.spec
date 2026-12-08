@@ -97,6 +97,9 @@ BuildRequires:  rust-bindgen
 BuildRequires:  rust-src
 BuildRequires:  xz
 BuildRequires:  zstd
+# varanus-cpu-check is a Requires(pre) (below), which obs-build would install into the
+# build root; the gate isn't needed there.
+#!BuildIgnore:  varanus-cpu-check
 # Kernel scriptlets (suse-kernel-rpm-scriptlets): depmod, initrd (dracut), bootloader,
 # /boot links, MOK enrollment of the cert. kernel-default only Suggests dracut; Varanus
 # ignores weak deps and a kernel without an initrd generator doesn't boot, so it's a
@@ -115,6 +118,9 @@ Requires(postun): suse-kernel-rpm-scriptlets
 Requires(pre):  awk
 Requires(pre):  coreutils
 Requires(pre):  suse-kernel-rpm-scriptlets
+# Built for x86-64-v3 (GENERIC_V3): refuses older CPUs before anything is installed
+# (docs/decisions.md "CPU check").
+Requires(pre):  varanus-cpu-check
 Requires(preun): suse-kernel-rpm-scriptlets
 # For stock Tumbleweed users; on Varanus firmware has to come from the base set.
 Recommends:     kernel-firmware

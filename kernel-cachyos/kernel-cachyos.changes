@@ -1,4 +1,10 @@
 -------------------------------------------------------------------
+Tue Dec  8 16:07:27 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Requires(pre) varanus-cpu-check: installation stops on CPUs
+  below x86-64-v3, which this build can't run on
+
+-------------------------------------------------------------------
 Mon Dec  7 11:55:32 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Add the BORE scheduler, as CachyOS's linux-cachyos-bore

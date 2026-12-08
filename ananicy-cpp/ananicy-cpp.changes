@@ -1,4 +1,10 @@
 -------------------------------------------------------------------
+Tue Dec  8 16:07:27 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Requires(pre) varanus-cpu-check: installation stops on CPUs
+  below x86-64-v3, which this build can't run on
+
+-------------------------------------------------------------------
 Fri Dec  4 15:02:28 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Initial package ananicy-cpp 1.2.0:

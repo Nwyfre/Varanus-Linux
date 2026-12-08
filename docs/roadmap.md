@@ -128,10 +128,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [ ] x86-64-v3 CPU check (decisions.md "CPU check"; docs/research/cpu-check.md):
   - [x] `varanus-cpu-check` 0.1.0 (`cpu-check/`, `:Core`): Lua `%pretrans` gate; local build +
         VM test pass (IvyBridge refused, host installs; 2026-12-08, `tests/cpu-check/vm-test.sh`)
-  - [ ] (user action) apply `obs/packages/varanus-cpu-check.meta.xml` after the push, then
-        check it publishes on `:Core`
-  - [ ] `Requires(pre): varanus-cpu-check` in kernel-cachyos and the other x86-64-v3 packages,
-        once varanus-cpu-check is published (kernel-cachyos rebuilds for about 93 min)
+  - [x] OBS package applied, built and published on `:Core` (0.1.0-1.1, 2026-12-08)
+  - [ ] `Requires(pre): varanus-cpu-check` (+ `#!BuildIgnore`) in kernel-cachyos and
+        ananicy-cpp: specs done (ananicy-cpp local build passes; 2026-12-08); push, then check
+        both build on OBS (kernel-cachyos takes about 93 min)
   - [ ] (after osc login) OBS probe: can a repository build and publish RPM arch `x86_64_v3`?
   - [ ] ISO check, with the installer decision
 - [ ] "Unpattern" helper for existing Tumbleweed users
