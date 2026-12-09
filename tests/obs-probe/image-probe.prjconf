@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT
+# Build config for the throwaway home:johnny_swingdice:Varanus:ImageProbe.
+# Apply: tools/tw osc meta prjconf -F tests/obs-probe/image-probe.prjconf home:johnny_swingdice:Varanus:ImageProbe
+# Same block as openSUSE:Templates:Images:Tumbleweed, plus the worker CPU constraint:
+# kiwi's zypper on a worker below v3 would hide the x86_64_v3 RPMs.
+%if "%_repository" == "images"
+Type: kiwi
+Repotype: none
+Patterntype: none
+Constraint: hardware:cpu:flag x86-64-v3
+%endif

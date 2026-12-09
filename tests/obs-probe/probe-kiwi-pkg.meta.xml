@@ -1,0 +1,6 @@
+<!-- SPDX-License-Identifier: MIT -->
+<package name="varanus-kiwi-probe" project="home:johnny_swingdice:Varanus:ImageProbe">
+  <title>varanus-kiwi-probe</title>
+  <description>Throwaway probe. Built from tests/obs-probe/kiwi in https://github.com/Nwyfre/Varanus-Linux</description>
+  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=tests/obs-probe/kiwi#main</scmsync>
+</package>

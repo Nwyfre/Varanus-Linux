@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Throwaway OBS probe (tests/obs-probe/README.md): does an OBS image build in a
+     repository named "images", pathing to :Gaming x86_64_v3, install the x86_64_v3 RPMs?
+     Local counterpart: tests/kiwi-v3 (https repositories, kiwi-ng in a container). -->
+<image schemaversion="8.5" name="varanus-kiwi-probe">
+  <description type="system">
+    <author>Apeirux Studio LLC</author>
+    <contact>none</contact>
+    <specification>OBS probe: x86_64_v3 packages in a KIWI image</specification>
+  </description>
+  <preferences>
+    <version>0.0.1</version>
+    <packagemanager>zypper</packagemanager>
+    <locale>en_US</locale>
+    <rpm-check-signatures>false</rpm-check-signatures>
+    <type image="tbz"/>
+  </preferences>
+  <!-- OBS expands this to the project's repository path (:Gaming, :Core, Factory). -->
+  <repository type="rpm-md">
+    <source path="obsrepositories:/"/>
+  </repository>
+  <packages type="bootstrap">
+    <package name="filesystem"/>
+    <package name="glibc"/>
+  </packages>
+  <packages type="image" patternType="onlyRequired">
+    <package name="varanus-needs-x86-64-v3-cpu"/>
+    <package name="ananicy-cpp"/>
+  </packages>
+</image>

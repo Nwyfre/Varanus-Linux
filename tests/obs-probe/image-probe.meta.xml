@@ -1,0 +1,13 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Throwaway project for the KIWI probe (tests/obs-probe/README.md). Delete after the probe.
+     The repository is named "images", not x86_64_v3, so :Core's prjconf sets no
+     x86_64_v3 Target here (decisions.md "CPU check", 4.). -->
+<project name="home:johnny_swingdice:Varanus:ImageProbe">
+  <title>Varanus Linux: image probe (throwaway)</title>
+  <description>Short-lived OBS probe: KIWI image from the x86_64_v3 repositories. Source: https://github.com/Nwyfre/Varanus-Linux tests/obs-probe</description>
+  <person userid="johnny_swingdice" role="maintainer"/>
+  <repository name="images">
+    <path project="home:johnny_swingdice:Varanus:Gaming" repository="x86_64_v3"/>
+    <arch>x86_64</arch>
+  </repository>
+</project>

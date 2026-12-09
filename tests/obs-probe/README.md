@@ -36,3 +36,22 @@ Steps (after `tests/obs-probe/arch/` is on main; only this package, not the kern
     curl -s https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Probe/tumbleweed/ | grep -o 'href="\./[^"]*/"'
     # the build log's "probe:" lines show the worker's CPU levels and the optflags
     tools/tw osc rdelete -r home:johnny_swingdice:Varanus:Probe -m "probe done"
+
+# OBS probe for KIWI images from the `x86_64_v3` repositories
+
+`kiwi/` is a minimal KIWI description (`obsrepositories:/`, installs
+`varanus-needs-x86-64-v3-cpu` and `ananicy-cpp`). It builds in a throwaway project whose
+repository is named `images` (so `obs/core.prjconf` sets no `x86_64_v3` Target) and whose
+prjconf sets `Type: kiwi` and `Constraint: hardware:cpu:flag x86-64-v3`. It checks that the
+scheduler resolves the `x86_64_v3` binaries for an `x86_64` image job and that the image
+holds them (`docs/research/cpu-check.md` "KIWI images"; local counterpart: `tests/kiwi-v3`).
+
+Steps (after `tests/obs-probe/kiwi/` is on main):
+
+    tools/tw osc meta prj -F tests/obs-probe/image-probe.meta.xml home:johnny_swingdice:Varanus:ImageProbe
+    tools/tw osc meta prjconf -F tests/obs-probe/image-probe.prjconf home:johnny_swingdice:Varanus:ImageProbe
+    tools/tw osc meta pkg -F tests/obs-probe/probe-kiwi-pkg.meta.xml home:johnny_swingdice:Varanus:ImageProbe varanus-kiwi-probe
+    tools/tw osc results home:johnny_swingdice:Varanus:ImageProbe varanus-kiwi-probe
+    tools/tw osc remotebuildlog home:johnny_swingdice:Varanus:ImageProbe varanus-kiwi-probe images x86_64 | grep -E "probe:|build target|target-arch|crossprepare"
+    tools/tw osc ls -b home:johnny_swingdice:Varanus:ImageProbe varanus-kiwi-probe images x86_64   # the .packages file lists each RPM's arch
+    tools/tw osc rdelete -r home:johnny_swingdice:Varanus:ImageProbe -m "probe done"
