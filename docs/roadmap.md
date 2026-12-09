@@ -3,12 +3,19 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. (user action) Boot kernel-cachyos 7.3.8.1-1.1 on hardware, with and without Secure Boot.
-   On that boot, also check that `vulkaninfo --summary` (from vulkan-tools, not installed by
-   default) shows the hardware driver, not lavapipe
-   (varanus-base 0.5.0, decisions.md "GPU drivers").
-2. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
-   in Tumbleweed, consider dropping `obs/kernel.prjconf`.
+> In progress: KMPs. `xpadneo/` and `xone/` are written (KMP-only) and build locally
+> (2026-12-09) but aren't on OBS yet: `obs/packages/{xpadneo,xone}.meta.xml` are not applied.
+> The first run of `tests/kmp/install-test.sh` on xpadneo was still in its zypper install at
+> handoff, so rerun it. NVIDIA G07 not started: notes in docs/research/kmp.md.
+1. Rerun `tests/kmp/install-test.sh` for xpadneo and xone (local build steps in
+   docs/research/kmp.md); record results there.
+2. Push, then (user OK) apply the two metas to `:Kernel`, check the OBS builds (signed
+   modules, `#!RemoteAsset` from GitHub archive URLs), then add their `trigger_services`
+   steps to `.obs/workflows.yml`.
+3. Write `nvidia-open-driver-G07-signed/` from the Factory copy (docs/research/kmp.md "NVIDIA plan").
+   (user action, any time) Boot kernel-cachyos 7.3.8.1-1.1 on hardware, with and without
+   Secure Boot, and check `vulkaninfo --summary` shows the hardware driver, not lavapipe.
+   Upstream pesign issue #92 is still open (2026-12-09).
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -112,9 +119,19 @@ Check items off as they're completed. `/handoff` updates this file at the end of
         Run 48350845769 before it failed on a non-fast-forward push (main moved after checkout);
         the commit step now runs `git pull --rebase origin main` before pushing
   - [x] OBS built and published kernel-cachyos 7.3.8.1-1.1 from d7c73cc (r7, 2026-12-09)
-  - [ ] (user action) Settings → Actions → General: "Allow GitHub Actions to create and
-        approve pull requests", needed for the pull-request path
-- [ ] KMPs: nvidia-open, xpadneo, xone
+  - [x] (user action) Settings → Actions → General: "Allow GitHub Actions to create and
+        approve pull requests", needed for the pull-request path (2026-12-09)
+- [ ] KMPs for kernel-cachyos (decisions.md "KMPs for kernel-cachyos"), each a KMP-only copy
+      of the Factory spec in `:Kernel`, built locally, then on OBS:
+  - [ ] `xpadneo/` → xpadneo-kmp-cachyos 0.10.5 (local build passes 2026-12-09; OBS pending)
+  - [ ] `xone/` → xone-kmp-cachyos 0.5.8, signed, unlike Factory's (local build passes 2026-12-09; OBS pending)
+  - [ ] `nvidia-open-driver-G07-signed/` → non-CUDA KMP 620.85.02
+  - [ ] Verify `#!RemoteAsset` works with GitHub archive URLs (kernel-cachyos uses release assets)
+  - [ ] `Prefer:` for `kmod(zram.ko)`/`kernel-uname-r` in `:Kernel` if the KMP builds hit two providers
+  - [ ] Install test: each KMP with Tumbleweed's userspace, ksym() Requires resolve,
+        modules load on kernel-cachyos (VM)
+  - [ ] Daily Action: sync Version, sources and patches from Factory
+  - [ ] Decide which package Requires each KMP (varanus-gaming; first-boot helper for NVIDIA)
 - [x] kernel-cachyos provides `kmod(ntsync.ko)` and `kmod(zram.ko)` (local build 2026-12-05)
 - [x] kernel-cachyos: `CONFIG_ZSWAP_DEFAULT_ON` unset (overlay, enforced)
 

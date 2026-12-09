@@ -480,6 +480,34 @@ gates `:Release` on a VM boot test, new series can be pushed automatically too.
 Alternatives considered: always a PR (kernel updates wait on the user); always push (a
 broken new series would only show up as a failed OBS build).
 
+### KMPs for kernel-cachyos: KMP-only copies of Factory's specs, tracking Factory's versions (2026-12-09)
+Tumbleweed ships xpadneo, xone and nvidia-open-driver-G07-signed, building only
+`-kmp-default` and `-kmp-longterm`. We carry our own copy of each Factory spec in git
+(scmsync to `:Kernel`), changed to build only `<name>-kmp-cachyos`:
+`BuildRequires: kernel-cachyos-devel`, `%kernel_module_package cachyos`, no `%files` for
+the main package, and `# needssslcertforbuild` so the modules are signed with the project
+cert that kernel-cachyos trusts (Factory's xone spec doesn't sign).
+- **Userspace stays Tumbleweed's:** xpadneo, xone and xone-dongle-firmware from Tumbleweed;
+  NVIDIA userspace from NVIDIA's repo (first-boot opt-in, "Codecs and NVIDIA"). None of our
+  package names overlap Tumbleweed's. The open GPU kernel modules are MIT/GPL-2.0 and in
+  Tumbleweed's OSS repo, so building them on public OBS is fine.
+- **Versions track Factory exactly:** the userspace packages require `<name>-kmp = <version>`,
+  which our KMP provides only while the versions match. A lagging KMP would make zypper pick
+  `-kmp-default` instead. A daily Action syncs Version, sources and patches from Factory.
+- **Sources:** the same upstream tarball as Factory, through `#!RemoteAsset` with its
+  sha256 (as kernel-cachyos), so a sync is a version and digest change. A second exception
+  to "Source delivery".
+- **NVIDIA:** G07, non-CUDA variant only. G06 (held at 580) and the CUDA flavor are left out.
+- Not settled here: which package `Requires:` the KMPs (varanus-gaming for xpadneo/xone, the
+  first-boot helper for NVIDIA).
+
+Reason: least packaging work, no vendor or repo-priority questions, and module versions that
+always match the userspace Tumbleweed and NVIDIA ship.
+Alternatives considered: full copies that also build the userspace packages (overlap
+Tumbleweed's names, and Varanus has no vendor or priority policy); an OBS `_link` to
+openSUSE:Factory (not in git, and the flavor change needs a patch anyway); G06 as well;
+the CUDA variant.
+
 ## Open
 - Installer: Calamares (we'd package it) or Agama. Either must queue the MOK cert
   (see "kernel-cachyos MOK enrollment").

@@ -1,0 +1,9 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply once (after xone/ is pushed to main):
+     tools/tw osc meta pkg -F obs/packages/xone.meta.xml home:johnny_swingdice:Varanus:Kernel xone
+     The upstream tarball is a #!RemoteAsset source, fetched server-side on each sync. -->
+<package name="xone" project="home:johnny_swingdice:Varanus:Kernel">
+  <title>xone</title>
+  <description>xone-kmp-cachyos: the xone Xbox One and Series X|S controller driver built for kernel-cachyos. Copied from openSUSE:Factory/xone; the userspace package stays Tumbleweed's. Built from xone/ in https://github.com/Nwyfre/Varanus-Linux</description>
+  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=xone#main</scmsync>
+</package>
