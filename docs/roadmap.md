@@ -3,12 +3,11 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. After the push: check varanus-settings 0.6.0 builds on OBS `:Core` (`osc results`).
-2. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
+1. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
    On that boot, also check that `vulkaninfo --summary` (from vulkan-tools, not installed by
    default) shows the hardware driver, not lavapipe
    (varanus-base 0.5.0, decisions.md "GPU drivers").
-3. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
+2. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
    in Tumbleweed, consider dropping `obs/kernel.prjconf`.
 
 ## Phase 0: Setup
@@ -120,7 +119,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       (dirty ratios 10/3, per-disk caps for USB/HDD/SD; decisions.md "Writeback"). Local
       build, install test and `tests/varanus-settings/vm-writeback-test.sh` (4G and 1G) pass.
       memlock: nothing to change. Btrfs zstd and fontconfig moved to Phase 5 / desktop package
-- [ ] varanus-settings 0.6.0 on OBS `:Core`
+- [x] varanus-settings 0.6.0 on OBS `:Core` (0.6.0-1.1, built 2026-12-09)
 - [ ] (low) On `kernel-default-base` systems, varanus-settings pulls `kernel-vanilla` for
       `kmod(ntsync.ko)` (docs/research/writeback.md). Consider a condition preferring
       kernel-default if existing Tumbleweed users on minimal images hit it
