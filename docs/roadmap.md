@@ -3,8 +3,14 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
-2. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
+1. "Unpattern" helper for existing Tumbleweed users (Phase 2): design it against
+   docs/research/pattern-reinstall.md and decisions.md "Patterns and recommends"
+   (/decide if it needs a choice), then build it as a package or script.
+2. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
+   On that boot, also check that `vulkaninfo --summary` (from vulkan-tools, not installed by
+   default) shows the hardware driver, not lavapipe
+   (varanus-base 0.5.0, decisions.md "GPU drivers").
+3. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
    in Tumbleweed, consider dropping `obs/kernel.prjconf`.
 
 ## Phase 0: Setup
@@ -165,7 +171,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] Recommends audit for gaming packages (2026-12-09, docs/research/gaming-recommends.md):
       varanus-base 0.5.0 requires the GPU drivers (decisions.md "GPU drivers",
       docs/research/gpu-drivers.md) and libinput-udev; varanus-gaming 0.4.0 adds the needed
-      Recommends. Local builds and both install tests pass (all 3 gaming orders)
+      Recommends. Local builds and both install tests pass (all 3 gaming orders); built
+      on OBS as varanus-base 0.5.0-1.1 and varanus-gaming 0.4.0-1.1
 
 ## Phase 3: Gaming
 - [x] ananicy-cpp 1.2.0 (BPF listener, glibc 2.42 header patch from upstream) and
