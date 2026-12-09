@@ -3,8 +3,14 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. After the push: run the kernel-bump workflow once (`gh workflow run kernel-bump.yml`,
-   needs the user's OK), check that it pushed cachyos-7.3.8-1 to main and that OBS builds it.
+> In progress: kernel-bump workflow run 48350845769 (workflow_dispatch, started
+> 2026-12-09 16:34 UTC) was still in its bump step at handoff. The local bump to 7.3.8-1 was
+> reverted on purpose so this run makes it.
+1. Check the first kernel-bump run (`gh run view 48350845769`): it should push
+   "feat(kernel-cachyos): update to cachyos-7.3.8-1" to main, then OBS builds
+   kernel-cachyos 7.3.8.1 (`tools/tw osc results home:johnny_swingdice:Varanus:Kernel kernel-cachyos`).
+   If a step failed, read its log (`gh run view --log-failed`) and fix the workflow or script.
+   On success, tick the "First run on GitHub" item in Phase 1.
 2. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
    On that boot, also check that `vulkaninfo --summary` (from vulkan-tools, not installed by
    default) shows the hardware driver, not lavapipe
