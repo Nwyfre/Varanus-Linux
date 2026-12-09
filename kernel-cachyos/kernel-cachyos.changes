@@ -1,4 +1,10 @@
 -------------------------------------------------------------------
+Wed Dec  9 16:37:47 UTC 2026 - github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+
+- Update to CachyOS 7.3.8-1 (CachyOS/linux cachyos-7.3.8-1,
+  linux-cachyos-bore a69c6f05e831)
+
+-------------------------------------------------------------------
 Tue Dec  8 19:01:14 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - ExclusiveArch: %{x86_64}: in the x86_64_v3 repository the build

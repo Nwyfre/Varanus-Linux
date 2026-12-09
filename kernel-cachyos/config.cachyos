@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # CachyOS base kernel config, unmodified below these 3 lines. Varanus changes: config.varanus.
-# Source: https://github.com/CachyOS/linux-cachyos/blob/04f058112719eed025b0541f00650cc2f93fe8c3/linux-cachyos/config
+# Source: https://github.com/CachyOS/linux-cachyos/blob/a69c6f05e8319899f9efd09dc3adcfbb7f213355/linux-cachyos-bore/config
 #
 # Automatically generated file; DO NOT EDIT.
 # Linux/x86 7.3.0 Kernel Configuration
