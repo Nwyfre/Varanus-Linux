@@ -140,6 +140,9 @@ def spec_checks(f: str, t: str) -> None:
 def container_checks(files: list[str], kinds: dict[str, str]) -> None:
     by = lambda k: [f for f in files if kinds[f] == k]
     shell, wf, specs = by("shell"), by("workflow"), by("spec")
+    # A KMP spec can't be parsed outside a build root: %kernel_module_package needs a
+    # kernel tree in /usr/src/linux-obj. Its built RPMs are rpmlinted by local-build and OBS.
+    specs = [s for s in specs if "%kernel_module_package" not in Path(s).read_text(errors="replace")]
     if not (shell or wf or specs):
         return
     if not shutil.which("docker"):
