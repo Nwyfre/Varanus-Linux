@@ -3,9 +3,9 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. "Unpattern" helper for existing Tumbleweed users (Phase 2): design it against
-   docs/research/pattern-reinstall.md and decisions.md "Patterns and recommends"
-   (/decide if it needs a choice), then build it as a package or script.
+1. `varanus-unpattern` on OBS: after the push, apply `obs/packages/varanus-unpattern.meta.xml`
+   (command in the file), check it builds on `:Core`, then add its `trigger_services` step
+   to `.obs/workflows.yml`.
 2. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
    On that boot, also check that `vulkaninfo --summary` (from vulkan-tools, not installed by
    default) shows the hardware driver, not lavapipe
@@ -168,6 +168,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
         decisions.md "CPU check" 4., docs/research/cpu-check.md "KIWI images")
   - [ ] ISO check, with the installer decision
 - [ ] "Unpattern" helper for existing Tumbleweed users
+  - [x] Research + decision (2026-12-09; docs/research/unpattern.md, decisions.md "Unpattern helper")
+  - [x] `varanus-unpattern` 0.1.0 (`unpattern/`): local build, `tests/unpattern/install-test.sh`
+        passes (blocker, zypp lock, second pass, `patterns-varanus*` kept; 2026-12-09)
+  - [ ] `varanus-unpattern` on OBS `:Core`
 - [x] Recommends audit for gaming packages (2026-12-09, docs/research/gaming-recommends.md):
       varanus-base 0.5.0 requires the GPU drivers (decisions.md "GPU drivers",
       docs/research/gpu-drivers.md) and libinput-udev; varanus-gaming 0.4.0 adds the needed

@@ -218,7 +218,7 @@ Decisions:
   ourselves, since patterns no longer deliver them.
 - Audit the Recommends of gaming packages and promote what they truly need
   (e.g. 32-bit Vulkan) to Requires.
-- Provide a one-time "unpattern" helper for existing Tumbleweed users.
+- Provide a one-time "unpattern" helper for existing Tumbleweed users (see "Unpattern helper").
 - No PackageKit. Discover uses the Flatpak backend only.
 
 ### Codecs and NVIDIA: first-boot opt-in
@@ -427,6 +427,27 @@ the proprietary driver would get lavapipe); an image-only package list (systems 
 Tumbleweed and swapped-in GPUs stay without).
 Verified 2026-12-09: container experiment, docs/research/gpu-drivers.md. The rest of the
 gaming Recommends audit: docs/research/gaming-recommends.md.
+
+### Unpattern helper: `varanus-unpattern` package, flags cleared in `AutoInstalled` (2026-12-09)
+A noarch package in `:Core` ships the `varanus-unpattern` command. Existing Tumbleweed users
+run it once with sudo. It shows the plan by default and acts only with `--apply`. It Requires
+`varanus-settings`, so `solver.onlyRequires` is in effect. `varanus-base` doesn't require it,
+because fresh Varanus installs have no patterns.
+With `--apply` it:
+1. Removes every installed `patterns-*` package except Varanus's own (`patterns-varanus*`).
+   It runs a dry run first and stops, listing the packages, if anything else would go.
+2. Takes the packages that became `zypper packages --unneeded` (comparing the lists from
+   before and after) out of `/var/lib/zypp/AutoInstalled`, so they count as user-installed.
+   It repeats this until the list matches the one from before, because clearing flags can
+   make more packages unneeded. It keeps a backup and refuses while zypper holds its lock.
+
+Reason: removing a pattern leaves its contents installed but marks them unneeded, base tools
+included, so `zypper packages --unneeded` or YaST would offer to remove most of the system.
+Verified 2026-12-09: docs/research/unpattern.md.
+Alternatives considered: `zypper in -f` to clear the flag (supported, but reinstalls every
+affected package, likely 1000+ on a KDE desktop); ship the command in `varanus-settings` (it
+would sit unused on every fresh install); a script in the repo only (no package, nothing
+updates it).
 
 ## Open
 - Installer: Calamares (we'd package it) or Agama. Either must queue the MOK cert

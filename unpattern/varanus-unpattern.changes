@@ -1,0 +1,7 @@
+-------------------------------------------------------------------
+Wed Dec  9 14:53:15 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package 0.1.0: varanus-unpattern removes the installed
+  pattern packages (except patterns-varanus*) after checking that
+  zypper would remove nothing else, and takes the packages they
+  installed out of zypper's auto-installed list

@@ -1,0 +1,135 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# varanus-unpattern: remove the openSUSE-style software patterns from a system moved
+# from Tumbleweed to Varanus Linux, keeping everything they installed. Part of
+# Varanus Linux; see docs/decisions.md "Unpattern helper" and
+# docs/research/unpattern.md.
+set -euo pipefail
+
+AUTO=/var/lib/zypp/AutoInstalled
+LOCK=/run/zypp.pid
+STATE_DIR=/var/lib/varanus-unpattern
+# Our own opt-in patterns stay.
+KEEP_RE='^patterns-varanus'
+export LC_ALL=C
+
+usage() {
+  cat <<'EOF'
+Usage: sudo varanus-unpattern [--apply]
+
+Varanus installs no software patterns. This removes the pattern packages
+(patterns-*) a Tumbleweed install brought along. Everything the patterns
+installed stays installed.
+
+Removing a pattern makes zypper count what it installed as "unneeded", so
+"zypper packages --unneeded" and YaST would offer to remove it. This command
+marks those packages as installed by you instead.
+
+  (no option)  show what would be removed, change nothing
+  --apply      remove the pattern packages and keep their contents
+  -h, --help   show this help
+
+zypper takes a snapper snapshot before the removal. A backup of the
+auto-installed list and the list of kept packages go to
+/var/lib/varanus-unpattern/.
+EOF
+}
+
+die() { echo "varanus-unpattern: $*" >&2; exit 1; }
+
+# Installed pattern packages (they provide pattern()), minus our own.
+installed_patterns() {
+  rpm -q --whatprovides 'pattern()' --qf '%{NAME}\n' 2>/dev/null |
+    grep -v '^no package provides' | grep -Ev "$KEEP_RE" | sort -u || true
+}
+
+# Package names zypper would remove along with "$@" (dry run, never clean-deps).
+removal_plan() {
+  local out
+  out=$(zypper -x -n rm -D --no-clean-deps "$@" 2>&1) || die "zypper's dry run failed:
+$out"
+  sed -n 's/.*<solvable type="package" name="\([^"]*\)".*/\1/p' <<<"$out" | sort -u
+}
+
+# Installed packages zypper lists as unneeded.
+unneeded() {
+  zypper -n pa --unneeded 2>/dev/null |
+    awk -F'|' '$1 ~ /^i/ { gsub(/ /, "", $3); print $3 }' | sort -u
+}
+
+zypp_locked() {
+  local pid
+  pid=$(cat "$LOCK" 2>/dev/null || true)
+  [ -n "$pid" ] && [ -d "/proc/$pid" ]
+}
+
+# Remove the names on stdin from AutoInstalled, keeping its comment header.
+clear_auto_flag() {
+  local tmp
+  zypp_locked && die "zypper is running (PID $(cat "$LOCK")). Run this again when it is done."
+  tmp=$(mktemp "$AUTO.XXXXXX")
+  awk 'NR == FNR { drop[$0] = 1; next } /^#/ || !($0 in drop)' - "$AUTO" >"$tmp"
+  chmod --reference="$AUTO" "$tmp"
+  mv -f "$tmp" "$AUTO"
+}
+
+apply=0
+case ${1:-} in
+  "") ;;
+  --apply) apply=1 ;;
+  -h | --help) usage; exit 0 ;;
+  *) usage >&2; exit 2 ;;
+esac
+[ $# -le 1 ] || { usage >&2; exit 2; }
+[ "$(id -u)" -eq 0 ] || die "run it with sudo"
+command -v zypper >/dev/null || die "zypper not found"
+
+mapfile -t pats < <(installed_patterns)
+if [ ${#pats[@]} -eq 0 ]; then
+  echo "No pattern packages installed. Nothing to do."
+  exit 0
+fi
+
+mapfile -t plan < <(removal_plan "${pats[@]}")
+mapfile -t others < <(printf '%s\n' "${plan[@]}" | grep -vxF -f <(printf '%s\n' "${pats[@]}") || true)
+echo "Pattern packages to remove (${#pats[@]}):"
+printf '  %s\n' "${pats[@]}"
+if [ ${#others[@]} -gt 0 ]; then
+  echo
+  echo "zypper would also remove these packages, because they require a pattern:"
+  printf '  %s\n' "${others[@]}"
+  die "stopped, nothing changed. Remove or replace those packages first."
+fi
+echo
+echo "Everything the patterns installed stays installed."
+if [ $apply -eq 0 ]; then
+  echo "Run \"sudo varanus-unpattern --apply\" to do it."
+  exit 0
+fi
+
+stamp=$(date +%Y%m%d-%H%M%S)
+# Not owned by the package, so the backups outlive it.
+install -d -m 0755 "$STATE_DIR"
+before=$(unneeded)
+zypp_locked && die "zypper is running (PID $(cat "$LOCK")). Run this again when it is done."
+cp -p "$AUTO" "$STATE_DIR/AutoInstalled.$stamp"
+echo
+zypper -n rm --no-clean-deps "${pats[@]}"
+# Clearing flags can make more packages unneeded (seen with chrony and plymouth,
+# docs/research/unpattern.md), so repeat until the list is back to what it was.
+kept=""
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  new=$(comm -13 <(echo "$before") <(unneeded))
+  [ -n "$new" ] || break
+  clear_auto_flag <<<"$new"
+  kept=$(printf '%s\n%s\n' "$kept" "$new" | grep . | sort -u)
+done
+echo "$kept" >"$STATE_DIR/kept.$stamp"
+new=$(comm -13 <(echo "$before") <(unneeded))
+[ -z "$new" ] || die "these packages are still listed as unneeded:
+$new
+The previous auto-installed list is $STATE_DIR/AutoInstalled.$stamp."
+echo
+echo "Done. $(grep -c . <<<"$kept" || true) packages the patterns installed are now marked as"
+echo "installed by you (list: $STATE_DIR/kept.$stamp,"
+echo "previous auto-installed list: $STATE_DIR/AutoInstalled.$stamp)."

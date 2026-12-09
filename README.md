@@ -21,6 +21,7 @@ Varanus Linux is an independent project and is not affiliated with or endorsed b
 | `settings/` | `varanus-settings`: sysctl, udev, zypp drop-in, systemd presets |
 | `base/` | `varanus-base`: meta-package with hard requires on essentials |
 | `secureboot/` | `varanus-secureboot`: MOK enrollment helper + login notification for Secure Boot |
+| `unpattern/` | `varanus-unpattern`: one-time pattern removal for systems moved from Tumbleweed |
 | `cpu-check/` | `varanus-cpu-check`: refuses installation on CPUs below x86-64-v3 |
 | `needs-x86-64-v3-cpu/` | `varanus-needs-x86-64-v3-cpu`: marker built as RPM arch `x86_64_v3`, required by meta packages |
 | `gaming/` | `varanus-gaming`: meta-package requiring our `:Gaming` packages (`:Gaming`) |

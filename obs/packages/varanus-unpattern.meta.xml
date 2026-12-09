@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply once (after unpattern/ is pushed to main):
+     tools/tw osc meta pkg -F obs/packages/varanus-unpattern.meta.xml home:johnny_swingdice:Varanus:Core varanus-unpattern -->
+<package name="varanus-unpattern" project="home:johnny_swingdice:Varanus:Core">
+  <title>varanus-unpattern</title>
+  <description>One-time helper that removes software patterns from a system moved from Tumbleweed to Varanus Linux, keeping their contents. Built from unpattern/ in https://github.com/Nwyfre/Varanus-Linux</description>
+  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=unpattern#main</scmsync>
+</package>
