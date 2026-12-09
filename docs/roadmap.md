@@ -3,8 +3,14 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
-2. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
+1. Recommends audit for gaming packages (Phase 2; /tw-pkg): for each package
+   `varanus-gaming` and `varanus-base` require (steam, lutris, wine-staging, gamescope,
+   mangohud, Bottles, ProtonPlus, lact, ...), list its Recommends and decide which must
+   become `Requires:` in our meta packages (Varanus runs with `solver.onlyRequires`).
+   Record in docs/research/, bump and rebuild the meta packages, rerun
+   `tests/varanus-gaming/install-test.sh`.
+2. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
+3. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
    in Tumbleweed, consider dropping `obs/kernel.prjconf`.
 
 ## Phase 0: Setup
