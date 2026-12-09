@@ -1,4 +1,14 @@
 -------------------------------------------------------------------
+Wed Dec  9 15:24:04 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.6.0:
+  * 60-varanus-writeback.conf: vm.dirty_ratio 10 and
+    vm.dirty_background_ratio 3 (kernel defaults 20 and 10)
+  * 61-varanus-writeback.rules: per-device dirty data caps
+    (bdi strict_limit + max_bytes): 16 MiB for USB disks, 256 MiB
+    for other removable disks, HDDs and SD/eMMC
+
+-------------------------------------------------------------------
 Sat Dec  5 12:40:15 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.5.0:

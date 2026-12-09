@@ -5,7 +5,8 @@ Draft lists. Verify each item against current Tumbleweed when implementing.
 ## varanus-settings (desktop-agnostic; files under /usr/lib, user overrides in /etc)
 Stock Tumbleweed values for each item: `docs/research/tw-defaults.md`.
 - [x] sysctl: `vm.max_map_count = 1048576`, `kernel.split_lock_mitigate = 0` (0.1.0)
-- [ ] vm/writeback tuning: needs concrete values and a reason first
+- [x] Writeback: `vm.dirty_ratio` 10, `vm.dirty_background_ratio` 3, per-device caps for
+      USB (16 MiB) and HDD/removable/SD (256 MiB) disks (0.6.0; decisions.md "Writeback")
 - [x] udev I/O scheduler: HDD `bfq` (0.1.0). NVMe `none` and SATA SSD `mq-deadline`
       are already the kernel defaults
 - [x] `ntsync` in modules-load.d for Wine/Proton (0.1.0)
@@ -25,9 +26,11 @@ Stock Tumbleweed values for each item: `docs/research/tw-defaults.md`.
 - [x] GameMode in varanus-base 0.1.0, with the 32-bit libgamemodeauto and libgamemode.
       Its polkit rule and `limits.d` renice apply only to the `gamemode` group, so the
       installer must add the first user (`usermod -aG gamemode $USER` for existing users)
-- [ ] `memlock` limit: needs a concrete consumer. `nofile` needs nothing: systemd's
-      default 1024:524288 already covers esync
-- [ ] Btrfs zstd compression (installer/KIWI fstab, not a settings file); fontconfig tweaks
+- [x] Limits: nothing to change. `nofile`: systemd's default 1024:524288 already covers
+      esync. `memlock`: systemd's 8M stays; no consumer needs more, and CachyOS-Settings
+      doesn't raise it either (checked 2026-12-09)
+- Not settings files: Btrfs zstd compression goes in the image/installer fstab (roadmap
+  Phase 5), fontconfig tweaks in `varanus-desktop-kde`
 - [x] systemd presets enabling the above (`80-varanus.preset`: scx, ananicy-cpp, lactd).
       Images still enable them explicitly in KIWI `config.sh` (roadmap Phase 2)
 - Keep: SELinux, firewalld, snapper, CPU mitigations. Skip: TLP (conflicts with power-profiles-daemon)

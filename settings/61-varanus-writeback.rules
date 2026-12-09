@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# Varanus Linux: cap the unwritten (dirty) data each slow disk may hold.
+# Installed to /usr/lib/udev/rules.d/.
+#
+# 60-varanus-writeback.conf sizes the global dirty limit for fast internal drives. Without
+# a per-device cap, a USB stick or HDD can hold gigabytes of it: a copy "finishes" at
+# once, and then unmount, sync or suspend wait minutes for the disk. strict_limit makes
+# the kernel enforce the device's share even below the global limit, and max_bytes sets
+# that share. Values follow CachyOS-Settings (61-writeback-limits.rules, 2026-11-09):
+# https://github.com/CachyOS/CachyOS-Settings
+# Kernel interface: Documentation/ABI/testing/sysfs-class-bdi (strict_limit, max_bytes).
+# The kernel stores max_bytes as a share of the global dirty limit and rejects a value
+# above that limit (EINVAL, logged by udev). That happens with less than about 2.5 GB of
+# available memory, and the global limit, already the smaller one, then applies.
+#
+# 61 runs after 60-persistent-storage.rules, which sets ID_BUS.
+# Disable: create an empty /etc/udev/rules.d/61-varanus-writeback.rules.
+# Check: cat /sys/block/sdX/bdi/strict_limit /sys/block/sdX/bdi/max_bytes
+
+SUBSYSTEM!="block", GOTO="varanus_writeback_end"
+ACTION!="add|change", GOTO="varanus_writeback_end"
+ENV{DEVTYPE}!="disk", GOTO="varanus_writeback_end"
+TEST!="%S%p/bdi/max_bytes", GOTO="varanus_writeback_end"
+# Skip what isn't a writable physical disk: loop, device-mapper, zram, virtual disks,
+# and optical drives (removable, but not written through the page cache in practice).
+KERNEL=="loop[0-9]*|dm-*|zram[0-9]*|vd[a-z]*|xvd[a-z]*|sr[0-9]*", GOTO="varanus_writeback_end"
+
+# USB disks: 16 MiB, so ejecting a stick finishes within seconds.
+ENV{ID_BUS}=="usb", ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="16777216", \
+  GOTO="varanus_writeback_end"
+# Other removable disks, HDDs, and SD cards and eMMC: 256 MiB.
+ATTR{removable}=="1", GOTO="varanus_writeback_slow"
+ATTR{queue/rotational}=="1", GOTO="varanus_writeback_slow"
+KERNEL=="mmcblk[0-9]*", GOTO="varanus_writeback_slow"
+GOTO="varanus_writeback_end"
+
+LABEL="varanus_writeback_slow"
+ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="268435456"
+
+LABEL="varanus_writeback_end"

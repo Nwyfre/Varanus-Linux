@@ -3,9 +3,7 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. varanus-settings: remaining `docs/system-config.md` items (Phase 2). Diff the list
-   against what `settings/` ships (0.5.0), verify each unshipped item's Tumbleweed default
-   (/experiment, VM if it needs boot), then add them in one or more version bumps.
+1. After the push: check varanus-settings 0.6.0 builds on OBS `:Core` (`osc results`).
 2. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
    On that boot, also check that `vulkaninfo --summary` (from vulkan-tools, not installed by
    default) shows the hardware driver, not lavapipe
@@ -118,7 +116,14 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       On OBS `:Core` via scmsync, built there 2026-12-04
 - [x] varanus-settings 0.2.0: zram (size = RAM, zstd, priority 100) + swappiness 100,
       page-cluster 0; local build + install test pass, built on OBS `:Core` (2026-12-04)
-- [ ] varanus-settings: remaining `system-config.md` items
+- [x] varanus-settings: remaining `system-config.md` items (2026-12-09). 0.6.0: writeback
+      (dirty ratios 10/3, per-disk caps for USB/HDD/SD; decisions.md "Writeback"). Local
+      build, install test and `tests/varanus-settings/vm-writeback-test.sh` (4G and 1G) pass.
+      memlock: nothing to change. Btrfs zstd and fontconfig moved to Phase 5 / desktop package
+- [ ] varanus-settings 0.6.0 on OBS `:Core`
+- [ ] (low) On `kernel-default-base` systems, varanus-settings pulls `kernel-vanilla` for
+      `kmod(ntsync.ko)` (docs/research/writeback.md). Consider a condition preferring
+      kernel-default if existing Tumbleweed users on minimal images hit it
 - [ ] Run `tests/varanus-settings/verify.sh` on a booted Varanus system
 - [x] varanus-base 0.1.0: requires varanus-settings, the PipeWire audio stack and GameMode
       (incl. 32-bit libs); local build + `tests/varanus-base/install-test.sh` pass (2026-12-04).
@@ -230,6 +235,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       `lact` group (lactd only accepts GPU changes from it: `admin_group` in
       `/etc/lact/config.yaml`)
 - [ ] KIWI live ISO (one description with a profile per desktop)
+- [ ] Image/installer: Btrfs zstd compression in fstab (decisions.md "Keep Tumbleweed's safety defaults")
 - [ ] Image: `GRUB_DEFAULT=saved` and `GRUB_DISABLE_SUBMENU=y` in `/etc/default/grub`
       (decisions.md "Default boot kernel", "GRUB menu")
 - [ ] Image: decide whether recovery entries add `nomodeset` (`GRUB_CMDLINE_LINUX_RECOVERY`;

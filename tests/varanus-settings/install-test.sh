@@ -32,7 +32,10 @@ check "50-varanus.conf: zypper no longer pulls Recommends" not pulls_strace
 sysctl_cfg=$(systemd-analyze cat-config sysctl.d 2>/dev/null)
 check "sysctl.d: vm.max_map_count = 1048576" grep -qx 'vm.max_map_count = 1048576' <<<"$sysctl_cfg"
 check "sysctl.d: kernel.split_lock_mitigate = 0" grep -qx -- '-kernel.split_lock_mitigate = 0' <<<"$sysctl_cfg"
-check "udev rule verifies" quiet udevadm verify --resolve-names=never /usr/lib/udev/rules.d/59-varanus-io-scheduler.rules
+check "udev rules verify" quiet udevadm verify --resolve-names=never /usr/lib/udev/rules.d/59-varanus-io-scheduler.rules \
+  /usr/lib/udev/rules.d/61-varanus-writeback.rules
+check "sysctl.d: vm.dirty_ratio = 10" grep -qx 'vm.dirty_ratio = 10' <<<"$sysctl_cfg"
+check "sysctl.d: vm.dirty_background_ratio = 3" grep -qx 'vm.dirty_background_ratio = 3' <<<"$sysctl_cfg"
 check "modules-load.d: ntsync" grep -qx ntsync /usr/lib/modules-load.d/60-varanus-ntsync.conf
 check "sysctl.d: vm.swappiness = 100" grep -qx 'vm.swappiness = 100' <<<"$sysctl_cfg"
 check "sysctl.d: vm.page-cluster = 0" grep -qx 'vm.page-cluster = 0' <<<"$sysctl_cfg"

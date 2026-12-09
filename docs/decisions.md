@@ -449,6 +449,19 @@ affected package, likely 1000+ on a KDE desktop); ship the command in `varanus-s
 would sit unused on every fresh install); a script in the repo only (no package, nothing
 updates it).
 
+### Writeback: lower dirty ratios, caps for slow disks, as CachyOS (2026-12-09)
+`varanus-settings` 0.6.0 sets `vm.dirty_ratio = 10` and `vm.dirty_background_ratio = 3`
+(kernel defaults 20 and 10). `61-varanus-writeback.rules` caps each slow disk's dirty data
+with `bdi/strict_limit` and `bdi/max_bytes`: 16 MiB for USB disks, and 256 MiB for other
+removable disks, HDDs and SD/eMMC. Internal SSDs and NVMe are not capped.
+The values come from CachyOS-Settings (2026-11-09); the files are our own (theirs are GPL-3.0).
+Reason: with the defaults a 32 GB machine buffers about 6 GB, so copies to a USB stick
+"finish" early and unmount or suspend then stall for minutes.
+Alternatives considered: only the per-disk caps (no change for internal drives); keep the
+kernel defaults; fixed `dirty_bytes` values (don't scale with RAM; CachyOS used them
+before November 2026).
+Verified 2026-12-09: VM test, docs/research/writeback.md.
+
 ## Open
 - Installer: Calamares (we'd package it) or Agama. Either must queue the MOK cert
   (see "kernel-cachyos MOK enrollment").

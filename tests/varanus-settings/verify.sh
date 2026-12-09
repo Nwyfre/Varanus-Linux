@@ -40,6 +40,24 @@ else
   echo "FAIL: /sys/kernel/sched_ext missing (kernel without CONFIG_SCHED_CLASS_EXT?)"; fail=1
 fi
 
+check "vm.dirty_ratio = 10 (is $(sysctl -n vm.dirty_ratio))" is "$(sysctl -n vm.dirty_ratio)" 10
+check "vm.dirty_background_ratio = 3 (is $(sysctl -n vm.dirty_background_ratio))" \
+  is "$(sysctl -n vm.dirty_background_ratio)" 3
+# Slow disks get a per-device dirty cap (61-varanus-writeback.rules). Its max_bytes reads
+# back as a share of the moving global limit, so only strict_limit is checked exactly.
+found_slow=0
+for b in /sys/block/*/bdi; do
+  dev=${b%/bdi}; dev=${dev##*/}
+  case $dev in loop*|dm-*|zram*|vd*|xvd*|sr*) continue ;; esac
+  bus=$(udevadm info -q property -n "$dev" 2>/dev/null | sed -n 's/^ID_BUS=//p')
+  [[ $bus == usb || $(cat "/sys/block/$dev/removable") == 1 || \
+     $(cat "/sys/block/$dev/queue/rotational") == 1 || $dev == mmcblk* ]] || continue
+  found_slow=1
+  check "$dev (slow disk${bus:+, $bus}) is capped: strict_limit=$(cat "$b/strict_limit")," \
+    "max_bytes=$(($(cat "$b/max_bytes") / 1048576)) MiB" is "$(cat "$b/strict_limit")" 1
+done
+[[ $found_slow == 1 ]] || echo "SKIP: no USB, removable, rotational or SD/eMMC disks"
+
 found_hdd=0
 for q in /sys/block/*/queue; do
   dev=${q%/queue}; dev=${dev##*/}

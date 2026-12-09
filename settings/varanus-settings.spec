@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-settings
-Version:        0.5.0
+Version:        0.6.0
 Release:        0
 Summary:        Varanus Linux system defaults for gaming and performance
 License:        MIT
@@ -22,6 +22,8 @@ Source4:        60-varanus-ntsync.conf
 Source5:        60-varanus-zram.conf
 Source6:        60-varanus-swap.conf
 Source7:        80-varanus.preset
+Source8:        60-varanus-writeback.conf
+Source9:        61-varanus-writeback.rules
 BuildRequires:  pkgconfig
 BuildRequires:  pkgconfig(systemd)
 BuildRequires:  pkgconfig(udev)
@@ -40,6 +42,8 @@ Desktop-agnostic vendor defaults for Varanus Linux:
 - BFQ I/O scheduler for rotational disks.
 - ntsync driver loaded at boot for Wine and Proton.
 - Compressed swap in RAM (zram, zstd) with matching swap tuning.
+- Less unwritten data buffered in RAM, with small caps for USB disks,
+  HDDs and SD cards, so unmounting or suspending doesn't stall.
 - sched-ext CPU scheduler service (scx.service) enabled by preset.
 - ananicy-cpp auto nice daemon (ananicy-cpp.service) enabled by preset.
 - LACT GPU control daemon (lactd.service) enabled by preset.
@@ -59,10 +63,13 @@ install -Dpm 0644 %{SOURCE4} %{buildroot}%{_modulesloaddir}/60-varanus-ntsync.co
 install -Dpm 0644 %{SOURCE5} %{buildroot}%{_systemd_util_dir}/zram-generator.conf.d/60-varanus-zram.conf
 install -Dpm 0644 %{SOURCE6} %{buildroot}%{_sysctldir}/60-varanus-swap.conf
 install -Dpm 0644 %{SOURCE7} %{buildroot}%{_presetdir}/80-varanus.preset
+install -Dpm 0644 %{SOURCE8} %{buildroot}%{_sysctldir}/60-varanus-writeback.conf
+install -Dpm 0644 %{SOURCE9} %{buildroot}%{_udevrulesdir}/61-varanus-writeback.rules
 
 %check
-# Syntax and semantics check of the udev rule (systemd >= 254).
-udevadm verify --resolve-names=never %{buildroot}%{_udevrulesdir}/59-varanus-io-scheduler.rules
+# Syntax and semantics check of the udev rules (systemd >= 254).
+udevadm verify --resolve-names=never %{buildroot}%{_udevrulesdir}/59-varanus-io-scheduler.rules \
+  %{buildroot}%{_udevrulesdir}/61-varanus-writeback.rules
 
 # scx's own post-install scriptlet applies presets only if 80-varanus.preset is
 # already on disk, and rpm may install scx first in the same transaction. Re-apply it
@@ -99,5 +106,7 @@ fi
 %{_systemd_util_dir}/zram-generator.conf.d/60-varanus-zram.conf
 %{_sysctldir}/60-varanus-swap.conf
 %{_presetdir}/80-varanus.preset
+%{_sysctldir}/60-varanus-writeback.conf
+%{_udevrulesdir}/61-varanus-writeback.rules
 
 %changelog
