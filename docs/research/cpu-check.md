@@ -235,14 +235,11 @@ Tumbleweed oss + non-oss and the published `:Core` and `:Gaming` `x86_64_v3` rep
   'this-is-only-for-build-envs'") unless the image lists `systemd` and `udev`. The bootstrap
   needs `ca-certificates-mozilla` for https repositories in the chroot phase. Our real image
   descriptions need both.
-- Read in obs-build (build 20260901, `build-recipe-kiwi`), not tested on OBS: the recipe
-  passes `--target-arch` (and runs `kiwi-ng system crossprepare` first) only when the
-  build target is not native. On an x86_64 worker native means `x86_64:i686:i586:i486:i386`
-  (`extend_build_arch`), so the `Target: x86_64_v3-linux` from `obs/core.prjconf` would put
-  an image through the cross path with `arch = x86_64_v3` (K3 suggests the packages
-  would still install; crossprepare itself not tested). core.prjconf sets that Target only
-  for a repository named `x86_64_v3`, so an image repository with another name gets no
-  Target and kiwi uses the worker's own arch.
+- Read in obs-build (build 20260901, `build-recipe-kiwi`): the recipe passes
+  `--target-arch` (and runs `kiwi system crossprepare` first) only when the build target
+  is not native. On an x86_64 worker native means `x86_64:i686:i586:i486:i386`
+  (`extend_build_arch`), so the `Target: x86_64_v3-linux` from `obs/core.prjconf` puts an
+  image through the cross path. On OBS that fails (see "On OBS" below).
 - Inferred from OBS sources (`BSSched/BuildJob/KiwiImage.pm`, perl-BSSolv), not tested:
   the scheduler expands image packages in a BSSolv pool without an arch policy, so
   `x86_64_v3` binaries should be accepted for an `x86_64` image job. Then kiwi's zypper on

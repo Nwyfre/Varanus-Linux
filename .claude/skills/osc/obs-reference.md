@@ -9,7 +9,12 @@ scratch dir, `pdftotext -layout`, and grep it. Don't load the whole thing.
 - Syntax is `Keyword: args`, parsed with rpm-style `%if` / `%ifarch` conditionals.
   Most keywords **add** (multiple `BuildFlags:` lines are fine). `!arg` removes an entry.
 - Repository guard: `%if "%_repository" == "x86_64_v3"` … `%endif` (p. 52). `%_repository`
-  is also exported to the build root, so specs can test it.
+  is also exported to the build root, so specs can test it. Each path project's prjconf is
+  evaluated with that project's own repository name (`### from <project>` then
+  `%define _repository <its repo>` in `osc api /build/<prj>/<repo>/_buildconfig`), so a
+  guard in `:Core` matches in every repository that paths to `:Core` `x86_64_v3`, whatever
+  that repository is called (seen 2026-12-09). To undo a setting, override it in the
+  later prjconf (e.g. `Target:`).
 - `%_is_this_project` / `%_is_in_project` guard lines so they don't leak into projects
   that build against ours (p. 51). Use them instead of hard-coding `%_project`.
 - `OptFlags: <arch> <flags>` feeds rpmrc. It only affects specs that use `%{optflags}` /

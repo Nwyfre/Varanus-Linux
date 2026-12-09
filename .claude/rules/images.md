@@ -12,8 +12,9 @@ paths:
 - The ISO must check for x86-64-v3 (`/lib64/ld-linux-x86-64.so.2 --help` lists
   supported glibc-hwcaps) and refuse unsupported CPUs with a clear message.
 - The v3 packages (arch `x86_64_v3`) install only when kiwi runs without
-  `--target-arch` on a v3+ CPU: the `:Images` repository isn't named `x86_64_v3` and its
-  prjconf has `Constraint: hardware:cpu:flag x86-64-v3` (decisions.md "CPU check", 4.).
+  `--target-arch` on a v3+ CPU: the `:Images` prjconf has `Target: x86_64-linux` (the
+  x86_64_v3 Target inherited from `:Core` makes obs-build cross-build, which fails) and
+  `Constraint: hardware:cpu:flag x86-64-v3` (decisions.md "CPU check", 4.).
 - With `onlyRequired`, list `systemd` and `udev` explicitly (else the solver picks
   `systemd-mini`, which fails), and put `ca-certificates-mozilla` in the bootstrap for
   https repositories.

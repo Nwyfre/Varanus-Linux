@@ -75,14 +75,16 @@ project (rejected: a fork of the Secure Boot signing tool to maintain); keep the
 `pesign-obs-integration` handles `x86_64_v3` (reported: https://github.com/openSUSE/pesign-obs-integration/issues/92).
 4. **Images.** kiwi-ng installs the `x86_64_v3` packages when it runs on a v3+ CPU
    without `--target-arch`: libzypp detects the arch, as on an installed system (verified
-   locally 2026-12-09). So the `:Images` repository is not named `x86_64_v3` (OBS's usual
-   `images`): core.prjconf's `Target: x86_64_v3-linux` then doesn't apply, and obs-build
-   doesn't take its cross path (`--target-arch`, `crossprepare`). Its prjconf sets
+   locally 2026-12-09). The `:Images` prjconf sets `Target: x86_64-linux`, as `:Kernel`
+   does: OBS evaluates `:Core`'s prjconf with `:Core`'s own `%_repository`, so its
+   `Target: x86_64_v3-linux` reaches every project that paths to it, whatever the
+   repository's name. Under that target obs-build runs `kiwi system crossprepare`, which
+   kiwi 10 lacks: the build fails (OBS, 2026-12-09). It also sets
    `Constraint: hardware:cpu:flag x86-64-v3`: on a worker below v3, kiwi's zypper would
    hide the v3 packages.
-   Alternatives considered: a repository named `x86_64_v3` (obs-build would cross-build
-   with `--target-arch x86_64_v3`; the packages install that way locally, `crossprepare`
-   not tested); kiwi `--target-arch x86_64` (hides the v3 packages: tested).
+   Alternatives considered: the inherited `x86_64_v3` target (fails on OBS:
+   `KiwiCommandNotLoaded: Command "crossprepare" not found`); kiwi `--target-arch x86_64`
+   (hides the v3 packages: tested).
 Open: an image build on OBS. That the scheduler accepts `x86_64_v3` binaries for an
 `x86_64` image is read from OBS sources, not tested.
 Changed 2026-12-08: was "`%pretrans` gate now, RPM arch `x86_64_v3` probed later". The OBS
