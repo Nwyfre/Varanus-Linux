@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+# kernel-macros' KMP template adds "Supplements: packageand(kernel-cachyos:<name>)"
+# itself, as for every Tumbleweed KMP. The spec doesn't write it, and Varanus ignores
+# Supplements anyway (solver.onlyRequires).
+addFilter("suse-zypp-packageand packageand\(kernel-cachyos:")
+# Factory's preamble moves G06 installs to G07 with packageand() Supplements. Kept
+# verbatim, so Factory syncs stay mechanical, and ignored on Varanus (solver.onlyRequires).
+addFilter("suse-zypp-packageand packageand\(nvidia-open-driver-G06")
+addFilter("kmp-excessive-supplements packageand\(nvidia-open-driver-G06")
+# The 800+ ksym(cachyos:...) Requires can only be met by kernel-cachyos. Factory's
+# preamble has no plain kernel Requires either (nor does Tumbleweed's -kmp-default).
+addFilter("kmp-missing-requires kernel-cachyos")

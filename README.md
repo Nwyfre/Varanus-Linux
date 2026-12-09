@@ -20,6 +20,7 @@ Varanus Linux is an independent project and is not affiliated with or endorsed b
 | `kernel-cachyos/` | Kernel spec, config, CachyOS patch handling |
 | `xpadneo/` | `xpadneo-kmp-cachyos`, KMP-only copy of Factory's xpadneo (`:Kernel`) |
 | `xone/` | `xone-kmp-cachyos`, KMP-only copy of Factory's xone, signed (`:Kernel`) |
+| `nvidia-open-driver-G07-signed/` | `nvidia-open-driver-G07-signed-kmp-cachyos`, KMP-only copy of Factory's non-CUDA G07 (`:Kernel`) |
 | `settings/` | `varanus-settings`: sysctl, udev, zypp drop-in, systemd presets |
 | `base/` | `varanus-base`: meta-package with hard requires on essentials |
 | `secureboot/` | `varanus-secureboot`: MOK enrollment helper + login notification for Secure Boot |

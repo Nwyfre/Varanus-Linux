@@ -49,6 +49,14 @@ def git_files(staged: bool) -> list[str]:
 def kind(f: str) -> str:
     p = Path(f)
     if p.suffix == ".sh":
+        # A .sh with no shebang next to a spec is an RPM fragment the spec splices in
+        # (Factory KMPs' kmp-post.sh, with %1 and %if), not a script shellcheck can parse.
+        try:
+            shebang = p.open("rb").read(2) == b"#!"
+        except OSError:
+            shebang = True
+        if not shebang and any(p.parent.glob("*.spec")):
+            return "other"
         return "shell"
     if p.suffix in {".xml", ".kiwi"} or p.name in XML_NAMES or (f.startswith("obs/") and p.name.endswith(".meta")):
         return "xml"

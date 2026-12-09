@@ -3,16 +3,15 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> In progress: KMPs. `xpadneo/` and `xone/` are written (KMP-only) and build locally
-> (2026-12-09) but aren't on OBS yet: `obs/packages/{xpadneo,xone}.meta.xml` are not applied.
-> The first run of `tests/kmp/install-test.sh` on xpadneo was still in its zypper install at
-> handoff, so rerun it. NVIDIA G07 not started: notes in docs/research/kmp.md.
-1. Rerun `tests/kmp/install-test.sh` for xpadneo and xone (local build steps in
-   docs/research/kmp.md); record results there.
-2. Push, then (user OK) apply the two metas to `:Kernel`, check the OBS builds (signed
-   modules, `#!RemoteAsset` from GitHub archive URLs), then add their `trigger_services`
-   steps to `.obs/workflows.yml`.
-3. Write `nvidia-open-driver-G07-signed/` from the Factory copy (docs/research/kmp.md "NVIDIA plan").
+> In progress: KMPs. `xpadneo/`, `xone/` and `nvidia-open-driver-G07-signed/` build locally
+> and pass `tests/kmp/install-test.sh` (2026-12-09, docs/research/kmp.md). None is on OBS yet:
+> `obs/packages/{xpadneo,xone,nvidia-open-driver-G07-signed}.meta.xml` are not applied.
+1. Push, then (user OK) apply the three metas to `:Kernel`, check the OBS builds (signed
+   and, for NVIDIA, zstd-compressed modules; `#!RemoteAsset` from GitHub archive URLs),
+   then add their `trigger_services` steps to `.obs/workflows.yml`.
+2. Fix the 14 SC2337 errors (`cmd | grep -q` under pipefail) a newer shellcheck reports in
+   `tests/` scripts; `tools/check` fails on them when those files are staged.
+3. Daily Action syncing Version, sources and patches of the three KMPs from Factory.
    (user action, any time) Boot kernel-cachyos 7.3.8.1-1.1 on hardware, with and without
    Secure Boot, and check `vulkaninfo --summary` shows the hardware driver, not lavapipe.
    Upstream pesign issue #92 is still open (2026-12-09).
@@ -123,13 +122,15 @@ Check items off as they're completed. `/handoff` updates this file at the end of
         approve pull requests", needed for the pull-request path (2026-12-09)
 - [ ] KMPs for kernel-cachyos (decisions.md "KMPs for kernel-cachyos"), each a KMP-only copy
       of the Factory spec in `:Kernel`, built locally, then on OBS:
-  - [ ] `xpadneo/` → xpadneo-kmp-cachyos 0.10.5 (local build passes 2026-12-09; OBS pending)
-  - [ ] `xone/` → xone-kmp-cachyos 0.5.8, signed, unlike Factory's (local build passes 2026-12-09; OBS pending)
-  - [ ] `nvidia-open-driver-G07-signed/` → non-CUDA KMP 620.85.02
+  - [ ] `xpadneo/` → xpadneo-kmp-cachyos 0.10.5 (local build + install test pass 2026-12-09; OBS pending)
+  - [ ] `xone/` → xone-kmp-cachyos 0.5.8, signed, unlike Factory's (local build + install test pass 2026-12-09; OBS pending)
+  - [ ] `nvidia-open-driver-G07-signed/` → non-CUDA KMP 620.85.02 (local build + install test
+        with NVIDIA's userspace pass 2026-12-09; OBS pending)
   - [ ] Verify `#!RemoteAsset` works with GitHub archive URLs (kernel-cachyos uses release assets)
   - [ ] `Prefer:` for `kmod(zram.ko)`/`kernel-uname-r` in `:Kernel` if the KMP builds hit two providers
-  - [ ] Install test: each KMP with Tumbleweed's userspace, ksym() Requires resolve,
-        modules load on kernel-cachyos (VM)
+  - [x] Install test: each KMP with its userspace, ksym() Requires resolve, vermagic
+        matches (2026-12-09, container)
+  - [ ] Modules load on kernel-cachyos (VM, OBS-signed RPMs, with Secure Boot)
   - [ ] Daily Action: sync Version, sources and patches from Factory
   - [ ] Decide which package Requires each KMP (varanus-gaming; first-boot helper for NVIDIA)
 - [x] kernel-cachyos provides `kmod(ntsync.ko)` and `kmod(zram.ko)` (local build 2026-12-05)

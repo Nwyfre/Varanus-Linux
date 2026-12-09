@@ -19,31 +19,80 @@ tools/local-build build-out/src/xpadneo -- --nosignature \
   --repository https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Kernel/x86_64_v3/ \
   --repository https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Core/x86_64_v3/
 ```
-| Result | xpadneo | xone |
-|---|---|---|
-| RPMs | only `xpadneo-kmp-cachyos-0.10.5_k7.3.8_1` (no main package) | only `xone-kmp-cachyos-0.5.8_k7.3.8_1` |
-| Module dir | `/usr/lib/modules/7.3.8-1-cachyos/updates/` | same |
-| Requires | `kernel-cachyos`, `xpadneo = 0.10.5`, 67 `ksym(cachyos:…)` | built, not yet inspected |
-| Provides | `xpadneo-kmp = 0.10.5` (satisfies Tumbleweed's `xpadneo`) | |
-| rpmlint | `suse-zypp-packageand` from kernel-macros' template (filtered) | same |
+NVIDIA: same command with `620.85.02.tar.gz` (GitHub tag archive) in the copy; 99 s.
+
+| Result | xpadneo | xone | nvidia-open-driver-G07-signed |
+|---|---|---|---|
+| RPMs (no main package) | `xpadneo-kmp-cachyos-0.10.5_k7.3.8_1` | `xone-kmp-cachyos-0.5.8_k7.3.8_1` | `nvidia-open-driver-G07-signed-kmp-cachyos-620.85.02_k7.3.8_1` |
+| Modules in `/usr/lib/modules/7.3.8-1-cachyos/updates/` | `hid-xpadneo` | 9 `xone_*` | `nvidia`, `-drm`, `-modeset`, `-uvm` |
+| Requires | `kernel-cachyos`, `xpadneo = 0.10.5`, 67 `ksym(cachyos:…)` | `kernel-cachyos`, `xone = 0.5.8`, 193 ksym | 843 ksym, `group(video)`, `perl-Bootloader`, `update-alternatives`, `(nvidia-common-G07 = 620.85.02 if nvidia-compute-utils-G07 = 620.85.02)` |
+| Provides | `xpadneo-kmp = 0.10.5` | `xone-kmp = 0.5.8` | `nvidia-open-driver-G07-signed-kmp = 620.85.02`, `open-driver-non-cuda-variant` |
+| Supplements | template's `packageand(kernel-cachyos:…)` | same | same + Factory's G06 → G07 `packageand()`; no modalias |
+| rpmlint (all filtered, with reasons) | `suse-zypp-packageand` | same | same, `kmp-excessive-supplements`, `kmp-missing-requires kernel-cachyos` (ksyms tie it; Factory has none); warning `self-obsoletion` (Factory's) |
+
+None of Tumbleweed's KMPs carry `modalias()` Provides either (`tools/tw-pkg info xone-kmp-default`).
 
 - Local modules are unsigned (no project cert); OBS signs them (`needssslcertforbuild`,
   `BRP_PESIGN_FILES`). Not yet verified on OBS.
 - No `-c` cert option: no `-ueficert` subpackage, kernel-cachyos ships the cert.
 - `tools/check` can't parse KMP specs (needs a kernel tree in `/usr/src/linux-obj`), so it
   skips rpmlint/spec-cleaner for them; the built RPMs are rpmlinted by the build.
-- Install test: `tests/kmp/install-test.sh` (run command in its header). Not yet completed.
+- Local NVIDIA modules are plain `.ko`: `BRP_PESIGN_COMPRESS_MODULE=zstd` acts in OBS's
+  signing step.
 
-## NVIDIA plan (G07, non-CUDA)
-Factory sources: `tools/tw osc ls openSUSE:Factory nvidia-open-driver-G07-signed`.
-Changes for our copy:
-- Add `# needssslcertforbuild` (Factory's G07 spec has none).
-- BuildRequires: `kernel-cachyos-devel` + `kernel-macros` instead of
-  `%kernel_module_package_buildreqs`, `kernel-source`, `kernel-syms`, `kernel-syms-longterm`;
-  add `cachyos` to `%kernel_module_package`; `%kbuildver` queries `kernel-cachyos-devel`.
-- Don't build the `-check` subpackage (name overlaps Tumbleweed's). Drop `_multibuild` and
-  the CUDA/aarch64 Source16-20 block.
-- Source0 as `#!RemoteAsset` of the GitHub tag archive 620.85.02, after comparing its
-  digest with Factory's `open-gpu-kernel-modules-620.85.02.tar.gz`.
-- Copy the patches, `pci_ids-620.85.02`, `pci_ids-supported`, helper scripts, `_constraints`.
-- `kernel-cachyos-devel` ships `/usr/lib/modules/<krel>/source`, so the spec's `SYSSRC` works.
+## Install test (2026-12-09)
+`tests/kmp/install-test.sh` (run command in its header), in `opensuse/tumbleweed`, with
+`--no-recommends`. kernel-cachyos 7.3.8.1-1.1 came from a local plaindir copy
+(`-e KERNEL_REPO=dir:/krepo`), because downloadcontent2 serves `home:` repos at ~150 KB/s
+(227 MB RPM). NVIDIA ran with `EXTRA_REPO` = NVIDIA's Tumbleweed repo and
+`EXTRA_PKGS="nvidia-video-G07 nvidia-open-driver-G07-signed-kmp-meta"`.
+
+| Check | xpadneo | xone | NVIDIA |
+|---|---|---|---|
+| install pulls kernel-cachyos, no `kernel-default`/`-kmp-default`/`-longterm` | PASS | PASS | PASS |
+| userspace at the KMP's version | xpadneo 0.10.5 | xone 0.5.8 (+ `xone-dongle-firmware`) | nvidia-video-G07 620.85.02, `-kmp-meta` 620.85.02-51.1 |
+| ksym Requires resolve | 67 | 193 | 843 |
+| `modinfo` vermagic `7.3.8-1-cachyos` | 1/1 | 9/9 | 4/4 |
+| remove | PASS | PASS | PASS |
+
+- With the meta installed, `nvidia-common-G07`'s `-kmp = 620.85.02` require is met by our
+  KMP; zypper picked no `-kmp-default` (Tumbleweed's is 620.73.04 today, so this doesn't yet
+  show which provider zypper prefers at equal versions; install `-kmp-cachyos` explicitly).
+- NVIDIA's packages need `--auto-agree-with-licenses` (EULA).
+- Log noise in the container, same for all three: `pam_pwquality.so is not installed`,
+  `cannot create symlinks /boot/vmlinuz` (no bootloader or `/boot` in the image).
+- Not tested here: module loading (needs a VM or hardware) and OBS signing.
+
+## NVIDIA G07 (non-CUDA), checked 2026-12-09
+Our copy: `nvidia-open-driver-G07-signed/` (620.85.02). Factory sources:
+`tools/tw osc ls openSUSE:Factory nvidia-open-driver-G07-signed`.
+
+**Sources.** GitHub tag archive 620.85.02 = Factory's `open-gpu-kernel-modules-620.85.02.tar.gz`
+(sha256 `afdbd06c…`, identical). Kept from Factory: `preamble`, `kmp-filelist`,
+`kmp-post.sh`, `kmp-trigger.sh`, `my-find-supplements`, `pesign-spec-macros`,
+`pesign-copy-sources` (minus `Check4WrongSupplements.sh`), `pci_ids-620.85.02`,
+`fix-objtool-warnings.patch`, `_constraints`. Dropped: `_multibuild` and everything CUDA
+(`linux-7.4.patch` is applied only to the cuda flavor), aarch64, the `-devel`, `-check` and
+`nv-prefer-signed-open-driver-G07` subpackages, `group-source-files.pl`,
+`Check4WrongSupplements.sh`, and `pci_ids-supported` + `json-to-pci-id-list.py` (not used
+by the build). `kmp-post.sh`/`kmp-trigger.sh` are RPM fragments, so `tools/check` skips
+shellcheck for a shebang-less `.sh` next to a spec.
+
+**Spec changes.** `# needssslcertforbuild`; BuildRequires `kernel-cachyos-devel` +
+`kernel-macros` instead of `kernel-source`/`kernel-syms`(`-longterm`); `cachyos` flavor;
+`%kbuildver` from `make kernelrelease` (7.3.8-1-cachyos → `7.3.8_1`, as kernel-macros
+derives the KMP suffix), since kernel-cachyos' RPM version (7.3.8.1) has four fields. The
+kernel is GCC-built with `LTO_NONE`, so Factory's `CC=gcc` fits.
+
+**How NVIDIA's userspace finds the KMP** (NVIDIA repo `download.nvidia.com/opensuse/tumbleweed/`):
+- `nvidia-video-G07 = 620.85.02` → `nvidia-common-G07 = 620.85.02` → requires
+  `(nvidia-open-driver-G07-signed-kmp = 620.85.02 if nvidia-open-driver-G07-signed-kmp-meta)`.
+- `nvidia-open-driver-G07-signed-kmp-meta` (NVIDIA repo) requires
+  `nvidia-open-driver-G07-signed-kmp` + `open-driver-non-cuda-variant`; our preamble
+  provides both. Its hardware Supplements are `(kernel-default|kernel-longterm and
+  modalias(pci:v000010DEd…))` (Factory emptied `pci_ids-<ver>` for this, boo#1246010),
+  so nothing selects it on a kernel-cachyos-only system: the first-boot helper must
+  install the meta and `nvidia-open-driver-G07-signed-kmp-cachyos` explicitly.
+- Versions on 2026-12-09: NVIDIA userspace 620.85.02, Factory 620.85.02, but Tumbleweed's
+  published `-kmp-default` is still 620.73.04. Tracking Factory keeps us in step with
+  NVIDIA's repo; a Factory that leads NVIDIA's repo would break the `= version` require.

@@ -1,0 +1,9 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply once (after nvidia-open-driver-G07-signed/ is pushed to main):
+     tools/tw osc meta pkg -F obs/packages/nvidia-open-driver-G07-signed.meta.xml home:johnny_swingdice:Varanus:Kernel nvidia-open-driver-G07-signed
+     The upstream tarball is a #!RemoteAsset source, fetched server-side on each sync. -->
+<package name="nvidia-open-driver-G07-signed" project="home:johnny_swingdice:Varanus:Kernel">
+  <title>nvidia-open-driver-G07-signed</title>
+  <description>nvidia-open-driver-G07-signed-kmp-cachyos: NVIDIA's open GPU kernel modules (G07, non-CUDA) built and signed for kernel-cachyos. Copied from openSUSE:Factory/nvidia-open-driver-G07-signed; the userspace comes from NVIDIA's repo. Built from nvidia-open-driver-G07-signed/ in https://github.com/Nwyfre/Varanus-Linux</description>
+  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=nvidia-open-driver-G07-signed#main</scmsync>
+</package>
