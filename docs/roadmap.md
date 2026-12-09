@@ -3,11 +3,15 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
+1. GitHub Action that tracks kernel-cachyos upstream (Phase 1 item "GitHub Action: poll
+   linux-cachyos-bore + `CachyOS/linux` releases"): read kernel-cachyos/ and
+   docs/research/kernel-cachyos.md for how the spec, tarball and BORE patch are pinned,
+   then build the workflow (rules: .claude/rules/github-actions.md).
+2. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
    On that boot, also check that `vulkaninfo --summary` (from vulkan-tools, not installed by
    default) shows the hardware driver, not lavapipe
    (varanus-base 0.5.0, decisions.md "GPU drivers").
-2. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
+3. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
    in Tumbleweed, consider dropping `obs/kernel.prjconf`.
 
 ## Phase 0: Setup
