@@ -3,14 +3,11 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. `varanus-unpattern` on OBS: after the push, apply `obs/packages/varanus-unpattern.meta.xml`
-   (command in the file), check it builds on `:Core`, then add its `trigger_services` step
-   to `.obs/workflows.yml`.
-2. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
+1. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
    On that boot, also check that `vulkaninfo --summary` (from vulkan-tools, not installed by
    default) shows the hardware driver, not lavapipe
    (varanus-base 0.5.0, decisions.md "GPU drivers").
-3. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
+2. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
    in Tumbleweed, consider dropping `obs/kernel.prjconf`.
 
 ## Phase 0: Setup
@@ -167,11 +164,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
         (local kiwi-ng and OBS, 2026-12-09; images need `Target: x86_64-linux`,
         decisions.md "CPU check" 4., docs/research/cpu-check.md "KIWI images")
   - [ ] ISO check, with the installer decision
-- [ ] "Unpattern" helper for existing Tumbleweed users
+- [x] "Unpattern" helper for existing Tumbleweed users
   - [x] Research + decision (2026-12-09; docs/research/unpattern.md, decisions.md "Unpattern helper")
   - [x] `varanus-unpattern` 0.1.0 (`unpattern/`): local build, `tests/unpattern/install-test.sh`
         passes (blocker, zypp lock, second pass, `patterns-varanus*` kept; 2026-12-09)
-  - [ ] `varanus-unpattern` on OBS `:Core`
+  - [x] `varanus-unpattern` on OBS `:Core` (0.1.0-1.1, built 2026-12-09; `trigger_services` step added)
 - [x] Recommends audit for gaming packages (2026-12-09, docs/research/gaming-recommends.md):
       varanus-base 0.5.0 requires the GPU drivers (decisions.md "GPU drivers",
       docs/research/gpu-drivers.md) and libinput-udev; varanus-gaming 0.4.0 adds the needed

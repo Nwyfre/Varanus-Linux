@@ -27,6 +27,9 @@ sync_on_push:
         project: home:johnny_swingdice:Varanus:Core
         package: varanus-needs-x86-64-v3-cpu
     - trigger_services:
+        project: home:johnny_swingdice:Varanus:Core
+        package: varanus-unpattern
+    - trigger_services:
         project: home:johnny_swingdice:Varanus:Gaming
         package: ananicy-cpp
     - trigger_services:
