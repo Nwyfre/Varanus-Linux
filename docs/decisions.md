@@ -85,8 +85,9 @@ project (rejected: a fork of the Secure Boot signing tool to maintain); keep the
    Alternatives considered: the inherited `x86_64_v3` target (fails on OBS:
    `KiwiCommandNotLoaded: Command "crossprepare" not found`); kiwi `--target-arch x86_64`
    (hides the v3 packages: tested).
-Open: an image build on OBS. That the scheduler accepts `x86_64_v3` binaries for an
-`x86_64` image is read from OBS sources, not tested.
+   Verified on OBS 2026-12-09: an image built this way holds `ananicy-cpp` and the marker
+   as `x86_64_v3` RPMs. Image descriptions list `zypper` in the bootstrap packages (OBS
+   only provides what the description names).
 Changed 2026-12-08: was "`%pretrans` gate now, RPM arch `x86_64_v3` probed later". The OBS
 probe and the marker test settled it.
 Changed 2026-12-08: kernel-cachyos excepted from the RPM arch `x86_64_v3` build (see 1.),

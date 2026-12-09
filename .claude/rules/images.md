@@ -16,8 +16,9 @@ paths:
   x86_64_v3 Target inherited from `:Core` makes obs-build cross-build, which fails) and
   `Constraint: hardware:cpu:flag x86-64-v3` (decisions.md "CPU check", 4.).
 - With `onlyRequired`, list `systemd` and `udev` explicitly (else the solver picks
-  `systemd-mini`, which fails), and put `ca-certificates-mozilla` in the bootstrap for
-  https repositories.
+  `systemd-mini`, which fails). Put `zypper` in the bootstrap (on OBS kiwi gets only the
+  packages the description names, verified 2026-12-09), and `ca-certificates-mozilla`
+  too when building locally from https repositories.
 - No Packman or NVIDIA blob content; the first-boot helper offers them as opt-in.
 - Changes must pass the QEMU boot test before `osc release` into `:Release`.
 - Validate locally with `tools/tw kiwi-ng ... ` where feasible; heavy image builds run on OBS.

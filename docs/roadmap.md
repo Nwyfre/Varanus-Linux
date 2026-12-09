@@ -3,14 +3,8 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. OBS image probe (needs your OK: writes to OBS): a throwaway project with a repository
-   `images` (not `x86_64_v3`) that paths to `:Gaming` `x86_64_v3`, `Constraint:
-   hardware:cpu:flag x86-64-v3` in its prjconf, and `tests/kiwi-v3/config.kiwi` (light
-   profile, `obs://` repositories). Check the scheduler resolves the `x86_64_v3` binaries
-   and the image holds them; record in docs/research/cpu-check.md, closes decisions.md
-   "CPU check" Open. Local kiwi-ng check passed 2026-12-09 (same note, "KIWI images").
-2. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
-3. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
+1. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
+2. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
    in Tumbleweed, consider dropping `obs/kernel.prjconf`.
 
 ## Phase 0: Setup
@@ -163,8 +157,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
         Tumbleweed, revisit `obs/kernel.prjconf` (decisions.md "CPU check")
   - [x] Meta packages: `varanus-gaming` 0.3.0 requires the marker and
         `(ananicy-cpp if varanus-needs-x86-64-v3-cpu)` (local build passes, 2026-12-08)
-  - [ ] KIWI: an image build from the `x86_64_v3` repositories still picks up the v3 packages
-        (local kiwi-ng: yes, 2026-12-09; OBS image build still to test)
+  - [x] KIWI: an image build from the `x86_64_v3` repositories picks up the v3 packages
+        (local kiwi-ng and OBS, 2026-12-09; images need `Target: x86_64-linux`,
+        decisions.md "CPU check" 4., docs/research/cpu-check.md "KIWI images")
   - [ ] ISO check, with the installer decision
 - [ ] "Unpattern" helper for existing Tumbleweed users
 - [ ] Recommends audit for gaming packages

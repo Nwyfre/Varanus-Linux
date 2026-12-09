@@ -213,7 +213,7 @@ x86_64_v3 x86_64 kernel-cachyos-7.3.7.2-6.1.x86_64.rpm`, extract `vmlinuz`, then
 - Unverified: whether this vmlinuz still boots without Secure Boot (trailing data after
   the PE image). Not tested; the x86_64 rebuild replaces it.
 
-## KIWI images from the `x86_64_v3` repositories (2026-12-09, local kiwi-ng)
+## KIWI images from the `x86_64_v3` repositories (2026-12-09, local kiwi-ng and OBS)
 Run: `docker run --rm --privileged -v "$PWD/tests/kiwi-v3:/t:ro" opensuse/tumbleweed bash /t/test.sh`
 (`--privileged`: kiwi bind-mounts /dev, /proc and /sys into the image root). kiwi-ng
 10.3.11, host loader: x86-64-v3 supported (no v4). `tests/kiwi-v3/config.kiwi` uses
@@ -240,12 +240,32 @@ Tumbleweed oss + non-oss and the published `:Core` and `:Gaming` `x86_64_v3` rep
   is not native. On an x86_64 worker native means `x86_64:i686:i586:i486:i386`
   (`extend_build_arch`), so the `Target: x86_64_v3-linux` from `obs/core.prjconf` puts an
   image through the cross path. On OBS that fails (see "On OBS" below).
-- Inferred from OBS sources (`BSSched/BuildJob/KiwiImage.pm`, perl-BSSolv), not tested:
-  the scheduler expands image packages in a BSSolv pool without an arch policy, so
-  `x86_64_v3` binaries should be accepted for an `x86_64` image job. Then kiwi's zypper on
-  the worker hides them unless the worker CPU is v3+, so image builds need
-  `Constraint: hardware:cpu:flag x86-64-v3` as well.
-- Not tested: an image build on OBS.
+
+### On OBS (2026-12-09)
+Throwaway `home:johnny_swingdice:Varanus:ImageProbe`, repository `images` (x86_64) with a
+path to `:Gaming` `x86_64_v3`, package `varanus-kiwi-probe` (`tests/obs-probe/kiwi`:
+`obsrepositories:/`, image packages marker + `ananicy-cpp`, type tbz). Steps in
+`tests/obs-probe/README.md`; project deleted after.
+
+| Run | prjconf / description | Result |
+|---|---|---|
+| 1 | `Type: kiwi`, `Constraint: hardware:cpu:flag x86-64-v3` | failed: "build target is x86_64_v3-linux", then `kiwi system crossprepare --target-arch x86_64_v3` → `KiwiCommandNotLoaded: Command "crossprepare" not found` |
+| 2 | + `Target: x86_64-linux` | "build target is x86_64-linux"; the build got 2 packages each from `:Core` and `:Gaming` `x86_64_v3`; failed in bootstrap: "No provider of 'zypper' found" |
+| 3 | + `zypper` in the bootstrap packages | succeeded. Image `.packages`: `ananicy-cpp` and `varanus-needs-x86-64-v3-cpu` arch `x86_64_v3` (from `obs://.../Varanus:Gaming/x86_64_v3` and `:Core`), 70 `x86_64`, 8 `noarch` |
+
+- Why run 1 got the v3 target though the repository is named `images`: OBS evaluates each
+  path project's prjconf with that project's own repository name. The merged config
+  (`osc api /build/<prj>/images/_buildconfig`) has `### from ...:Core` followed by
+  `%define _repository x86_64_v3`, so `:Core`'s `%if "%_repository" == "x86_64_v3"` block
+  (Target, Constraint, `Support: !post-build-checks`) applies to every repository that
+  paths to it. The image project's own `Target: x86_64-linux`, which comes later, wins.
+- The scheduler resolves `x86_64_v3` binaries for an `x86_64` image job (runs 2 and 3), as
+  read from OBS sources (perl-BSSolv sets no arch on the pool).
+- kiwi on OBS installs only what the scheduler expanded from the description. zypper isn't
+  added for the bootstrap phase by itself, so the description has to list it.
+- Worker CPU: `config.sh`'s loader check printed nothing (no `grep` in the minimal image).
+  Inferred: the worker was v3+, since libzypp in the image root installed the
+  `x86_64_v3` RPMs, and the prjconf constrains to `x86-64-v3` workers.
 
 ## Sources
 - `rpm --showrc` and `/usr/lib/rpm/rpmrc` in the container (arch_compat for x86_64_v2/3/4).
