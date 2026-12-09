@@ -12,6 +12,8 @@ set -uo pipefail
 ok() { echo "  PASS $*"; }
 bad() { echo "  FAIL $*"; fails=$((fails + 1)); }
 fails=0
+# kernel-cachyos has Requires(pre): varanus-cpu-check, which comes from :Core.
+zypper -n -q ar -f "${CORE_REPO:-https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Core/x86_64_v3/}" varanus-core
 zypper -n -q --gpg-auto-import-keys ref >/dev/null
 
 echo "== install (--no-recommends, as solver.onlyRequires)"

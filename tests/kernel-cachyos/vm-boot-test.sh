@@ -23,6 +23,7 @@ RPMS=${RPMS:-build-out/obs-kernel}
 PORT=${PORT:-2222}
 SB=${SECUREBOOT:-0}
 ROOTPW=varanus   # MOK password = root's (--root-pw); throwaway VM only
+# shellcheck disable=SC2034  # read by tests/lib/vm.sh
 MOKPW=$ROOTPW
 W=build-out/vm/run; [ "$SB" = 1 ] && W=build-out/vm/run-sb
 rpm=$(ls "$RPMS"/kernel-cachyos-[0-9]*.x86_64.rpm) || exit 1
@@ -43,6 +44,9 @@ if [ -n "${EXTRA_CMDLINE:-}" ]; then   # the kernel's %post regenerates grub.cfg
   echo "  extra kernel cmdline: $EXTRA_CMDLINE"
 fi
 
+# kernel-cachyos has Requires(pre): varanus-cpu-check, which comes from :Core.
+g "zypper -n -q ar -f ${CORE_REPO:-https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Core/x86_64_v3/} varanus-core && zypper -n -q --gpg-auto-import-keys ref" >/dev/null 2>&1 \
+  || { bad "add the :Core repository"; exit 1; }
 echo "== install $(basename "$rpm") (--no-recommends, as solver.onlyRequires)"
 gput "$rpm" || exit 1
 g "zypper -n --no-gpg-checks in --no-recommends /root/$(basename "$rpm")" > "$W/install.log" 2>&1 \
