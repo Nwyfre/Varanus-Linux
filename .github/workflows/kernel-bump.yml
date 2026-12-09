@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: MIT
+# Keep kernel-cachyos on CachyOS's latest linux-cachyos-bore release (decisions.md
+# "kernel-cachyos bumps"). Daily: tools/kernel-bump updates kernel-cachyos/, then
+# tests/kernel-cachyos/prep-check.sh runs %prep in a Tumbleweed container (asset digests,
+# signature, every patch with fuzz 0, config overlay, kernelrelease).
+# - Same kernel series, check passed, nothing needing review: commit to main. The push
+#   triggers OBS (.obs/workflows.yml), which builds the new kernel.
+# - A new series, a failed check, or an upstream PKGBUILD/source change: open a pull
+#   request instead (needs "Allow GitHub Actions to create and approve pull requests").
+# Idempotent: with no upstream change, or a PR already open for that release, it does nothing.
+
+name: kernel-cachyos bump
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kernel-bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Bump kernel-cachyos/ to upstream
+        id: bump
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGES_AUTHOR: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+        run: tools/kernel-bump
+
+      - name: Run %prep in a Tumbleweed container
+        id: prep
+        if: steps.bump.outputs.changed == '1'
+        run: |
+          if docker run --rm -v "$PWD/kernel-cachyos:/pkg:ro" -v "$PWD/tests/kernel-cachyos:/t:ro" \
+               opensuse/tumbleweed bash /t/prep-check.sh; then
+            echo "ok=1" >>"$GITHUB_OUTPUT"
+          else
+            echo "ok=0" >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit to main, or open a pull request
+        if: steps.bump.outputs.changed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OLD: ${{ steps.bump.outputs.old }}
+          NEW: ${{ steps.bump.outputs.new }}
+          SERIES_CHANGE: ${{ steps.bump.outputs.series_change }}
+          REVIEW: ${{ steps.bump.outputs.review }}
+          PREP_OK: ${{ steps.prep.outputs.ok }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add kernel-cachyos
+          msg="feat(kernel-cachyos): update to $NEW"
+          reasons=()
+          [ "$PREP_OK" = 1 ] || reasons+=("%prep check failed (see the workflow log)")
+          [ "$SERIES_CHANGE" = 0 ] || reasons+=("new kernel series ($OLD -> $NEW): patches 0001-0007 and config.varanus may need work")
+          [ -z "$REVIEW" ] || reasons+=("$REVIEW")
+          if [ ${#reasons[@]} -eq 0 ]; then
+            git commit -q -m "$msg" -m "Automated bump from $OLD by .github/workflows/kernel-bump.yml; %prep check passed."
+            git push origin HEAD:main
+            echo "Pushed $NEW to main."
+            exit 0
+          fi
+          branch="bump/kernel-cachyos-$NEW"
+          if [ "$(gh pr list --head "$branch" --state open --json number --jq length)" != 0 ]; then
+            echo "A pull request for $branch is already open."
+            exit 0
+          fi
+          git switch -q -c "$branch"
+          git commit -q -m "$msg" -m "Automated bump from $OLD by .github/workflows/kernel-bump.yml."
+          git push -f origin "$branch"
+          body="Automated kernel-cachyos bump from \`$OLD\` to \`$NEW\`. It needs a review before merging because:"
+          for r in "${reasons[@]}"; do body+=$'\n'"- $r"; done
+          body+=$'\n\n'"Details: .claude/rules/kernel.md, docs/decisions.md \"kernel-cachyos bumps\"."
+          gh pr create --base main --head "$branch" --title "$msg" --body "$body"

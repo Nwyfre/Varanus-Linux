@@ -357,3 +357,28 @@ now add the `:Core` `x86_64_v3` repository for `varanus-cpu-check`.
   under lockdown without it is unverified.
 - `IMA` is off in CachyOS's config (Tumbleweed: on).
 - Whether a clang-built kernel complicates KMPs (they must build with `LLVM=1`).
+
+## Bump automation (2026-12-09)
+Run: `tools/kernel-bump [--check]`, then
+`docker run --rm -v "$PWD/kernel-cachyos:/pkg:ro" -v "$PWD/tests/kernel-cachyos:/t:ro" opensuse/tumbleweed bash /t/prep-check.sh`
+
+| Case | Result |
+|---|---|
+| `prep-check.sh` on cachyos-7.3.7-2 (baseline) | PASS: digests and signature OK, `7.3.7-0-cachyos`, 8 patches reverse cleanly (about 1.5 min) |
+| Same, with one context line of 0008 changed (negative control) | FAIL in `rpmbuild -bp` |
+| `tools/kernel-bump` with upstream at linux-cachyos a69c6f05 | `cachyos-7.3.7-2` → `cachyos-7.3.8-1`, same series, nothing to review |
+| `prep-check.sh` on the result | PASS (`7.3.8-0-cachyos`) |
+| `tools/kernel-bump` again | `changed=0`, no file changes |
+
+- 7.3.8-1 keeps the config (b2sum `e6fc382d…`, the same as 7.3.7-2's) and the BORE patch
+  (kernel-patches f3770b16, b2sum `355a279d…`).
+- `linux-cachyos/config` and `linux-cachyos-bore/config` were identical at 04f0581.
+  `config.cachyos` now names the `-bore` path.
+- Our patch files are a 3-line header, a blank line, then the upstream patch unchanged.
+  `config.cachyos` is a 3-line header followed by the upstream config.
+- The `PKGBUILD` diff from 7.3.7-2 to 7.3.8-1 touches only `_minor`, `_tagrel`, `pkgrel`
+  and `b2sums`, so the version filter in `tools/kernel-bump` covers those lines.
+- `rpmspec -P` drops `#!RemoteAsset` comments, so `prep-check.sh` pairs the digests
+  with Source tags in the raw spec. `%autosetup` applies patches without output, so the
+  check proves them by reversing them in reverse order (later lockdown patches touch
+  lines of earlier ones).

@@ -462,6 +462,24 @@ kernel defaults; fixed `dirty_bytes` values (don't scale with RAM; CachyOS used 
 before November 2026).
 Verified 2026-12-09: VM test, docs/research/writeback.md.
 
+### kernel-cachyos bumps: daily Action, push within a series, PR across series (2026-12-09)
+`.github/workflows/kernel-bump.yml` runs `tools/kernel-bump` daily. It follows the newest
+`linux-cachyos-bore` commit in CachyOS/linux-cachyos: the `CachyOS/linux` tag (asset digests
+from the release API), `config` and the BORE patch, both checked against `.SRCINFO`'s b2sums.
+The BORE patch is pinned to the newest `kernel-patches` commit with a matching b2sum.
+`tests/kernel-cachyos/prep-check.sh` then runs `%prep` in a Tumbleweed container.
+- Same series (7.3.x), check passed, `PKGBUILD` unchanged apart from versions and checksums:
+  commit to main, so OBS builds it right away.
+- New series, failed check, a new upstream source, or other `PKGBUILD` changes (its
+  `prepare()` may need mirroring): a pull request for review.
+
+Reason: the user wants fully automatic bumps wherever they are tested and proven. Within a
+series, `%prep` covers what usually breaks (patch context, config overlay). A new series
+can break our SUSE patches at compile time, which only a full build shows. Once Phase 5
+gates `:Release` on a VM boot test, new series can be pushed automatically too.
+Alternatives considered: always a PR (kernel updates wait on the user); always push (a
+broken new series would only show up as a failed OBS build).
+
 ## Open
 - Installer: Calamares (we'd package it) or Agama. Either must queue the MOK cert
   (see "kernel-cachyos MOK enrollment").

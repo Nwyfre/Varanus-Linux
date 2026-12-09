@@ -35,7 +35,7 @@ Varanus Linux is an independent project and is not affiliated with or endorsed b
 | `.github/workflows/` | Scheduled upstream checks, ISO boot tests, `osc release` |
 | `docs/` | Design notes and decisions |
 | `tests/` | Reproducible experiments and package tests |
-| `tools/` | Dev tooling: `tw` (Tumbleweed tools container), `check`, `local-build`, `tw-pkg` |
+| `tools/` | Dev tooling: `tw` (Tumbleweed tools container), `check`, `local-build`, `tw-pkg`, `kernel-bump` |
 | `.claude/` | Claude Code config: rules, skills, hooks, agents |
 | `.githooks/` | Git hooks (`git config core.hooksPath .githooks`) |
 | `osc/` | osc working copies (gitignored) |

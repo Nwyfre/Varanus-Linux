@@ -3,10 +3,8 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. GitHub Action that tracks kernel-cachyos upstream (Phase 1 item "GitHub Action: poll
-   linux-cachyos-bore + `CachyOS/linux` releases"): read kernel-cachyos/ and
-   docs/research/kernel-cachyos.md for how the spec, tarball and BORE patch are pinned,
-   then build the workflow (rules: .claude/rules/github-actions.md).
+1. After the push: run the kernel-bump workflow once (`gh workflow run kernel-bump.yml`,
+   needs the user's OK), check that it pushed cachyos-7.3.8-1 to main and that OBS builds it.
 2. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
    On that boot, also check that `vulkaninfo --summary` (from vulkan-tools, not installed by
    default) shows the hardware driver, not lavapipe
@@ -107,8 +105,14 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       `sof-firmware` and CPU microcode (decisions.md "Firmware"; docs/research/firmware.md).
       Local build + `tests/varanus-base/install-test.sh` pass (2026-12-07)
 - [x] `varanus-base` 0.4.0 built and published on `:Core` (0.4.0-1.1, 8dab289; 2026-12-08)
-- [ ] GitHub Action: poll linux-cachyos-bore + `CachyOS/linux` releases → update spec and the
+- [x] GitHub Action: poll linux-cachyos-bore + `CachyOS/linux` releases → update spec and the
       BORE patch (checked against linux-cachyos-bore's `b2sums`) → push → OBS builds
+      (`.github/workflows/kernel-bump.yml`, `tools/kernel-bump`, `tests/kernel-cachyos/prep-check.sh`;
+      decisions.md "kernel-cachyos bumps"; local runs 2026-12-09, docs/research/kernel-cachyos.md)
+  - [ ] First run on GitHub (workflow_dispatch): it should bump to cachyos-7.3.8-1 and push to
+        main; then OBS builds kernel-cachyos 7.3.8.1
+  - [ ] (user action) Settings → Actions → General: "Allow GitHub Actions to create and
+        approve pull requests", needed for the pull-request path
 - [ ] KMPs: nvidia-open, xpadneo, xone
 - [x] kernel-cachyos provides `kmod(ntsync.ko)` and `kmod(zram.ko)` (local build 2026-12-05)
 - [x] kernel-cachyos: `CONFIG_ZSWAP_DEFAULT_ON` unset (overlay, enforced)

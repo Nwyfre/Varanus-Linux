@@ -1,0 +1,149 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Bump kernel-cachyos/ to CachyOS's latest linux-cachyos-bore release: the CachyOS/linux
+# tag and asset digests in the spec, config.cachyos, and the BORE patch, each checked
+# against linux-cachyos-bore's .SRCINFO b2sums. Run by .github/workflows/kernel-bump.yml;
+# also runnable by hand. Needs gh (GH_TOKEN in CI), curl, b2sum.
+#   tools/kernel-bump            update kernel-cachyos/ in place (and add a .changes entry)
+#   tools/kernel-bump --check    only report what would change
+# Prints key=value lines (also appended to $GITHUB_OUTPUT when set):
+#   changed=0|1  old=<tag>  new=<tag>  series_change=0|1  review=<reason, empty if none>
+# Background: docs/decisions.md "kernel-cachyos bumps", .claude/rules/kernel.md.
+set -euo pipefail
+
+REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+DIR=$REPO/kernel-cachyos
+SPEC=$DIR/kernel-cachyos.spec
+LC=CachyOS/linux-cachyos
+KP=cachyos/kernel-patches
+check=0
+[ "${1:-}" = --check ] && check=1
+
+die() { echo "kernel-bump: $*" >&2; exit 1; }
+raw() { gh api -H "Accept: application/vnd.github.raw" "repos/$1/contents/$2?ref=$3"; }
+b2() { b2sum | cut -d' ' -f1; }
+out() { echo "$1"; [ -z "${GITHUB_OUTPUT:-}" ] || echo "$1" >>"$GITHUB_OUTPUT"; }
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+
+# --- Upstream: the newest linux-cachyos commit that touches linux-cachyos-bore/.
+lc_sha=$(gh api "repos/$LC/commits?path=linux-cachyos-bore&per_page=1" --jq '.[0].sha')
+raw "$LC" linux-cachyos-bore/.SRCINFO "$lc_sha" >"$tmp/SRCINFO"
+field() { sed -n "s/^\t$1 = //p" "$tmp/SRCINFO" | head -1; }
+mapfile -t sources < <(sed -n 's/^\tsource = //p' "$tmp/SRCINFO")
+mapfile -t sums < <(sed -n 's/^\tb2sums = //p' "$tmp/SRCINFO")
+[ ${#sources[@]} -eq ${#sums[@]} ] || die ".SRCINFO: ${#sources[@]} sources but ${#sums[@]} b2sums"
+pkgver=$(field pkgver) pkgrel=$(field pkgrel)
+new_tag="" config_sum="" bore_url="" bore_sum="" review=""
+for i in "${!sources[@]}"; do
+  s=${sources[$i]}
+  case $s in
+    https://github.com/CachyOS/linux/releases/download/*/*.tar.gz) new_tag=${s##*/}; new_tag=${new_tag%.tar.gz} ;;
+    https://github.com/CachyOS/linux/releases/download/*/*.tar.gz.asc) ;;
+    config) config_sum=${sums[$i]} ;;
+    https://raw.githubusercontent.com/cachyos/kernel-patches/master/*/sched/0001-bore-cachy.patch)
+      bore_url=$s bore_sum=${sums[$i]} ;;
+    *) review="${review:+$review; }new upstream source $s" ;;
+  esac
+done
+[ -n "$new_tag" ] && [ -n "$config_sum" ] && [ -n "$bore_url" ] || die ".SRCINFO at $lc_sha: tarball, config or BORE patch not found"
+[[ $new_tag =~ ^cachyos-([0-9]+\.[0-9]+)\.([0-9]+)-([0-9]+)$ ]] || die "unexpected tag $new_tag"
+new_series=${BASH_REMATCH[1]} new_kver=${BASH_REMATCH[1]}.${BASH_REMATCH[2]} new_rel=${BASH_REMATCH[3]}
+[ "$new_kver" = "$pkgver" ] || die "tag $new_tag doesn't match pkgver $pkgver"
+[ "$new_rel" = "$pkgrel" ] || review="${review:+$review; }tag release $new_rel differs from pkgrel $pkgrel"
+
+# --- Current state in kernel-cachyos/.
+old_tag=$(sed -n 's/^%define cachy_tag //p' "$SPEC")
+old_series=$(sed -n 's/^%define kver \([0-9]*\.[0-9]*\).*/\1/p' "$SPEC")
+old_lc_sha=$(sed -n '3s|.*/linux-cachyos/blob/\([0-9a-f]*\)/.*|\1|p' "$DIR/config.cachyos")
+[ -n "$old_tag" ] && [ -n "$old_lc_sha" ] || die "can't read the current tag or config source from kernel-cachyos/"
+
+# --- config.cachyos: linux-cachyos-bore's config, checked against its b2sum.
+raw "$LC" linux-cachyos-bore/config "$lc_sha" >"$tmp/config"
+[ "$(b2 <"$tmp/config")" = "$config_sum" ] || die "config at $lc_sha doesn't match .SRCINFO's b2sum"
+{
+  echo "# SPDX-License-Identifier: GPL-2.0-only"
+  echo "# CachyOS base kernel config, unmodified below these 3 lines. Varanus changes: config.varanus."
+  echo "# Source: https://github.com/$LC/blob/$lc_sha/linux-cachyos-bore/config"
+  cat "$tmp/config"
+} >"$tmp/config.cachyos"
+config_changed=0
+cmp -s <(tail -n +4 "$DIR/config.cachyos") "$tmp/config" || config_changed=1
+
+# --- BORE patch: kernel-patches tracks master, so pin the newest commit whose file
+# matches .SRCINFO's b2sum.
+bore_path=${bore_url#https://raw.githubusercontent.com/cachyos/kernel-patches/master/}
+kp_sha=""
+for sha in $(gh api "repos/$KP/commits?path=$bore_path&per_page=30" --jq '.[].sha'); do
+  raw "$KP" "$bore_path" "$sha" >"$tmp/bore"
+  if [ "$(b2 <"$tmp/bore")" = "$bore_sum" ]; then kp_sha=$sha; break; fi
+done
+[ -n "$kp_sha" ] || die "no kernel-patches commit of $bore_path matches .SRCINFO's b2sum"
+PATCH=$DIR/0008-sched-bore-cachy.patch
+{
+  echo "SPDX-License-Identifier: GPL-2.0-only"
+  echo "Origin: https://github.com/cachyos/kernel-patches/blob/$kp_sha/$bore_path (b2sum matches linux-cachyos-bore $pkgver-$pkgrel)"
+  sed -n 3p "$PATCH"
+  echo
+  cat "$tmp/bore"
+} >"$tmp/bore.patch"
+bore_changed=0
+cmp -s <(tail -n +5 "$PATCH") "$tmp/bore" || bore_changed=1
+
+# --- Did linux-cachyos-bore's PKGBUILD change beyond versions and checksums? Then its
+# prepare() may apply something we must mirror by hand (.claude/rules/kernel.md).
+strip() { sed -e '/^b2sums=(/,/)/d' -e '/^\(pkgver\|pkgrel\|_minor\|_major\|_rcver\|_tagrel\)=/d'; }
+if ! diff -q <(raw "$LC" linux-cachyos-bore/PKGBUILD "$old_lc_sha" | strip) \
+             <(raw "$LC" linux-cachyos-bore/PKGBUILD "$lc_sha" | strip) >/dev/null; then
+  review="${review:+$review; }linux-cachyos-bore/PKGBUILD changed beyond versions and checksums (${old_lc_sha:0:8}..${lc_sha:0:8})"
+fi
+
+# A new linux-cachyos commit alone (e.g. another kernel's package) changes nothing here.
+changed=0
+if [ "$new_tag" != "$old_tag" ] || [ $config_changed = 1 ] || [ $bore_changed = 1 ]; then
+  changed=1
+fi
+series_change=0
+[ "$new_series" = "$old_series" ] || series_change=1
+
+if [ $changed = 1 ] && [ $check = 0 ]; then
+  # Asset digests from the release API (no 270 MB download); OBS checks them server-side.
+  digest() {
+    gh api "repos/CachyOS/linux/releases/tags/$new_tag" --jq ".assets[] | select(.name == \"$1\") | .digest"
+  }
+  d_tar=$(digest "$new_tag.tar.gz") d_asc=$(digest "$new_tag.tar.gz.asc")
+  [[ $d_tar == sha256:* && $d_asc == sha256:* ]] || die "release $new_tag: missing asset digests"
+  # The first two #!RemoteAsset lines belong to Source0 (tarball) and Source1 (.asc).
+  awk -v t="$d_tar" -v a="$d_asc" '
+    /^#!RemoteAsset: sha256:/ { n++; if (n == 1) $0 = "#!RemoteAsset: " t; else if (n == 2) $0 = "#!RemoteAsset: " a }
+    { print }' "$SPEC" >"$tmp/spec"
+  sed -i -e "s/^%define cachy_tag .*/%define cachy_tag $new_tag/" \
+         -e "s/^%define kver .*/%define kver $new_kver/" \
+         -e "s/^%define cachy_rel .*/%define cachy_rel $new_rel/" "$tmp/spec"
+  cat "$tmp/spec" >"$SPEC"
+  cp "$tmp/config.cachyos" "$DIR/config.cachyos"
+  cp "$tmp/bore.patch" "$PATCH"
+
+  author=${CHANGES_AUTHOR:-"$(git -C "$REPO" config user.name) <$(git -C "$REPO" config user.email)>"}
+  {
+    echo "-------------------------------------------------------------------"
+    echo "$(LC_ALL=C date -u '+%a %b %e %H:%M:%S UTC %Y') - $author"
+    echo
+    if [ "$new_tag" != "$old_tag" ]; then
+      echo "- Update to CachyOS $new_kver-$new_rel (CachyOS/linux $new_tag,"
+      echo "  linux-cachyos-bore ${lc_sha:0:12})"
+    else
+      echo "- Sync with linux-cachyos-bore ${lc_sha:0:12}"
+    fi
+    [ $config_changed = 0 ] || echo "  * config.cachyos: linux-cachyos-bore's config at ${lc_sha:0:12}"
+    [ $bore_changed = 0 ] || echo "  * 0008-sched-bore-cachy.patch: kernel-patches ${kp_sha:0:12}"
+    echo
+    cat "$DIR/kernel-cachyos.changes"
+  } >"$tmp/changes"
+  cat "$tmp/changes" >"$DIR/kernel-cachyos.changes"
+fi
+
+out "changed=$changed"
+out "old=$old_tag"
+out "new=$new_tag"
+out "series_change=$series_change"
+out "review=$review"
