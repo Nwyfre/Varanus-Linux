@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-gaming
-Version:        0.3.0
+Version:        0.4.0
 Release:        0
 Summary:        Varanus Linux gaming packages
 License:        MIT
@@ -44,20 +44,32 @@ Requires:       (ananicy-cpp if varanus-needs-x86-64-v3-cpu)
 #   Mesa-libGL1/EGL1, libpulse0 and pipewire-alsa -32bit (wine-staging-32bit's
 #   Recommends; 32-bit games need them for OpenGL and sound, and pipewire-alsa-32bit
 #   covers alsa-plugins-32bit's role).
+# - 32-bit GPU parts that nothing pulls with Recommends off (decisions.md "GPU drivers"):
+#   steam only pairs the radeon and intel 32-bit Vulkan drivers with the 64-bit ones, not
+#   NVK (varanus-base requires libvulkan_nouveau), and Mesa-vulkan-anti-lag-32bit is
+#   libvulkan_radeon-32bit's Recommends.
+# - Lutris's Recommends (docs/research/gaming-recommends.md): ca-certificates-steamtricks
+#   links /etc/ssl/certs/ca-certificates.crt, the CA path proprietary binaries expect;
+#   the AppIndicator typelib gives Lutris its tray icon on Wayland.
 # - Tools: gamescope, mangohud (64- and 32-bit), vkbasalt (64-bit only in Tumbleweed),
-#   goverlay, and lact. varanus-settings' preset enables lactd.service; users must be
+#   goverlay with vkSumi (its Recommends; without it GOverlay offers to download the
+#   layer into ~/.local), and lact. varanus-settings' preset enables lactd.service; users must be
 #   in the "lact" group to change GPU settings.
 Requires:       (selinux-policy-targeted-gaming if selinux-policy-targeted)
+Requires:       (typelib-1_0-AppIndicator3-0_1 or typelib-1_0-AyatanaAppIndicator3-0_1)
 Requires:       Bottles
 Requires:       Mesa-libEGL1-32bit
 Requires:       Mesa-libGL1-32bit
+Requires:       Mesa-vulkan-anti-lag-32bit
 Requires:       ProtonPlus
 Requires:       ananicy-rules-cachyos
+Requires:       ca-certificates-steamtricks
 Requires:       game-devices-udev
 Requires:       gamescope
 Requires:       goverlay
 Requires:       lact
 Requires:       libpulse0-32bit
+Requires:       libvulkan_nouveau-32bit
 Requires:       lutris
 Requires:       mangohud
 Requires:       mangohud-32bit
@@ -67,6 +79,7 @@ Requires:       steam
 Requires:       steam-devices
 Requires:       varanus-base
 Requires:       varanus-needs-x86-64-v3-cpu
+Requires:       vkSumi
 Requires:       vkbasalt
 Requires:       wine-gecko
 Requires:       wine-mono
@@ -86,7 +99,8 @@ on top of varanus-base:
 and the gaming software that Tumbleweed ships: Steam (with its controller udev
 rules), Lutris, ProtonPlus, Wine
 (staging, with Gecko, Mono and the 32-bit libraries games need), winetricks,
-protontricks, gamescope, MangoHud, vkBasalt, GOverlay and LACT.
+protontricks, gamescope, MangoHud, vkBasalt, GOverlay (with vkSumi) and LACT,
+plus the 32-bit NVK Vulkan driver and AMD anti-lag layer.
 
 %prep
 cp %{SOURCE0} .

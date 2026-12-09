@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-base
-Version:        0.4.0
+Version:        0.5.0
 Release:        0
 Summary:        Varanus Linux essential packages
 License:        MIT
@@ -39,7 +39,18 @@ Source0:        LICENSE
 #   SOF audio firmware. CPU microcode is pulled in with the kernel, but require it
 #   so it can't go missing. When Tumbleweed adds or renames a subpackage, update
 #   this list (tools/tw-pkg search kernel-firmware).
+# - GPU drivers (docs/decisions.md "GPU drivers"): the hardware Vulkan drivers only
+#   Supplement "kernel-default and modalias(...)", Mesa-libva only Supplements Mesa and
+#   intel-media-driver has plain modalias Supplements, so without these Requires a system
+#   has lavapipe (CPU Vulkan) and no hardware video decode. NVK (libvulkan_nouveau) is
+#   for NVIDIA GPUs without the proprietary driver; Mesa-vulkan-anti-lag is what
+#   libvulkan_radeon Recommends (docs/research/gpu-drivers.md).
+# - libinput-udev: libinput10 only Recommends its udev rules (device groups, touchpad
+#   fuzz), which gamescope and every Wayland compositor use.
+Requires:       Mesa-libva
+Requires:       Mesa-vulkan-anti-lag
 Requires:       gamemode
+Requires:       intel-media-driver
 Requires:       kernel-firmware-amdgpu
 Requires:       kernel-firmware-ath10k
 Requires:       kernel-firmware-ath11k
@@ -67,6 +78,10 @@ Requires:       kernel-firmware-ueagle
 Requires:       kernel-firmware-usb-network
 Requires:       libgamemode.so.0
 Requires:       libgamemodeauto.so.0
+Requires:       libinput-udev
+Requires:       libvulkan_intel
+Requires:       libvulkan_nouveau
+Requires:       libvulkan_radeon
 Requires:       pipewire
 Requires:       pipewire-alsa
 Requires:       pipewire-pulseaudio
@@ -89,6 +104,8 @@ Varanus ignores Recommends and installs no patterns:
 - varanus-secureboot, which helps enroll kernel signing keys for Secure Boot
 - Firmware for desktop and laptop hardware (GPUs, Wi-Fi, Bluetooth, audio) and
   CPU microcode
+- Vulkan drivers for AMD, Intel and NVIDIA (NVK) GPUs, and VA-API drivers for
+  hardware video decoding and encoding
 
 %prep
 cp %{SOURCE0} .

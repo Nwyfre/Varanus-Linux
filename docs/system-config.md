@@ -40,14 +40,18 @@ Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
   with SELinux, all Recommends upstream), winetricks, protontricks. Proton comes from
   Steam or ProtonPlus; no Proton RPM
 - Tools: gamescope, MangoHud, GameMode, vkBasalt, GOverlay (64- and 32-bit where they apply)
-- Graphics: Mesa + Vulkan for AMD/Intel (64- and 32-bit), LACT (`lactd.service`)
+- Graphics: Mesa, Vulkan for AMD, Intel and NVIDIA via NVK (64- and 32-bit), the AMD
+  anti-lag layer, VA-API (Mesa-libva, intel-media-driver), all required by varanus-base
+  0.5.0 / varanus-gaming 0.4.0 (decisions.md "GPU drivers"); LACT (`lactd.service`)
 - Firmware and CPU microcode: required by varanus-base (decisions.md "Firmware")
 - Controllers: steam-devices and game-devices-udev (ours, `:Gaming`, without the Stadia
   flashing rules), both required by varanus-gaming (docs/research/game-devices-udev.md);
   xpadneo/xone KMPs built for kernel-cachyos
 - Flatpak with Flathub preconfigured. From Flathub: OBS Studio, Discord
-- Audit: promote truly needed Recommends (e.g. 32-bit Vulkan for Steam) to Requires,
-  because recommends are off
+- [x] Recommends audit (2026-12-09, docs/research/gaming-recommends.md): varanus-gaming
+  0.4.0 adds ca-certificates-steamtricks, the AppIndicator typelib (Lutris) and vkSumi
+  (GOverlay); varanus-base 0.5.0 adds libinput-udev. GTK/WebKit desktop Recommends (gvfs,
+  udisks2, xdg-desktop-portal-gtk, fonts) are left to `varanus-desktop-kde`
 
 ## First-boot helper (standalone, not KDE-specific)
 - Opt-in: Packman (codecs), NVIDIA repo + driver. Neither can be built or bundled on public OBS

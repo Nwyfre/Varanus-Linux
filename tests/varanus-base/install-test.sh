@@ -52,5 +52,11 @@ new=$(zypper -n -q se -t package 'kernel-firmware-*' | awk -F'|' 'NR>2{gsub(/ /,
     rpm -q "$p" >/dev/null || echo "$p"
   done)
 check "no kernel-firmware subpackage left out by accident${new:+: $new}" test -z "$new"
+# GPU drivers (docs/decisions.md "GPU drivers"): this container has no kernel, so no
+# Supplements can fire; everything below comes from varanus-base's Requires.
+for p in libvulkan_radeon libvulkan_intel libvulkan_nouveau Mesa-vulkan-anti-lag \
+         Mesa-libva intel-media-driver libinput-udev; do
+  check "$p installed" installed "$p"
+done
 check "rpm -V clean" rpm -V varanus-base
 exit $fail

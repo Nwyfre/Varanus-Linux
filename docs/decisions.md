@@ -412,6 +412,22 @@ installed systems keep matched firmware via a `zypper inr` unit; smallest, but s
 hardware has none until it runs).
 Verified 2026-12-07: container experiment, docs/research/firmware.md.
 
+### GPU drivers: varanus-base Requires the Vulkan and VA-API drivers, NVK included (2026-12-09)
+`varanus-base` (0.5.0) Requires `libvulkan_radeon`, `libvulkan_intel`, `libvulkan_nouveau`
+(NVK), `Mesa-vulkan-anti-lag`, `Mesa-libva` and `intel-media-driver`, about 121 MiB installed.
+`varanus-gaming` (0.4.0) adds `libvulkan_nouveau-32bit` and `Mesa-vulkan-anti-lag-32bit`;
+steam and wine-staging-32bit already pull the 32-bit radeon and intel drivers once the
+64-bit ones are installed.
+Reason: with onlyRequires, the hardware Vulkan driver arrives only in the transaction that
+installs kernel-default on matching hardware, and the VA-API drivers never do. A KIWI image
+or a swapped-in GPU would get lavapipe (CPU Vulkan) only.
+Alternatives considered: Vulkan only, VA-API later (no hardware video decode/encode for
+Remote Play or browsers); radeon and intel only, like stock Tumbleweed (NVIDIA users without
+the proprietary driver would get lavapipe); an image-only package list (systems moved from
+Tumbleweed and swapped-in GPUs stay without).
+Verified 2026-12-09: container experiment, docs/research/gpu-drivers.md. The rest of the
+gaming Recommends audit: docs/research/gaming-recommends.md.
+
 ## Open
 - Installer: Calamares (we'd package it) or Agama. Either must queue the MOK cert
   (see "kernel-cachyos MOK enrollment").

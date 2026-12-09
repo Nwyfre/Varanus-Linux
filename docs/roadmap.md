@@ -3,14 +3,8 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Recommends audit for gaming packages (Phase 2; /tw-pkg): for each package
-   `varanus-gaming` and `varanus-base` require (steam, lutris, wine-staging, gamescope,
-   mangohud, Bottles, ProtonPlus, lact, ...), list its Recommends and decide which must
-   become `Requires:` in our meta packages (Varanus runs with `solver.onlyRequires`).
-   Record in docs/research/, bump and rebuild the meta packages, rerun
-   `tests/varanus-gaming/install-test.sh`.
-2. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
-3. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
+1. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
+2. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
    in Tumbleweed, consider dropping `obs/kernel.prjconf`.
 
 ## Phase 0: Setup
@@ -168,7 +162,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
         decisions.md "CPU check" 4., docs/research/cpu-check.md "KIWI images")
   - [ ] ISO check, with the installer decision
 - [ ] "Unpattern" helper for existing Tumbleweed users
-- [ ] Recommends audit for gaming packages
+- [x] Recommends audit for gaming packages (2026-12-09, docs/research/gaming-recommends.md):
+      varanus-base 0.5.0 requires the GPU drivers (decisions.md "GPU drivers",
+      docs/research/gpu-drivers.md) and libinput-udev; varanus-gaming 0.4.0 adds the needed
+      Recommends. Local builds and both install tests pass (all 3 gaming orders)
 
 ## Phase 3: Gaming
 - [x] ananicy-cpp 1.2.0 (BPF listener, glibc 2.42 header patch from upstream) and
@@ -212,7 +209,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       `:Core/x86_64_v3` to inherit the v3 Optflags; i586 at baseline
 
 ## Phase 5: Images + release
-- [ ] varanus-desktop-kde, branding, release package
+- [ ] varanus-desktop-kde, branding, release package. Decide the GTK/WebKit desktop
+      Recommends left out of the gaming audit (docs/research/gaming-recommends.md)
 - [ ] Installer decision (Calamares vs Agama)
 - [ ] Installer: queue the kernel-cachyos MOK cert with the user's new password and explain
       MokManager (decisions.md "kernel-cachyos MOK enrollment")

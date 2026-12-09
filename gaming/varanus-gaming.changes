@@ -1,4 +1,14 @@
 -------------------------------------------------------------------
+Wed Dec  9 14:01:25 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.4.0:
+  * Require the Recommends that the audit found needed:
+    ca-certificates-steamtricks and the AppIndicator typelib
+    (lutris), vkSumi (goverlay)
+  * Require libvulkan_nouveau-32bit and Mesa-vulkan-anti-lag-32bit
+    to match varanus-base 0.5.0's GPU drivers
+
+-------------------------------------------------------------------
 Tue Dec  8 19:10:29 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.3.0:

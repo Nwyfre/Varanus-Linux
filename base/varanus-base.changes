@@ -1,4 +1,14 @@
 -------------------------------------------------------------------
+Wed Dec  9 14:01:25 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.5.0:
+  * Require the GPU drivers that only come through Supplements,
+    which solver.onlyRequires ignores: libvulkan_radeon,
+    libvulkan_intel, libvulkan_nouveau (NVK), Mesa-vulkan-anti-lag,
+    Mesa-libva and intel-media-driver
+  * Require libinput-udev (only recommended by libinput10)
+
+-------------------------------------------------------------------
 Mon Dec  7 21:43:28 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.4.0:
