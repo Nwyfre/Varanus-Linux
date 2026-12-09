@@ -72,7 +72,7 @@ satisfied, even on a v3 CPU: tested); no gate.
 Kernel alternatives considered: carry a patched `pesign-obs-integration` in our OBS
 project (rejected: a fork of the Secure Boot signing tool to maintain); keep the unsigned
 `x86_64_v3` kernel (rejected: doesn't boot under Secure Boot). Revisit once upstream
-`pesign-obs-integration` handles `x86_64_v3` (to be reported).
+`pesign-obs-integration` handles `x86_64_v3` (reported: https://github.com/openSUSE/pesign-obs-integration/issues/92).
 Open: KIWI images from an `x86_64_v3` repository.
 Changed 2026-12-08: was "`%pretrans` gate now, RPM arch `x86_64_v3` probed later". The OBS
 probe and the marker test settled it.

@@ -332,6 +332,18 @@ Rerun (2026-12-06): `kernel-cachyos-7.3.7.2-3.1` (uname `7.3.7-3-cachyos`), buil
 
 LoadPin is gone from the LSM list, and lockdown loads first (`SECURITY_LOCKDOWN_LSM_EARLY`).
 
+Rerun (2026-12-09): `kernel-cachyos-7.3.7.2-6.2` (uname `7.3.7-6-cachyos`), the first build
+with `Requires(pre): varanus-cpu-check` and the RPM arch exception (decisions.md "CPU
+check": built as `x86_64`, still `-march=x86-64-v3`). Same image and commands; both tests
+now add the `:Core` `x86_64_v3` repository for `varanus-cpu-check`.
+
+| Test | Result |
+|---|---|
+| `signing-check.sh` | 0 fails: 6595 modules signed and `.ko.zst`, vmlinuz verifies against the shipped cert |
+| `install-test.sh` (container, `--no-recommends`) | 0 fails: install, dracut, KMP built against `kernel-cachyos-devel`, ksym() Requires resolve, clean removal |
+| `vm-boot-test.sh`, no Secure Boot | 0 fails: boots by default, running, untainted, lockdown none, BORE, SELinux enforcing |
+| `vm-boot-test.sh`, Secure Boot (MS keys) | 0 fails: cert queued and enrolled through MokManager, boots by default, lockdown integrity, untainted |
+
 ## Still to verify
 - Booting on hardware, with and without Secure Boot.
 - sdboot and grub2-bls images (Tumbleweed offers both; tested only classic GRUB2).

@@ -3,19 +3,14 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Apply `obs/kernel.prjconf` (user OK): `tools/tw osc meta prjconf -F obs/kernel.prjconf
-   home:johnny_swingdice:Varanus:Kernel`, check `_buildconfig` ends with
-   `Target: x86_64-linux`, then `osc rebuild` kernel-cachyos (about 40 min + signing).
-   Check: RPMs are `x86_64`, and `pesign -S` finds a signature on vmlinuz. Then the VM
-   test: install, boot entries, `kernel-cachyos-devel`.
-2. Report to pesign-obs-integration upstream: bare `%ifarch x86_64` and no `--target` on
-   the inner rpmbuild break `x86_64_v3` builds (docs/research/cpu-check.md).
-3. KIWI check: an image build from the `x86_64_v3` repositories picks up the v3 packages.
-4. (user action) Boot kernel-cachyos on hardware, with and without Secure Boot.
-
-> CPU-check hard gate is live on OBS (2026-12-08; docs/research/cpu-check.md "On OBS"):
-> prjconf and marker applied, ananicy-cpp and the marker publish as `x86_64_v3`, and
-> varanus-gaming resolves on v3 and gives the readable error on `arch = x86_64`.
+1. KIWI check (/experiment; `images/` is still empty): a minimal kiwi-ng description with
+   the `:Core` and `:Gaming` `x86_64_v3` repositories that installs `varanus-gaming`. Check
+   that the image gets `ananicy-cpp` and the marker as `x86_64_v3` RPMs: kiwi drives zypper
+   in a chroot and may set its own arch, which could hide them. Record in
+   docs/research/cpu-check.md; settles decisions.md "CPU check" Open.
+2. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
+3. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
+   in Tumbleweed, consider dropping `obs/kernel.prjconf`.
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -159,9 +154,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
   - [x] kernel-cachyos as `x86_64_v3` on OBS (7.3.7.2-6.1, 2026-12-08): pesign-obs-integration
         drops the PE signature and the arch. Decided: kernel stays `x86_64`
         (decisions.md "CPU check"; `obs/kernel.prjconf`, local queryconfig passes)
-  - [ ] Apply `obs/kernel.prjconf`, rebuild, confirm signed `x86_64` kernel; VM check of
-        install, boot entries and `kernel-cachyos-devel`
-  - [ ] Report the `x86_64_v3` bug to pesign-obs-integration upstream
+  - [x] `obs/kernel.prjconf` applied; 7.3.7.2-6.2 is `x86_64`, PE-signed, still
+        `-march=x86-64-v3` (2026-12-09)
+  - [x] 7.3.7.2-6.2: signing check, install + KMP test and VM boot (with and without Secure
+        Boot) all pass (2026-12-09, docs/research/kernel-cachyos.md "VM boot test")
+  - [x] Reported the `x86_64_v3` bug upstream: https://github.com/openSUSE/pesign-obs-integration/issues/92 (2026-12-09). When it's fixed in
+        Tumbleweed, revisit `obs/kernel.prjconf` (decisions.md "CPU check")
   - [x] Meta packages: `varanus-gaming` 0.3.0 requires the marker and
         `(ananicy-cpp if varanus-needs-x86-64-v3-cpu)` (local build passes, 2026-12-08)
   - [ ] KIWI: an image build from the `x86_64_v3` repositories still picks up the v3 packages

@@ -203,10 +203,13 @@ x86_64_v3 x86_64 kernel-cachyos-7.3.7.2-6.1.x86_64.rpm`, extract `vmlinuz`, then
 - Cause: `pesign-repackage.spec.in` tests a bare `%ifarch %ix86 x86_64 ...` for
   `BuildRequires: pesign` (line 34) and for PE signature injection (line 234). With
   target `x86_64_v3` neither matches (see "Build settings in the prjconf").
+- Reported upstream 2026-12-09: https://github.com/openSUSE/pesign-obs-integration/issues/92
 - Fix chosen: `obs/kernel.prjconf` sets `Target: x86_64-linux` for `:Kernel`
   (decisions.md "CPU check"). Local check: obs-build's `queryconfig target` on
   tumbleweed.conf + core.prjconf + kernel.prjconf gives `x86_64-linux` (core alone:
-  `x86_64_v3-linux`). Not yet confirmed on OBS.
+  `x86_64_v3-linux`). Confirmed on OBS (7.3.7.2-6.2, 2026-12-09): "build target is
+  x86_64-linux", compile lines still `-march=x86-64-v3`, RPMs `x86_64`, and vmlinuz has a
+  PE signature (`pesign -S` and `sbverify --list`: signer "home:johnny_swingdice OBS Project").
 - Unverified: whether this vmlinuz still boots without Secure Boot (trailing data after
   the PE image). Not tested; the x86_64 rebuild replaces it.
 
