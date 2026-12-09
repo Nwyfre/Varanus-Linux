@@ -11,6 +11,12 @@ paths:
   the installed system matches what `varanus-base` + the desktop package require.
 - The ISO must check for x86-64-v3 (`/lib64/ld-linux-x86-64.so.2 --help` lists
   supported glibc-hwcaps) and refuse unsupported CPUs with a clear message.
+- The v3 packages (arch `x86_64_v3`) install only when kiwi runs without
+  `--target-arch` on a v3+ CPU: the `:Images` repository isn't named `x86_64_v3` and its
+  prjconf has `Constraint: hardware:cpu:flag x86-64-v3` (decisions.md "CPU check", 4.).
+- With `onlyRequired`, list `systemd` and `udev` explicitly (else the solver picks
+  `systemd-mini`, which fails), and put `ca-certificates-mozilla` in the bootstrap for
+  https repositories.
 - No Packman or NVIDIA blob content; the first-boot helper offers them as opt-in.
 - Changes must pass the QEMU boot test before `osc release` into `:Release`.
 - Validate locally with `tools/tw kiwi-ng ... ` where feasible; heavy image builds run on OBS.

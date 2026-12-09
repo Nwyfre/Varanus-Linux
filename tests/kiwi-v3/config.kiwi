@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Minimal KIWI description for tests/kiwi-v3/test.sh: does kiwi-ng install the
+     x86_64_v3 RPMs from the Varanus :Core and :Gaming repositories? Not an image we ship. -->
+<image schemaversion="8.5" name="varanus-kiwi-v3-test">
+  <description type="system">
+    <author>Apeirux Studio LLC</author>
+    <contact>none</contact>
+    <specification>Test root for the x86_64_v3 repositories</specification>
+  </description>
+  <profiles>
+    <profile name="full" description="varanus-gaming and all it requires"/>
+    <profile name="light" description="only the x86_64_v3 packages"/>
+  </profiles>
+  <preferences>
+    <version>0.0.1</version>
+    <packagemanager>zypper</packagemanager>
+    <locale>en_US</locale>
+    <rpm-check-signatures>false</rpm-check-signatures>
+    <type image="tbz"/>
+  </preferences>
+  <repository type="rpm-md" alias="tw-oss">
+    <source path="https://download.opensuse.org/tumbleweed/repo/oss"/>
+  </repository>
+  <repository type="rpm-md" alias="tw-non-oss">
+    <source path="https://download.opensuse.org/tumbleweed/repo/non-oss"/>
+  </repository>
+  <repository type="rpm-md" alias="varanus-core">
+    <source path="https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Core/x86_64_v3"/>
+  </repository>
+  <repository type="rpm-md" alias="varanus-gaming">
+    <source path="https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:/Gaming/x86_64_v3"/>
+  </repository>
+  <packages type="bootstrap">
+    <package name="filesystem"/>
+    <package name="glibc"/>
+    <!-- for the https repositories in the chroot (system) phase -->
+    <package name="ca-certificates-mozilla"/>
+  </packages>
+  <packages type="image" patternType="onlyRequired" profiles="full">
+    <package name="varanus-gaming"/>
+    <!-- else onlyRequired picks systemd-mini/udev-mini (build roots only) -->
+    <package name="systemd"/>
+    <package name="udev"/>
+  </packages>
+  <packages type="image" patternType="onlyRequired" profiles="light">
+    <package name="varanus-needs-x86-64-v3-cpu"/>
+    <package name="ananicy-cpp"/>
+  </packages>
+</image>

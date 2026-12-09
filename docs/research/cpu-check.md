@@ -213,7 +213,50 @@ x86_64_v3 x86_64 kernel-cachyos-7.3.7.2-6.1.x86_64.rpm`, extract `vmlinuz`, then
 - Unverified: whether this vmlinuz still boots without Secure Boot (trailing data after
   the PE image). Not tested; the x86_64 rebuild replaces it.
 
+## KIWI images from the `x86_64_v3` repositories (2026-12-09, local kiwi-ng)
+Run: `docker run --rm --privileged -v "$PWD/tests/kiwi-v3:/t:ro" opensuse/tumbleweed bash /t/test.sh`
+(`--privileged`: kiwi bind-mounts /dev, /proc and /sys into the image root). kiwi-ng
+10.3.11, host loader: x86-64-v3 supported (no v4). `tests/kiwi-v3/config.kiwi` uses
+Tumbleweed oss + non-oss and the published `:Core` and `:Gaming` `x86_64_v3` repositories,
+`patternType="onlyRequired"`, and runs `kiwi-ng system prepare` for each case.
+
+| Case | Result |
+|---|---|
+| K1: profile `full` (`varanus-gaming`), no `--target-arch` | ok; `varanus-gaming.noarch`, `varanus-needs-x86-64-v3-cpu.x86_64_v3`, `ananicy-cpp.x86_64_v3` (2 `x86_64_v3` + 887 `x86_64` RPMs in the root) |
+| K2: profile `light` (marker + `ananicy-cpp`), `--target-arch x86_64` | fails: "No provider of 'ananicy-cpp' found.", same for the marker |
+| K3: profile `light`, `--target-arch x86_64_v3` | ok; both installed as `x86_64_v3` |
+
+- kiwi writes its own zypp config (`ZYPP_CONF`, `kiwi/repository/zypper.py`) and sets
+  `arch` in it only when given `--target-arch`. Without it, libzypp detects the arch from
+  the CPU the build runs on, as on an installed system, so the v3 packages install on a v3+
+  host. `--target-arch x86_64` hides them, the same gate as on a CPU below v3 (K2).
+- Build setup found along the way: under `onlyRequired`, kiwi's system phase picks
+  `systemd-mini`/`udev-mini` (uninstallable outside build roots: "nothing provides
+  'this-is-only-for-build-envs'") unless the image lists `systemd` and `udev`. The bootstrap
+  needs `ca-certificates-mozilla` for https repositories in the chroot phase. Our real image
+  descriptions need both.
+- Read in obs-build (build 20260901, `build-recipe-kiwi`), not tested on OBS: the recipe
+  passes `--target-arch` (and runs `kiwi-ng system crossprepare` first) only when the
+  build target is not native. On an x86_64 worker native means `x86_64:i686:i586:i486:i386`
+  (`extend_build_arch`), so the `Target: x86_64_v3-linux` from `obs/core.prjconf` would put
+  an image through the cross path with `arch = x86_64_v3` (K3 suggests the packages
+  would still install; crossprepare itself not tested). core.prjconf sets that Target only
+  for a repository named `x86_64_v3`, so an image repository with another name gets no
+  Target and kiwi uses the worker's own arch.
+- Inferred from OBS sources (`BSSched/BuildJob/KiwiImage.pm`, perl-BSSolv), not tested:
+  the scheduler expands image packages in a BSSolv pool without an arch policy, so
+  `x86_64_v3` binaries should be accepted for an `x86_64` image job. Then kiwi's zypper on
+  the worker hides them unless the worker CPU is v3+, so image builds need
+  `Constraint: hardware:cpu:flag x86-64-v3` as well.
+- Not tested: an image build on OBS.
+
 ## Sources
 - `rpm --showrc` and `/usr/lib/rpm/rpmrc` in the container (arch_compat for x86_64_v2/3/4).
 - `/var/log/zypper.log` (Arch.cc `_autoDetectSystemArchitecture`).
 - `tools/tw-pkg info patterns-glibc-hwcaps-x86_64_v3` (20230201-3.7).
+- kiwi-ng 10.3.11 in the tools container: `kiwi/repository/zypper.py` (`_target_arch`
+  → zypp `arch`), `kiwi/system/prepare.py`.
+- obs-build 20260901: `/usr/lib/build/build-recipe-kiwi` (`--target-arch`, `crossprepare`),
+  `/usr/lib/build/common_functions` (`check_native_arch`, `extend_build_arch`).
+- https://github.com/openSUSE/open-build-service/blob/master/src/backend/BSSched/BuildJob/KiwiImage.pm
+  and https://github.com/openSUSE/perl-BSSolv/blob/master/BSSolv.xs (no `setarch` on the pool), read 2026-12-09.
