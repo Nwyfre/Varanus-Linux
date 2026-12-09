@@ -3,22 +3,11 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> In progress: kernel-bump workflow run 48350845769 (workflow_dispatch, started
-> 2026-12-09 16:34 UTC) was still in its bump step at handoff. The local bump to 7.3.8-1 was
-> reverted on purpose so this run makes it. The handoff commit (9c1da29) moved main after the
-> run's checkout, so its final `git push origin HEAD:main` is likely rejected
-> (non-fast-forward). Fix: in kernel-bump.yml, `git pull --rebase origin main` before the
-> push to main (the bump touches only kernel-cachyos/), then rerun with `gh workflow run kernel-bump.yml`.
-1. Check the first kernel-bump run (`gh run view 48350845769`): it should push
-   "feat(kernel-cachyos): update to cachyos-7.3.8-1" to main, then OBS builds
-   kernel-cachyos 7.3.8.1 (`tools/tw osc results home:johnny_swingdice:Varanus:Kernel kernel-cachyos`).
-   If a step failed, read its log (`gh run view --log-failed`) and fix the workflow or script.
-   On success, tick the "First run on GitHub" item in Phase 1.
-2. (user action) Boot kernel-cachyos 7.3.7.2-6.2 on hardware, with and without Secure Boot.
+1. (user action) Boot kernel-cachyos 7.3.8.1-1.1 on hardware, with and without Secure Boot.
    On that boot, also check that `vulkaninfo --summary` (from vulkan-tools, not installed by
    default) shows the hardware driver, not lavapipe
    (varanus-base 0.5.0, decisions.md "GPU drivers").
-3. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
+2. Upstream issue https://github.com/openSUSE/pesign-obs-integration/issues/92: when fixed
    in Tumbleweed, consider dropping `obs/kernel.prjconf`.
 
 ## Phase 0: Setup
@@ -118,8 +107,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       BORE patch (checked against linux-cachyos-bore's `b2sums`) → push → OBS builds
       (`.github/workflows/kernel-bump.yml`, `tools/kernel-bump`, `tests/kernel-cachyos/prep-check.sh`;
       decisions.md "kernel-cachyos bumps"; local runs 2026-12-09, docs/research/kernel-cachyos.md)
-  - [ ] First run on GitHub (workflow_dispatch): it should bump to cachyos-7.3.8-1 and push to
-        main; then OBS builds kernel-cachyos 7.3.8.1
+  - [x] First run on GitHub (workflow_dispatch): run 48351407509 bumped to cachyos-7.3.8-1,
+        passed the %prep check and pushed d7c73cc to main; the OBS webhook got 200 (2026-12-09).
+        Run 48350845769 before it failed on a non-fast-forward push (main moved after checkout);
+        the commit step now runs `git pull --rebase origin main` before pushing
+  - [x] OBS built and published kernel-cachyos 7.3.8.1-1.1 from d7c73cc (r7, 2026-12-09)
   - [ ] (user action) Settings → Actions → General: "Allow GitHub Actions to create and
         approve pull requests", needed for the pull-request path
 - [ ] KMPs: nvidia-open, xpadneo, xone

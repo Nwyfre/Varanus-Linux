@@ -71,6 +71,8 @@ jobs:
           [ -z "$REVIEW" ] || reasons+=("$REVIEW")
           if [ ${#reasons[@]} -eq 0 ]; then
             git commit -q -m "$msg" -m "Automated bump from $OLD by .github/workflows/kernel-bump.yml; %prep check passed."
+            # main may have moved since checkout; the bump touches only kernel-cachyos/.
+            git pull -q --rebase origin main
             git push origin HEAD:main
             echo "Pushed $NEW to main."
             exit 0
