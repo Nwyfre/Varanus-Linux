@@ -182,6 +182,34 @@ Repro of the install check (on an x86-64-v3 host):
 - A `trigger_services` step in `.obs/workflows.yml` for a package OBS doesn't have yet made
   the push webhook return 404, so no package synced. Apply the meta first, then add the step.
 
+## Kernel signing under the x86_64_v3 target (2026-12-08, OBS)
+kernel-cachyos 7.3.7.2-6.1 built on `:Kernel` with `Target: x86_64_v3-linux` (inherited
+from `:Core`). The kernel build wrote `*.x86_64_v3.rpm`. OBS's signing step then rebuilt
+them through `pesign-repackage.spec` (pesign-obs-integration 10.2+git20261118.9b25f14).
+Repro of the RPM check: `osc getbinaries home:johnny_swingdice:Varanus:Kernel kernel-cachyos
+x86_64_v3 x86_64 kernel-cachyos-7.3.7.2-6.1.x86_64.rpm`, extract `vmlinuz`, then
+`pesign -S -i vmlinuz` and `sbverify --list vmlinuz`.
+
+| Check | Result |
+|---|---|
+| Published RPMs | `kernel-cachyos-7.3.7.2-6.1.x86_64.rpm`, `-devel...x86_64.rpm`: arch lost |
+| Outer repackage build | "build target is x86_64_v3-linux", `rpmbuild ... --target=x86_64_v3-linux` |
+| Inner `rpmbuild -bb repackage.spec` (spec.in line ~350) | no `--target`: builds for the host arch, `x86_64` |
+| vmlinuz signing | `kernel-sign-file -i pkcs7 -s vmlinuz.sig ...` (the s390x branch), not `pesign` |
+| `pesign -S -i vmlinuz` | "No signatures found." |
+| `sbverify --list vmlinuz` | "No signature table present" |
+| Last 28 bytes of vmlinuz | `~Module signature appended~` |
+
+- Cause: `pesign-repackage.spec.in` tests a bare `%ifarch %ix86 x86_64 ...` for
+  `BuildRequires: pesign` (line 34) and for PE signature injection (line 234). With
+  target `x86_64_v3` neither matches (see "Build settings in the prjconf").
+- Fix chosen: `obs/kernel.prjconf` sets `Target: x86_64-linux` for `:Kernel`
+  (decisions.md "CPU check"). Local check: obs-build's `queryconfig target` on
+  tumbleweed.conf + core.prjconf + kernel.prjconf gives `x86_64-linux` (core alone:
+  `x86_64_v3-linux`). Not yet confirmed on OBS.
+- Unverified: whether this vmlinuz still boots without Secure Boot (trailing data after
+  the PE image). Not tested; the x86_64 rebuild replaces it.
+
 ## Sources
 - `rpm --showrc` and `/usr/lib/rpm/rpmrc` in the container (arch_compat for x86_64_v2/3/4).
 - `/var/log/zypper.log` (Arch.cc `_autoDetectSystemArchitecture`).

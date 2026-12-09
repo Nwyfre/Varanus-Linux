@@ -3,11 +3,13 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-1. Check kernel-cachyos on `:Kernel` (rebuild started 2026-12-08 19:52 UTC, about 93 min):
-   `osc ls -b home:johnny_swingdice:Varanus:Kernel kernel-cachyos x86_64_v3 x86_64` should
-   list `*.x86_64_v3.rpm`. Then test it in a VM: install, boot entries, `kernel-cachyos-devel`.
-2. Confirm the marker rebuild after the push of the `debug_package` fix publishes no
-   `-debugsource` RPM.
+1. Apply `obs/kernel.prjconf` (user OK): `tools/tw osc meta prjconf -F obs/kernel.prjconf
+   home:johnny_swingdice:Varanus:Kernel`, check `_buildconfig` ends with
+   `Target: x86_64-linux`, then `osc rebuild` kernel-cachyos (about 40 min + signing).
+   Check: RPMs are `x86_64`, and `pesign -S` finds a signature on vmlinuz. Then the VM
+   test: install, boot entries, `kernel-cachyos-devel`.
+2. Report to pesign-obs-integration upstream: bare `%ifarch x86_64` and no `--target` on
+   the inner rpmbuild break `x86_64_v3` builds (docs/research/cpu-check.md).
 3. KIWI check: an image build from the `x86_64_v3` repositories picks up the v3 packages.
 4. (user action) Boot kernel-cachyos on hardware, with and without Secure Boot.
 
@@ -151,10 +153,15 @@ Check items off as they're completed. `/handoff` updates this file at the end of
   - [x] Spec fixes: ananicy-cpp `%ifarch %{x86_64}`, kernel-cachyos `ExclusiveArch: %{x86_64}`
         (pushed 2026-12-08)
   - [x] `varanus-needs-x86-64-v3-cpu` 1.0 (`needs-x86-64-v3-cpu/`, `:Core`): applied, built
-        and published as `x86_64_v3` (2026-12-08); `tests/cpu-check/repo-install.sh` passes
+        and published as `x86_64_v3` (2026-12-08); `tests/cpu-check/repo-install.sh` passes.
+        1.0-2.1 with `debug_package %{nil}` publishes no empty `-debugsource`
   - [x] ananicy-cpp rebuilt and published as `x86_64_v3` (1.2.0-32.2, 2026-12-08)
-  - [ ] kernel-cachyos as `x86_64_v3` (rebuild running 2026-12-08); check kernel install,
-        boot entries and `kernel-cachyos-devel` with a kernel of that arch (VM)
+  - [x] kernel-cachyos as `x86_64_v3` on OBS (7.3.7.2-6.1, 2026-12-08): pesign-obs-integration
+        drops the PE signature and the arch. Decided: kernel stays `x86_64`
+        (decisions.md "CPU check"; `obs/kernel.prjconf`, local queryconfig passes)
+  - [ ] Apply `obs/kernel.prjconf`, rebuild, confirm signed `x86_64` kernel; VM check of
+        install, boot entries and `kernel-cachyos-devel`
+  - [ ] Report the `x86_64_v3` bug to pesign-obs-integration upstream
   - [x] Meta packages: `varanus-gaming` 0.3.0 requires the marker and
         `(ananicy-cpp if varanus-needs-x86-64-v3-cpu)` (local build passes, 2026-12-08)
   - [ ] KIWI: an image build from the `x86_64_v3` repositories still picks up the v3 packages

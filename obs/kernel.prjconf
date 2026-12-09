@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Build config for home:johnny_swingdice:Varanus:Kernel.
+# Apply: tools/tw osc meta prjconf -F obs/kernel.prjconf home:johnny_swingdice:Varanus:Kernel
+# OBS appends this after :Core's prjconf (inherited through the repository path), so a
+# setting here overrides :Core's.
+
+%if "%_repository" == "x86_64_v3"
+%ifarch x86_64
+# kernel-cachyos is built as RPM arch x86_64, not x86_64_v3 (docs/decisions.md "CPU check",
+# changed 2026-12-08). Under :Core's "Target: x86_64_v3-linux", Tumbleweed's
+# pesign-obs-integration signs vmlinuz without a PE signature (its spec uses a bare
+# "%ifarch x86_64") and repackages the RPMs as x86_64 anyway. The kernel still compiles
+# for x86-64-v3 through its own config, and Requires(pre): varanus-cpu-check stays.
+Target: x86_64-linux
+%endif
+%endif

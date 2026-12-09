@@ -33,6 +33,8 @@ paths:
   and don't. Noarch meta packages pull such a package with
   `Requires: (<pkg> if varanus-needs-x86-64-v3-cpu)` plus `Requires: varanus-needs-x86-64-v3-cpu`,
   never a plain `Requires: <pkg>` (decisions.md "CPU check").
+  Exception: kernel-cachyos is built as `x86_64` (`obs/kernel.prjconf`, because of
+  pesign-obs-integration) but is still pulled only through the marker condition.
 - Arch tests in such specs use the macro list: `%ifarch %{x86_64}`, `ExclusiveArch: %{x86_64}`.
   With target `x86_64_v3` a bare `x86_64` doesn't match (`%ifarch` blocks vanish silently,
   `ExclusiveArch` fails the build; docs/research/cpu-check.md "Build settings in the prjconf").

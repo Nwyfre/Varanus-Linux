@@ -39,7 +39,17 @@ The add-on repo half of "CPU target". Three parts:
    `x86_64_v3-linux`, `post-build-checks` left out of the build root (it deletes or rejects
    `x86_64_v3` RPMs), and the build constrained to workers with `x86-64-v3`. libzypp hides
    such packages on CPUs below v3, so they can't be installed there. i586 builds stay
-   baseline.
+   baseline. These settings live once in `obs/core.prjconf`; `:Gaming` and `:Kernel`
+   inherit them through the repository path (verified on OBS 2026-12-08).
+   **Exception: kernel-cachyos** is built as RPM arch `x86_64`. `obs/kernel.prjconf` sets
+   `Target: x86_64-linux`. Under the v3 target, Tumbleweed's `pesign-obs-integration`
+   (10.2+git20261118) signs vmlinuz without a PE signature: `pesign-repackage.spec.in`
+   tests a bare `%ifarch x86_64`, so it takes the appended-signature branch. Its inner
+   `rpmbuild` has no `--target`, so the repackaged RPMs come out `x86_64` anyway. The
+   kernel still compiles for x86-64-v3 (its own config), keeps
+   `Requires(pre): varanus-cpu-check`, and meta packages pull it with
+   `Requires: (kernel-cachyos if varanus-needs-x86-64-v3-cpu)`. Lost: zypper doesn't hide
+   it on older CPUs when installed by name; the `%pretrans` gate refuses it there instead.
 2. **Readable error.** A tiny package `varanus-needs-x86-64-v3-cpu`, built as arch
    `x86_64_v3`, explains the requirement. Noarch meta packages (`varanus-gaming`,
    `varanus-base`, ...) `Requires: varanus-needs-x86-64-v3-cpu` and pull each v3 package
@@ -59,12 +69,17 @@ v3 package or says "No provider"); a marker with plain `Requires` (zypper names 
 package, not the marker: tested); a v3 helper package carrying the dependencies (works,
 but one more package per meta package); `Requires: namespace:modalias(cpu:...)` (never
 satisfied, even on a v3 CPU: tested); no gate.
-Open: whether the build settings can live once in `obs/core.prjconf` (`Target:`,
-`Support: !post-build-checks`, `Constraint:`) or need `#!` lines per spec; kernel-cachyos as
-`x86_64_v3` with bootloader tooling; KIWI images from an `x86_64_v3` repository.
+Kernel alternatives considered: carry a patched `pesign-obs-integration` in our OBS
+project (rejected: a fork of the Secure Boot signing tool to maintain); keep the unsigned
+`x86_64_v3` kernel (rejected: doesn't boot under Secure Boot). Revisit once upstream
+`pesign-obs-integration` handles `x86_64_v3` (to be reported).
+Open: KIWI images from an `x86_64_v3` repository.
 Changed 2026-12-08: was "`%pretrans` gate now, RPM arch `x86_64_v3` probed later". The OBS
 probe and the marker test settled it.
-Evidence: docs/research/cpu-check.md ("OBS and arch", "Readable error under the arch gate").
+Changed 2026-12-08: kernel-cachyos excepted from the RPM arch `x86_64_v3` build (see 1.),
+after its first v3 build on OBS (7.3.7.2-6.1) had no PE signature on vmlinuz.
+Evidence: docs/research/cpu-check.md ("OBS and arch", "Readable error under the arch gate",
+"On OBS", "Kernel signing under the x86_64_v3 target").
 
 ### Desktop: KDE Plasma first; COSMIC and others later
 - Keep `varanus-settings` and `varanus-base` desktop-agnostic. Desktop specifics go
