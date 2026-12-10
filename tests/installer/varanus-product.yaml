@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: MIT
+# Test-only Agama product definition for tests/installer/agama-vm-test.sh: what a Varanus
+# installer image would ship in /usr/share/agama/products.d/. Schema: Agama's
+# products.d/tumbleweed.yaml (agama-products-opensuse); this keeps only what we set.
+id: Varanus
+name: Varanus Linux
+description: 'Gaming and performance distribution based on Tumbleweed (installer test).'
+# Required: agama-web-server refuses to start on a product without it. default.svg is
+# the neutral logo in agama-web-ui's assets/logos/.
+icon: default.svg
+software:
+  installation_repositories:
+    - url: https://download.opensuse.org/tumbleweed/repo/oss/
+      archs: x86_64
+    - url: https://download.opensuse.org/update/tumbleweed/
+      archs: x86_64
+  # decisions.md "Patterns and recommends": no patterns, explicit package lists.
+  mandatory_patterns: []
+  optional_patterns: []
+  user_patterns: []
+  mandatory_packages:
+    - NetworkManager
+    - kernel-cachyos
+    - kernel-default
+    - lact
+    - openssh-server
+    - sudo-policy-wheel-auth-self
+    - varanus-base
+  optional_packages: []
+  base_product: openSUSE
+
+boot:
+  default_efi_bootloader: grub2
+
+storage:
+  space_policy: delete
+  volumes:
+    - "/"
+    - "swap"
+  volume_templates:
+    - mount_path: "/"
+      filesystem: btrfs
+      # decisions.md "Keep Tumbleweed's safety defaults": add zstd compression
+      mount_options:
+        - compress=zstd:1
+      btrfs:
+        snapshots: true
+        read_only: false
+        default_subvolume: "@"
+        subvolumes:
+          - path: home
+          - path: opt
+          - path: root
+          - path: srv
+          - path: usr/local
+          - path: var
+            copy_on_write: false
+      size:
+        auto: true
+      outline:
+        required: true
+        filesystems:
+          - btrfs
+        auto_size:
+          base_min: 5 GiB
+          base_max: 15 GiB
+          snapshots_increment: 250%
+          max_fallback_for:
+            - "/home"
+        snapshots_configurable: true
+    - mount_path: "swap"
+      filesystem: swap
+      size:
+        min: 1 GiB
+        max: 2 GiB
+      outline:
+        required: false
+        filesystems:
+          - swap
+    - mount_path: "/home"
+      filesystem: xfs
+      size:
+        auto: false
+        min: 5 GiB
+        max: unlimited
+      outline:
+        required: false
+        filesystems:
+          - btrfs
+          - xfs

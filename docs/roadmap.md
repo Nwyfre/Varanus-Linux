@@ -3,21 +3,28 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> In progress: KMPs. `xpadneo`, `xone` and `nvidia-open-driver-G07-signed` build on OBS
-> `:Kernel` with signed modules and are in `.obs/workflows.yml` (2026-12-09). All their
-> modules load (or ENODEV with no hardware) on kernel-cachyos 7.3.8.1-1.1 in a VM, with and
-> without Secure Boot (2026-12-10, docs/research/kmp.md).
-1. The varanus-nvidia `trigger_services` step is pushed (ca17d77, 2026-12-10). It is untested:
-   that push didn't touch `nvidia/`, so check the next one that does makes a new revision in
-   `:Kernel` (`tools/tw osc api /source/home:johnny_swingdice:Varanus:Kernel/varanus-nvidia/_history`).
-   OBS reads right after a sync were stale twice on 2026-12-10; re-read before concluding.
-2. The daily "KMP sync" ran by hand on 2026-12-10 (`changed=0` for all three); its
-   zypper gate, commit and PR paths first run on a real Factory update.
+> In progress: installer decision (Open in decisions.md). Both are in Tumbleweed (2026-12-10):
+> calamares 3.4.2 (no openSUSE config; its shim mode only runs efibootmgr, nothing for
+> snapper root-on-snapshot, SELinux, sdbootutil or MOK) and agama 25+727 (product YAML +
+> JSON profile: `onlyRequired`, patterns add/remove, `extraRepositories` with
+> `gpgFingerprints`, post scripts, per-filesystem `mountOptions`, `boot.default_efi_bootloader`).
+> `tests/installer/agama-vm-test.sh` (stock Agama Release ISO in `build-out/vm/agama/agama.iso`,
+> Secure Boot) so far: OEMDRV profile picked up; our product file + profile load; the
+> first user's password is readable in plain text from `agama config show` (post script can
+> queue the MOK cert with it); a product file without `icon:` stops agama-web-server.
+> The first full run was still installing when the session ended (slow download, about
+> 1.1 GB in 25 min); output in `build-out/vm/agama-test.out`, logs in `build-out/vm/agama-run/`.
+1. Read `build-out/vm/agama-test.out` (or rerun `tests/installer/agama-vm-test.sh`, about
+   40+ min) and write `docs/research/installer.md`: results table, the Calamares findings
+   above, the ISO URL and sha256. Then settle the installer with /decide.
+2. KMP leftovers, waiting on outside events: the next push touching `nvidia/` should make a
+   new varanus-nvidia revision in `:Kernel` (`tools/tw osc api
+   /source/home:johnny_swingdice:Varanus:Kernel/varanus-nvidia/_history`; re-read, OBS reads
+   were stale twice); the daily "KMP sync" commit/PR path first runs on a real Factory update.
 3. (user action, any time) Boot kernel-cachyos 7.3.8.1-1.1 on hardware, with and without
    Secure Boot, and check `vulkaninfo --summary` shows the hardware driver, not lavapipe.
    On an NVIDIA GPU also install `varanus-nvidia` (needs NVIDIA's repo) and check `nvidia`
-   loads.
-   Upstream pesign issue #92 is still open (2026-12-09).
+   loads. Upstream pesign issue #92 is still open (2026-12-09).
 
 ## Phase 0: Setup
 - [x] Local repo + layout; GitHub repo `Nwyfre/Varanus-Linux` (origin uses HTTPS + repo-local `gh` credential helper)
@@ -133,8 +140,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
   - [x] `Prefer:` for `kmod(zram.ko)`/`kernel-uname-r` in `:Kernel`: not needed, the three KMP builds resolved (2026-12-09)
   - [x] Install test: each KMP with its userspace, ksym() Requires resolve, vermagic
         matches (2026-12-09, container)
-  - [ ] Modules load on kernel-cachyos (VM, OBS-signed RPMs, with Secure Boot)
-  - [ ] Daily Action: sync Version, sources and patches from Factory
+  - [x] Modules load on kernel-cachyos (VM, OBS-signed RPMs, with and without Secure Boot;
+        2026-12-10, docs/research/kmp.md "Module loading in a VM")
+  - [x] Daily Action: sync Version, sources and patches from Factory (`.github/workflows/kmp-sync.yml`,
+        `tools/kmp-sync`; first run by hand 2026-12-10, `changed=0`)
   - [x] Decide which package Requires each KMP (decisions.md "KMP install", 2026-12-10)
   - [x] `nvidia/` → varanus-nvidia 0.1.0, noarch meta in `:Kernel`: local build rpmlint clean;
         `tests/varanus-nvidia/install-test.sh` passes in 3 orders (`together`,
@@ -269,7 +278,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Phase 5: Images + release
 - [ ] varanus-desktop-kde, branding, release package. Decide the GTK/WebKit desktop
       Recommends left out of the gaming audit (docs/research/gaming-recommends.md)
-- [ ] Installer decision (Calamares vs Agama)
+- [ ] Installer decision (Calamares vs Agama): VM test `tests/installer/agama-vm-test.sh` in progress (see Next up)
 - [ ] Installer: queue the kernel-cachyos MOK cert with the user's new password and explain
       MokManager (decisions.md "kernel-cachyos MOK enrollment")
 - [ ] Installer/first-boot: add the first user to the `gamemode` group (GameMode's

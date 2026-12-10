@@ -1,0 +1,47 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Agama post-install script (chroot: false) for tests/installer/agama-vm-test.sh: runs in
+# the installer after the packages are in; the new system is mounted at /mnt.
+# Checks what an installer-side Varanus step can do with the first user's details
+# (decisions.md "kernel-cachyos MOK enrollment", roadmap Phase 5 installer items):
+#   1. read the first user from Agama's config, as the web UI leaves it
+#   2. add that user to the gamemode and lact groups
+#   3. queue the kernel-cachyos MOK cert with the user's password
+# The password is never printed: the log only says whether it was readable.
+exec >/var/log/varanus-post.log 2>&1
+echo "== varanus-post $(date -Is)"
+cfg=$(agama config show) || { echo "RESULT config-show FAIL"; exit 0; }
+user=$(jq -r '.user.userName // empty' <<<"$cfg")
+hashed=$(jq -r '.user.hashedPassword // false' <<<"$cfg")
+pw=$(jq -r '.user.password // empty' <<<"$cfg")
+echo "RESULT user=$user hashedPassword=$hashed password_readable=$([ -n "$pw" ] && echo yes || echo no)"
+
+for grp in gamemode lact; do
+  if chroot /mnt getent group "$grp" >/dev/null; then
+    chroot /mnt usermod -aG "$grp" "$user" && echo "RESULT group $grp added" || echo "RESULT group $grp usermod-failed"
+  else
+    echo "RESULT group $grp missing"
+  fi
+done
+
+echo "-- MOK: SecureBoot state: $(mokutil --sb-state 2>&1)"
+echo "-- MOK: pending before: $(mokutil --list-new 2>&1 | grep -c 'Subject:')"
+cert=$(chroot /mnt rpm -ql kernel-cachyos | grep '^/etc/uefi/certs/.*\.crt$' | head -1)
+echo "-- MOK: kernel-cachyos cert: ${cert:-none}"
+if [ -n "$cert" ] && [ -n "$pw" ] && [ "$hashed" = false ]; then
+  if printf '%s\n%s\n' "$pw" "$pw" | mokutil --ignore-keyring --import "/mnt$cert"; then
+    echo "RESULT mok import via stdin ok"
+  else
+    # Fallback: mokutil's own SHA-512 crypt hash, which MokManager checks
+    h=$(mktemp); mokutil --generate-hash="$pw" >"$h" \
+      && mokutil --ignore-keyring --import "/mnt$cert" --hash-file "$h" \
+      && echo "RESULT mok import via hash-file ok" || echo "RESULT mok import FAIL"
+    rm -f "$h"
+  fi
+fi
+echo "-- MOK: pending after: $(mokutil --list-new 2>&1 | grep -c 'Subject:')"
+
+# Test plumbing only: root ssh access to the installed system with the installer's key.
+install -d -m700 /mnt/root/.ssh && cp /root/.ssh/authorized_keys /mnt/root/.ssh/ \
+  && chroot /mnt systemctl enable sshd.service && echo "RESULT ssh key copied"
+exit 0
