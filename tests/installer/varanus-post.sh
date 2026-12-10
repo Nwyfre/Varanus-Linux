@@ -16,9 +16,14 @@ hashed=$(jq -r '.user.hashedPassword // false' <<<"$cfg")
 pw=$(jq -r '.user.password // empty' <<<"$cfg")
 echo "RESULT user=$user hashedPassword=$hashed password_readable=$([ -n "$pw" ] && echo yes || echo no)"
 
+# The installer's own usermod, run on the target with -R: with onlyRequired the target may
+# have no shadow package (no usermod), as seen 2026-12-10.
+for t in usermod passwd; do
+  echo "-- target has $t: $(chroot /mnt sh -c "command -v $t" || echo no)"
+done
 for grp in gamemode lact; do
   if chroot /mnt getent group "$grp" >/dev/null; then
-    chroot /mnt usermod -aG "$grp" "$user" && echo "RESULT group $grp added" || echo "RESULT group $grp usermod-failed"
+    usermod -R /mnt -aG "$grp" "$user" && echo "RESULT group $grp added" || echo "RESULT group $grp usermod-failed"
   else
     echo "RESULT group $grp missing"
   fi
@@ -40,6 +45,7 @@ if [ -n "$cert" ] && [ -n "$pw" ] && [ "$hashed" = false ]; then
   fi
 fi
 echo "-- MOK: pending after: $(mokutil --list-new 2>&1 | grep -c 'Subject:')"
+echo "-- boot: $(grep -h '^GRUB_DEFAULT' /mnt/etc/default/grub); grubenv: $(grep -h saved_entry /mnt/boot/grub2/grubenv 2>/dev/null || echo none)"
 
 # Test plumbing only: root ssh access to the installed system with the installer's key.
 install -d -m700 /mnt/root/.ssh && cp /root/.ssh/authorized_keys /mnt/root/.ssh/ \

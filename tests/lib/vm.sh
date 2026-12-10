@@ -70,6 +70,21 @@ stop_vm() { [ -f "$W/qemu.pid" ] && kill "$(cat "$W/qemu.pid")" 2>/dev/null; rm 
 mon() { echo "$*" | socat - unix-connect:"$W/mon.sock" >/dev/null; }
 shot() { mon screendump "$(realpath "$W")/$1.ppm"; sleep 0.5; }   # view: magick x.ppm x.png
 keys() { local k; for k in "$@"; do mon sendkey "$k"; sleep 0.4; done; }
+# Types a string with sendkey: letters and digits as themselves, shift- for capitals; the
+# punctuation below by key name (US layout, as MokManager reads it). Others are refused.
+typetext() {
+  local s=$1 c i
+  for ((i = 0; i < ${#s}; i++)); do
+    c=${s:i:1}
+    case $c in
+      [a-z0-9]) keys "$c" ;;
+      [A-Z]) keys "shift-${c,}" ;;
+      -) keys minus ;; _) keys shift-minus ;; .) keys dot ;; ,) keys comma ;;
+      ' ') keys spc ;; /) keys slash ;; '=') keys equal ;; '!') keys shift-1 ;;
+      *) echo "typetext: no key for '$c'" >&2; return 1 ;;
+    esac
+  done
+}
 ssh_opts() { echo -q -i "$W/key" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null; }
 # shellcheck disable=SC2046  # ssh_opts is a word list
 g() { ssh $(ssh_opts) -p "$PORT" -o ConnectTimeout=5 -o BatchMode=yes root@127.0.0.1 "$@"; }
@@ -84,13 +99,13 @@ firmware_starts() { grep -ac 'BdsDxe: starting' "$W/serial.log"; }
 # Guest reboot (QEMU stays up, so serial.log continues). With "mok", answer shim's
 # MokManager: "Press any key" (10 s) > Enroll MOK > Continue > Yes > $MOKPW > Reboot.
 reboot_vm() {
-  local n i; n=$(firmware_starts)
+  local n; n=$(firmware_starts)
   g systemctl reboot
   timeout 120 bash -c "until [ \$(grep -ac 'BdsDxe: starting' '$W/serial.log') -gt $n ]; do sleep 0.2; done"
   if [ "${1:-}" = mok ]; then
     sleep 2; shot mok-prompt
     keys spc; keys down ret; keys down ret; keys down ret
-    for ((i = 0; i < ${#MOKPW}; i++)); do keys "${MOKPW:i:1}"; done
+    typetext "$MOKPW"
     keys ret; shot mok-done; keys ret
   fi
   wait_ssh

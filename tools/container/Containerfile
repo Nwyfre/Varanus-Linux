@@ -6,7 +6,8 @@ FROM docker.io/opensuse/tumbleweed:latest
 # Recommends stay off (the image default), matching how Varanus itself behaves.
 # So what `build` and `osc` merely Recommend but really need is listed explicitly:
 # obs-build can't download repos without LWP, and it calls hostname; osc build runs
-# `sudo build` even as root.
+# `sudo build` even as root. createrepo_c, squashfs and e2fsprogs serve the installer test
+# (local RPM repos; reading files from installer ISOs).
 RUN zypper -n refresh \
  && zypper -n install --no-recommends \
       osc build obs-service-tar_scm obs-service-obs_scm obs-service-download_files \
@@ -18,7 +19,7 @@ RUN zypper -n refresh \
       hostname sudo bsdtar ca-certificates openssh-clients diffstat git-lfs \
       rpm-build rpmlint spec-cleaner quilt \
       ShellCheck libxml2-tools jq git-core rsync curl tar gzip xz zstd which \
-      python3-kiwi \
+      python3-kiwi createrepo_c squashfs e2fsprogs \
  && zypper -n clean -a
 
 # actionlint isn't packaged in Tumbleweed. Pinned release, verified by checksum.

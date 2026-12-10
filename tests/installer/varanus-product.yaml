@@ -40,9 +40,6 @@ storage:
   volume_templates:
     - mount_path: "/"
       filesystem: btrfs
-      # decisions.md "Keep Tumbleweed's safety defaults": add zstd compression
-      mount_options:
-        - compress=zstd:1
       btrfs:
         snapshots: true
         read_only: false
