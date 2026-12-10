@@ -47,6 +47,15 @@ sync_on_push:
     - trigger_services:
         project: home:johnny_swingdice:Varanus:Kernel
         package: kernel-cachyos
+    - trigger_services:
+        project: home:johnny_swingdice:Varanus:Kernel
+        package: xpadneo
+    - trigger_services:
+        project: home:johnny_swingdice:Varanus:Kernel
+        package: xone
+    - trigger_services:
+        project: home:johnny_swingdice:Varanus:Kernel
+        package: nvidia-open-driver-G07-signed
   filters:
     event: push
     branches:

@@ -3,12 +3,10 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> In progress: KMPs. `xpadneo/`, `xone/` and `nvidia-open-driver-G07-signed/` build locally
-> and pass `tests/kmp/install-test.sh` (2026-12-09, docs/research/kmp.md). None is on OBS yet:
-> `obs/packages/{xpadneo,xone,nvidia-open-driver-G07-signed}.meta.xml` are not applied.
-1. Push, then (user OK) apply the three metas to `:Kernel`, check the OBS builds (signed
-   and, for NVIDIA, zstd-compressed modules; `#!RemoteAsset` from GitHub archive URLs),
-   then add their `trigger_services` steps to `.obs/workflows.yml`.
+> In progress: KMPs. `xpadneo`, `xone` and `nvidia-open-driver-G07-signed` build on OBS
+> `:Kernel` with signed modules and are in `.obs/workflows.yml` (2026-12-09, docs/research/kmp.md).
+1. Boot-test the OBS KMPs in a VM with kernel-cachyos and Secure Boot: `modprobe` xpadneo
+   and xone (NVIDIA needs a GPU, so hardware only), and check lockdown accepts the signatures.
 2. Fix the 14 SC2337 errors (`cmd | grep -q` under pipefail) a newer shellcheck reports in
    `tests/` scripts; `tools/check` fails on them when those files are staged.
 3. Daily Action syncing Version, sources and patches of the three KMPs from Factory.
@@ -122,12 +120,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
         approve pull requests", needed for the pull-request path (2026-12-09)
 - [ ] KMPs for kernel-cachyos (decisions.md "KMPs for kernel-cachyos"), each a KMP-only copy
       of the Factory spec in `:Kernel`, built locally, then on OBS:
-  - [ ] `xpadneo/` → xpadneo-kmp-cachyos 0.10.5 (local build + install test pass 2026-12-09; OBS pending)
-  - [ ] `xone/` → xone-kmp-cachyos 0.5.8, signed, unlike Factory's (local build + install test pass 2026-12-09; OBS pending)
-  - [ ] `nvidia-open-driver-G07-signed/` → non-CUDA KMP 620.85.02 (local build + install test
-        with NVIDIA's userspace pass 2026-12-09; OBS pending)
-  - [ ] Verify `#!RemoteAsset` works with GitHub archive URLs (kernel-cachyos uses release assets)
-  - [ ] `Prefer:` for `kmod(zram.ko)`/`kernel-uname-r` in `:Kernel` if the KMP builds hit two providers
+  - [x] `xpadneo/` → xpadneo-kmp-cachyos 0.10.5 (local build + install test pass, OBS build signed 2026-12-09)
+  - [x] `xone/` → xone-kmp-cachyos 0.5.8, signed, unlike Factory's (local build + install test pass, OBS build signed 2026-12-09)
+  - [x] `nvidia-open-driver-G07-signed/` → non-CUDA KMP 620.85.02 (local build + install test
+        with NVIDIA's userspace pass, OBS build signed 2026-12-09)
+  - [x] Verify `#!RemoteAsset` works with GitHub archive URLs (all three, 2026-12-09)
+  - [x] `Prefer:` for `kmod(zram.ko)`/`kernel-uname-r` in `:Kernel`: not needed, the three KMP builds resolved (2026-12-09)
   - [x] Install test: each KMP with its userspace, ksym() Requires resolve, vermagic
         matches (2026-12-09, container)
   - [ ] Modules load on kernel-cachyos (VM, OBS-signed RPMs, with Secure Boot)

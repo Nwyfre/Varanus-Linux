@@ -33,7 +33,7 @@ NVIDIA: same command with `620.85.02.tar.gz` (GitHub tag archive) in the copy; 9
 None of Tumbleweed's KMPs carry `modalias()` Provides either (`tools/tw-pkg info xone-kmp-default`).
 
 - Local modules are unsigned (no project cert); OBS signs them (`needssslcertforbuild`,
-  `BRP_PESIGN_FILES`). Not yet verified on OBS.
+  `BRP_PESIGN_FILES`), see "OBS build" below.
 - No `-c` cert option: no `-ueficert` subpackage, kernel-cachyos ships the cert.
 - `tools/check` can't parse KMP specs (needs a kernel tree in `/usr/src/linux-obj`), so it
   skips rpmlint/spec-cleaner for them; the built RPMs are rpmlinted by the build.
@@ -96,3 +96,17 @@ kernel is GCC-built with `LTO_NONE`, so Factory's `CC=gcc` fits.
 - Versions on 2026-12-09: NVIDIA userspace 620.85.02, Factory 620.85.02, but Tumbleweed's
   published `-kmp-default` is still 620.73.04. Tracking Factory keeps us in step with
   NVIDIA's repo; a Factory that leads NVIDIA's repo would break the `= version` require.
+
+## OBS build (2026-12-09)
+Metas from `obs/packages/` applied to `:Kernel` after commit 92145e1. Checked with
+`osc getbinaries … x86_64_v3 x86_64` and `modinfo -F signer,sig_key` on the extracted modules.
+
+| Check | xpadneo | xone | NVIDIA |
+|---|---|---|---|
+| scmsync fetches the `#!RemoteAsset` GitHub tag archive | `v0.10.5.tar.gz` | `v0.5.8.tar.gz` | `620.85.02.tar.gz` |
+| Build (r1, with the pesign repackage pass) | succeeded | succeeded | succeeded |
+| Modules signed: signer `home:johnny_swingdice OBS Project`, sha256, sig_key `79:F7:B4:…:5A:33` (= `:Kernel` cert serial, the cert kernel-cachyos is built with) | 1/1 | 9/9 | 4/4, as `.ko.zst` |
+| OBS rpmlint | 0 errors | 0 errors | 0 errors; warning `self-obsoletion` (Factory's) |
+
+Release on OBS is `1.1` (`*-kmp-cachyos-<ver>_k7.3.8_1-1.1.x86_64.rpm`). Not yet checked:
+loading the modules on kernel-cachyos with Secure Boot (VM or hardware).
