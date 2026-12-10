@@ -5,13 +5,18 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Next up
 > In progress: KMPs. `xpadneo`, `xone` and `nvidia-open-driver-G07-signed` build on OBS
 > `:Kernel` with signed modules and are in `.obs/workflows.yml` (2026-12-09, docs/research/kmp.md).
-1. Boot-test the OBS KMPs in a VM with kernel-cachyos and Secure Boot: `modprobe` xpadneo
-   and xone (NVIDIA needs a GPU, so hardware only), and check lockdown accepts the signatures.
-2. Fix the 14 SC2337 errors (`cmd | grep -q` under pipefail) a newer shellcheck reports in
-   `tests/` scripts; `tools/check` fails on them when those files are staged.
+> `tests/kernel-cachyos/vm-boot-test.sh` now takes `KMPS=<dir>` (installs the KMPs, then
+> modprobes their modules; ENODEV = signature accepted, no hardware) but hasn't run yet.
+> Inputs are staged: `build-out/obs-kernel-7.3.8/` (kernel 7.3.8.1-1.1), `build-out/obs-kmp/`.
+1. Run `RPMS=build-out/obs-kernel-7.3.8 KMPS=build-out/obs-kmp tests/kernel-cachyos/vm-boot-test.sh`,
+   then again with `SECUREBOOT=1`; record results in docs/research/kmp.md.
+2. Fix the 10 remaining SC2337 errors (`cmd | grep -q` under pipefail; rewrite as
+   `grep -q x <<<"$(cmd)"`) in `tests/` scripts (`tools/check` lists them); vm-boot-test.sh is done.
 3. Daily Action syncing Version, sources and patches of the three KMPs from Factory.
    (user action, any time) Boot kernel-cachyos 7.3.8.1-1.1 on hardware, with and without
    Secure Boot, and check `vulkaninfo --summary` shows the hardware driver, not lavapipe.
+   On an NVIDIA GPU also install `nvidia-video-G07 nvidia-open-driver-G07-signed-kmp-meta
+   nvidia-open-driver-G07-signed-kmp-cachyos` (NVIDIA repo) and check `nvidia` loads.
    Upstream pesign issue #92 is still open (2026-12-09).
 
 ## Phase 0: Setup
