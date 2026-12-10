@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: MIT
+# Keep the KMP-only copies (xpadneo/, xone/, nvidia-open-driver-G07-signed/) on
+# openSUSE:Factory's versions, once the matching userspace is published (decisions.md
+# "KMPs for kernel-cachyos"). Daily: tools/kmp-sync updates each package on its own.
+# - Only version, tarball digest, .changes and files we carry unchanged: commit to main.
+#   The push triggers OBS (.obs/workflows.yml), which rebuilds the KMP.
+# - Anything needing review (Factory's spec changed, a file we modified changed, files
+#   added or dropped, archives differ): open a pull request instead (needs "Allow GitHub
+#   Actions to create and approve pull requests").
+# Idempotent: with no Factory change, or a PR already open for that revision, it does nothing.
+
+name: KMP sync
+
+on:
+  schedule:
+    - cron: "47 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kmp-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Sync each KMP with Factory; commit to main or open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGES_AUTHOR: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rc=0
+          for pkg in xpadneo xone nvidia-open-driver-G07-signed; do
+            echo "::group::$pkg"
+            report="$RUNNER_TEMP/$pkg.md"
+            if ! out=$(tools/kmp-sync --report "$report" "$pkg"); then
+              echo "::error::tools/kmp-sync $pkg failed"; rc=1; echo "::endgroup::"; continue
+            fi
+            echo "$out"
+            val() { sed -n "s/^$1=//p" <<<"$out"; }
+            if [ "$(val changed)" != 1 ]; then echo "::endgroup::"; continue; fi
+            old=$(val old) new=$(val new) rev=$(val rev) review=$(val review)
+            if [ "$new" != "$old" ]; then msg="feat($pkg): update to $new"
+            else msg="chore($pkg): sync with Factory revision $rev"; fi
+            git add -A -- "$pkg"
+            if [ -z "$review" ]; then
+              git commit -q -m "$msg" -m "Automated sync from openSUSE:Factory/$pkg revision $rev by .github/workflows/kmp-sync.yml."
+              # main may have moved since checkout; the sync touches only $pkg/.
+              git pull -q --rebase origin main
+              git push origin HEAD:main
+              echo "Pushed $pkg $new to main."
+            else
+              branch="sync/$pkg-r$rev"
+              if [ "$(gh pr list --head "$branch" --state open --json number --jq length)" != 0 ]; then
+                echo "A pull request for $branch is already open."
+                git reset -q --hard HEAD
+              else
+                git switch -q -c "$branch"
+                git commit -q -m "$msg" -m "Automated sync from openSUSE:Factory/$pkg revision $rev by .github/workflows/kmp-sync.yml."
+                git push -f origin "$branch"
+                body="Automated sync of \`$pkg\` from openSUSE:Factory ($old -> $new). It needs a review before merging:"
+                body+=$'\n\n'"$(cat "$report")"
+                body+=$'\n\n'"Details: docs/decisions.md \"KMPs for kernel-cachyos\", tools/kmp-sync."
+                gh pr create --base main --head "$branch" --title "$msg" --body "$body"
+                git switch -q main
+              fi
+            fi
+            echo "::endgroup::"
+          done
+          exit "$rc"

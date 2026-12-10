@@ -21,6 +21,8 @@
 # (Factory's doesn't). The userspace package xone (modprobe config, dongle firmware)
 # stays Tumbleweed's, so Version must equal Factory's.
 #
+# Factory baseline: revision 5. tools/kmp-sync syncs Factory's later revisions.
+#
 # Please submit bugfixes or comments via
 # https://github.com/Nwyfre/Varanus-Linux/issues
 #

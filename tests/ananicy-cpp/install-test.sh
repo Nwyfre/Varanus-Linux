@@ -12,9 +12,9 @@ check() { local d=$1; shift; if "$@"; then echo "PASS: $d"; else echo "FAIL: $d"
 # shellcheck disable=SC2329  # called indirectly via check
 quiet() { "$@" >/dev/null 2>&1; }
 # shellcheck disable=SC2329  # called indirectly via check
-not_err() { ! ananicy-cpp dump rules 2>&1 | grep -qE '\[(error|critical)\]'; }
+not_err() { ! grep -qE '\[(error|critical)\]' <<<"$(ananicy-cpp dump rules 2>&1)"; }
 # shellcheck disable=SC2329  # called indirectly via check
-rule_has() { grep -A6 "^    \"$1\"" /tmp/rules.json | grep -q "$2"; }
+rule_has() { grep -q "$2" <<<"$(grep -A6 "^    \"$1\"" /tmp/rules.json)"; }
 
 zypper -n -q ref >/dev/null
 zypper -n -q --no-gpg-checks in /rpms/ananicy-cpp/ananicy-cpp-*.x86_64.rpm \

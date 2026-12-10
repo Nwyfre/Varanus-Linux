@@ -108,5 +108,37 @@ Metas from `obs/packages/` applied to `:Kernel` after commit 92145e1. Checked wi
 | Modules signed: signer `home:johnny_swingdice OBS Project`, sha256, sig_key `79:F7:B4:…:5A:33` (= `:Kernel` cert serial, the cert kernel-cachyos is built with) | 1/1 | 9/9 | 4/4, as `.ko.zst` |
 | OBS rpmlint | 0 errors | 0 errors | 0 errors; warning `self-obsoletion` (Factory's) |
 
-Release on OBS is `1.1` (`*-kmp-cachyos-<ver>_k7.3.8_1-1.1.x86_64.rpm`). Not yet checked:
-loading the modules on kernel-cachyos with Secure Boot (VM or hardware).
+Release on OBS is `1.1` (`*-kmp-cachyos-<ver>_k7.3.8_1-1.1.x86_64.rpm`).
+
+## Module loading in a VM (2026-12-10)
+`RPMS=build-out/obs-kernel-7.3.8 KMPS=build-out/obs-kmp tests/kernel-cachyos/vm-boot-test.sh`,
+then the same with `SECUREBOOT=1` (QEMU/KVM + OVMF, Microsoft keys). Inputs: kernel-cachyos
+7.3.8.1-1.1 and the three OBS KMPs above (release 1.1), installed together with
+`--no-recommends`. The kernel's %post queues the `:Kernel` cert for MOK enrollment; the
+KMPs bring no cert of their own and rely on it.
+
+| Check | SB off | SB on (`lockdown integrity`, OBS cert in MOK) |
+|---|---|---|
+| zypper install, initrd, grub.cfg, default boot into 7.3.8-1-cachyos | PASS | PASS |
+| NVIDIA: `nvidia`, `nvidia-modeset`, `nvidia-drm`, `nvidia-uvm` fail with ENODEV (signature accepted, no GPU) | 4/4 | 4/4 |
+| xone: 9 modules load, taint `O` only (out-of-tree, no `E` unsigned) | 9/9 | 9/9 |
+| xpadneo: `hid-xpadneo` loads, taint `O` only | 1/1 | 1/1 |
+| Kernel log `err` and above | `NVRM: No NVIDIA GPU found.` (expected), TDX not supported by host | same |
+
+Total: 0 failures in both runs. Logs: `build-out/vm/run{,-sb}/`. Not tested: real hardware
+(an NVIDIA GPU, an Xbox dongle or controller).
+
+## Factory sync (`tools/kmp-sync`, 2026-12-10)
+Factory reads need no OBS account: `https://api.opensuse.org/public/source/openSUSE:Factory/<pkg>`
+serves file lists, files, `_history` and `?rev=N`. src.opensuse.org's `pool/` git is not a
+usable source: its `factory` branch had xpadneo 0.9.7 while Factory had 0.10.5. Published
+userspace versions come from one `opensuse/tumbleweed` container with NVIDIA's repo added
+(`zypper se -s --match-exact`, about 14 s). Baselines set: xpadneo r4, xone r5, NVIDIA r28.
+
+| Test | Result |
+|---|---|
+| `tools/kmp-sync --check <pkg>`, all three | `changed=0`, baseline is the newest revision |
+| NVIDIA copy reset to r27 (620.73.04), `--published 620.85.02` | syncs to r28 with no review; spec identical to our hand-made 620.85.02 one (sha256 `afdbd06c…`, GitHub archive md5 = Factory's tarball), `pci_ids-620.73.04` -> `pci_ids-620.85.02`, Factory's r28 `.changes` entry inserted |
+| xpadneo copy reset to r2 (0.10), `--published 0.10.5` | skips r3 (0.10.1 not published), syncs to r4, review: Factory's spec changed License GPL-3.0-only -> GPL-2.0-only |
+
+The workflow itself has not run on GitHub yet.

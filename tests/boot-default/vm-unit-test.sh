@@ -57,7 +57,7 @@ expect_default() {   # expect_default WHAT RELEASE
 }
 expect_boot() {   # expect_boot WHAT RELEASE
   [ "$(g uname -r)" = "$2" ] && ok "$1: booted $2" || bad "$1: booted $(g uname -r), expected $2"
-  g "systemctl show -p Result --value varanus-secureboot-default.service" | grep -qx success \
+  grep -qx success <<<"$(g "systemctl show -p Result --value varanus-secureboot-default.service")" \
     && ok "$1: default service ran at boot" || bad "$1: default service failed"
 }
 journal() { g "journalctl -b -u varanus-secureboot-default.service -o cat -q --no-pager" | sed 's/^/    journal: /'; }

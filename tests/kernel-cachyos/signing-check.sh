@@ -41,7 +41,7 @@ plain=$(find "$moddir" -name '*.ko' | wc -l)
 echo "  modules: $total, unsigned: $unsigned, other signer: $wrong, uncompressed: $plain"
 [ "$total" -gt 0 ] && [ "$unsigned" = 0 ] && [ "$wrong" = 0 ] && ok "all modules signed by '$cn'" || bad "module signing"
 [ "$plain" = 0 ] && ok "all modules .ko.zst" || bad "uncompressed modules"
-modinfo -F sig_hashalgo "$(find "$moddir" -name 'ntsync.ko*')" | grep -qx sha256 && ok "sig_hashalgo sha256" || bad "sig_hashalgo"
+grep -qx sha256 <<<"$(modinfo -F sig_hashalgo "$(find "$moddir" -name 'ntsync.ko*')")" && ok "sig_hashalgo sha256" || bad "sig_hashalgo"
 
 sbverify --cert "$x/cert.pem" "$moddir/vmlinuz" >/dev/null 2>&1 && ok "vmlinuz signature verifies against the shipped cert" || bad "vmlinuz signature"
 

@@ -119,7 +119,7 @@ reboot_vm mok || exit 1
 uname_r=$(g "rpm -q --provides kernel-cachyos | sed -n 's/^kernel-uname-r = //p'")
 [ "$(g uname -r)" = "$uname_r" ] && ok "booted $uname_r" || bad "booted $(g uname -r), not $uname_r"
 g "mokutil --list-enrolled | grep -q 'OBS Project'" && ok "OBS cert enrolled in MOK" || bad "OBS cert not enrolled"
-g "systemctl show -p Result --value varanus-secureboot-check.service" | grep -qx success \
+grep -qx success <<<"$(g "systemctl show -p Result --value varanus-secureboot-check.service")" \
   && ok "check service ran at boot" || bad "check service: $(g systemctl status varanus-secureboot-check.service | head -5)"
 g "test ! -e $FLAG" && ok "no flag after enrollment" || bad "flag set after enrollment"
 g varanus-secureboot status > "$W/status.log"

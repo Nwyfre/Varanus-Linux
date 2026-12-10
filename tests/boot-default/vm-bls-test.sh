@@ -74,7 +74,7 @@ expect_pref() {   # expect_pref WHAT FLAVOR
 journal() { g "journalctl -b -u varanus-secureboot-default.service -o cat -q --no-pager | grep '^default:'"; }
 show_journal() { journal | sed 's/^/    journal: /'; }
 no_pick() {   # no_pick WHAT
-  if journal | grep -q 'picked from the boot menu'; then bad "$1: counted as a pick"
+  if grep -q 'picked from the boot menu' <<<"$(journal)"; then bad "$1: counted as a pick"
   else ok "$1: not counted as a pick"; fi
 }
 oneshot() {   # oneshot ID: boot that entry once, as a pick from the boot menu would
@@ -125,7 +125,7 @@ expect_boot "snapshot $snap" "$kc"
 echo "  root: $(g "findmnt -no FSROOT /"), cmdline: $(g "grep -o 'rootflags=[^ ]*' /proc/cmdline")"
 g "test -w /" && bad "/ is writable in the snapshot" || ok "/ is read-only (the fallback test)"
 show_journal
-journal | grep -q 'booted from a snapshot' && ok "unit recognized the snapshot boot" \
+grep -q 'booted from a snapshot' <<<"$(journal)" && ok "unit recognized the snapshot boot" \
   || bad "unit didn't report a snapshot boot"
 g "systemctl is-failed -q varanus-secureboot-default.service" \
   && bad "unit failed on the snapshot boot" || ok "unit didn't fail"

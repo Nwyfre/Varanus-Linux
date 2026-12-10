@@ -494,6 +494,11 @@ cert that kernel-cachyos trusts (Factory's xone spec doesn't sign).
 - **Versions track Factory exactly:** the userspace packages require `<name>-kmp = <version>`,
   which our KMP provides only while the versions match. A lagging KMP would make zypper pick
   `-kmp-default` instead. A daily Action syncs Version, sources and patches from Factory.
+  Refined 2026-12-10: it syncs to the newest Factory revision whose userspace is already
+  published (Tumbleweed's xpadneo/xone, NVIDIA's nvidia-common-G07), since our KMPs also
+  require the userspace at their version; Factory leads Tumbleweed by days. Version-only
+  syncs go to main; spec or modified-file changes come as a pull request
+  (`.github/workflows/kmp-sync.yml`, `tools/kmp-sync`).
 - **Sources:** the same upstream tarball as Factory, through `#!RemoteAsset` with its
   sha256 (as kernel-cachyos), so a sync is a version and digest change. A second exception
   to "Source delivery".

@@ -20,6 +20,8 @@
 # MIT-licensed specs. Changed: builds only xpadneo-kmp-cachyos. The userspace package
 # xpadneo (modprobe and udev config) stays Tumbleweed's, so Version must equal Factory's.
 #
+# Factory baseline: revision 4. tools/kmp-sync syncs Factory's later revisions.
+#
 # Please submit bugfixes or comments via
 # https://github.com/Nwyfre/Varanus-Linux/issues
 #

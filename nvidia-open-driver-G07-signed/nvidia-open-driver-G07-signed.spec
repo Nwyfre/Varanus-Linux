@@ -24,6 +24,8 @@
 # and its -kmp-meta) comes from NVIDIA's repo at the same version, so Version must
 # equal Factory's.
 #
+# Factory baseline: revision 28. tools/kmp-sync syncs Factory's later revisions.
+#
 # Please submit bugfixes or comments via
 # https://github.com/Nwyfre/Varanus-Linux/issues
 #

@@ -71,7 +71,7 @@ expect_pref() {   # expect_pref WHAT FLAVOR
 }
 journal() { g "journalctl -b -u varanus-secureboot-default.service -o cat -q --no-pager | grep '^default:'"; }
 no_pick() {   # no_pick WHAT
-  if journal | grep -q 'picked from the boot menu'; then bad "$1: counted as a pick"
+  if grep -q 'picked from the boot menu' <<<"$(journal)"; then bad "$1: counted as a pick"
   else ok "$1: not counted as a pick"; fi
 }
 root_sub() { g "findmnt -no FSROOT /"; }
@@ -122,7 +122,7 @@ boot_snapshot "$snap"
 expect_boot "snapshot A (its grubenv's default)" "$kd"
 echo "  root: $(root_sub)"
 journal | sed 's/^/    journal: /'
-journal | grep -q 'booted from a snapshot' && ok "unit recognized the snapshot boot" \
+grep -q 'booted from a snapshot' <<<"$(journal)" && ok "unit recognized the snapshot boot" \
   || bad "unit didn't report a snapshot boot"
 g "systemctl is-failed -q varanus-secureboot-default.service" \
   && bad "unit failed on the snapshot boot" || ok "unit didn't fail"

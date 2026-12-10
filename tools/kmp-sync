@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Sync a KMP-only copy (xpadneo/, xone/, nvidia-open-driver-G07-signed/) with
+openSUSE:Factory. Run by .github/workflows/kmp-sync.yml; also runnable by hand.
+
+  tools/kmp-sync [--check] [--dir DIR] [--report FILE] [--published VER]... PACKAGE
+
+The spec's "# Factory baseline: revision N" line is the Factory revision the copy was
+last synced from. The target is the newest later revision whose version the userspace
+already ships at (Tumbleweed's xpadneo/xone, NVIDIA's nvidia-common-G07): userspace and
+KMP require each other at the same version, so syncing earlier breaks installs. Between
+baseline and target, the tool:
+  - updates Version, the #!RemoteAsset sha256 (the GitHub archive must match Factory's
+    tarball), the baseline line, and copies Factory's new .changes entries under ours;
+  - copies files we carry unchanged from Factory (renaming pci_ids-<version>).
+It asks for review (review= non-empty) when Factory's spec changed beyond the version,
+Factory changed a file we modified, Factory added or dropped a file, or the archives
+differ. Revisions that touch only what we don't carry (the CUDA flavor) change nothing.
+Factory is read anonymously from api.opensuse.org/public. Published versions come from a
+throwaway opensuse/tumbleweed container (docker) unless --published is given.
+Prints key=value lines: changed=0|1 old= new= rev= review=<reasons, empty if none>.
+Background: docs/decisions.md "KMPs for kernel-cachyos".
+"""
+import argparse
+import datetime
+import difflib
+import hashlib
+import os
+import re
+import subprocess
+import sys
+import textwrap
+import time
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+API = "https://api.opensuse.org/public/source/openSUSE:Factory"
+NVIDIA_REPO = "https://download.nvidia.com/opensuse/tumbleweed/"
+UA = "varanus-kmp-sync"
+# userspace: the package whose published version gates a sync (and the repo it is in).
+# tarball: Factory's name for the upstream archive. spec_ignore: Factory spec lines that
+# don't concern what we build.
+PKGS = {
+    "xpadneo": {"userspace": "xpadneo", "tarball": "xpadneo-{v}.tar.gz"},
+    "xone": {"userspace": "xone", "tarball": "v{v}.tar.gz"},
+    "nvidia-open-driver-G07-signed": {
+        "userspace": "nvidia-common-G07",
+        "tarball": "open-gpu-kernel-modules-{v}.tar.gz",
+        "spec_ignore": [r"%define cuda_version ", r"%define gfx_aarch64_version "],
+    },
+}
+REPO = Path(__file__).resolve().parent.parent
+
+
+def log(*a):
+    print(*a, file=sys.stderr)
+
+
+def die(msg):
+    log(f"kmp-sync: {msg}")
+    sys.exit(1)
+
+
+def fetch(url):
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return r.read()
+        except OSError as e:
+            if attempt == 2:
+                die(f"{url}: {e}")
+            time.sleep(5 * (attempt + 1))
+    return b""
+
+
+def factory(pkg, name="", rev=None):
+    url = f"{API}/{pkg}" + (f"/{name}" if name else "") + (f"?rev={rev}" if rev else "")
+    return fetch(url)
+
+
+def history(pkg):
+    root = ET.fromstring(factory(pkg, "_history"))
+    return {int(r.get("rev")): r.findtext("version") for r in root.findall("revision")}
+
+
+def listing(pkg, rev):
+    root = ET.fromstring(factory(pkg, rev=rev))
+    return {e.get("name"): e.get("md5") for e in root.findall("entry")}
+
+
+def published(name):
+    """Versions of NAME in Tumbleweed's OSS repo and NVIDIA's repo, today."""
+    script = (f"zypper -n -q ar -f {NVIDIA_REPO} nvidia >/dev/null && "
+              "zypper -n -q --gpg-auto-import-keys ref >/dev/null && "
+              f"zypper -n -x se -s --match-exact {name}")
+    r = subprocess.run(["docker", "run", "--rm", "opensuse/tumbleweed", "bash", "-c", script],
+                       capture_output=True, text=True, check=False)
+    eds = re.findall(rf'<solvable [^>]*name="{re.escape(name)}"[^>]*edition="([^"]+)"', r.stdout)
+    if not eds:
+        die(f"no published {name} found (zypper exit {r.returncode}): {r.stderr.strip()[-500:]}")
+    return {e.rsplit("-", 1)[0] for e in eds}
+
+
+def md5(data):
+    return hashlib.md5(data).hexdigest()
+
+
+def norm_name(n):
+    """File name with version numbers masked, to spot files Factory added."""
+    return re.sub(r"\d+(?:\.\d+)+", "@V@", n)
+
+
+def norm_spec(text, version, ignore):
+    out = []
+    for line in text.replace(version, "@V@").splitlines():
+        if any(re.match(p, line) for p in ignore):
+            continue
+        out.append(re.sub(r"^(# Copyright \(c\) )\d{4}", r"\1YYYY", line))
+    return out
+
+
+def ours_only(name):
+    return name.endswith((".spec", ".changes", "-rpmlintrc"))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    ap.add_argument("package", choices=sorted(PKGS))
+    ap.add_argument("--check", action="store_true", help="only report what would change")
+    ap.add_argument("--dir", type=Path, help="package directory (default: the repo's)")
+    ap.add_argument("--report", type=Path, help="write review details (markdown) here")
+    ap.add_argument("--published", action="append", metavar="VER",
+                    help="treat VER as the published userspace version (skips docker)")
+    a = ap.parse_args()
+    pkg, cfg = a.package, PKGS[a.package]
+    d = a.dir or REPO / pkg
+    spec_p, changes_p = d / f"{pkg}.spec", d / f"{pkg}.changes"
+    spec = spec_p.read_text()
+
+    def out(**kv):
+        for k, v in kv.items():
+            print(f"{k}={v}")
+
+    m = re.search(r"^# Factory baseline: revision (\d+)\.", spec, re.M)
+    if not m:
+        die(f"{spec_p}: no '# Factory baseline: revision N.' line")
+    base = int(m[1])
+    ours_v = re.search(r"^Version:\s*(\S+)", spec, re.M)[1]
+    hist = history(pkg)
+    if base not in hist:
+        die(f"Factory has no revision {base}")
+    ov = hist[base]
+    if ov != ours_v:
+        die(f"our Version {ours_v} is not Factory revision {base}'s {ov}")
+    newer = sorted(r for r in hist if r > base)
+    if not newer:
+        log(f"{pkg}: Factory revision {base} is still the newest")
+        out(changed=0, old=ov, new=ov, rev=base, review="")
+        return
+
+    pub = set(a.published) if a.published else published(cfg["userspace"])
+    ready = [r for r in newer if hist[r] in pub]
+    for r in newer:
+        if r not in ready:
+            log(f"{pkg}: Factory revision {r} ({hist[r]}) waits for {cfg['userspace']} {hist[r]}")
+    if not ready:
+        out(changed=0, old=ov, new=ov, rev=base, review="")
+        return
+    tgt = ready[-1]
+    nv = hist[tgt]
+    log(f"{pkg}: Factory revision {base} ({ov}) -> {tgt} ({nv})")
+
+    old_files, new_files = listing(pkg, base), listing(pkg, tgt)
+    review, report, notes = [], [], []
+    writes, deletes = {}, []
+
+    # Files we carry: copy Factory's update if ours is still Factory's, else review.
+    for f in sorted(p.name for p in d.iterdir() if p.is_file()):
+        if ours_only(f) or f not in old_files:
+            continue
+        nf = f.replace(ov, nv)
+        if nf not in new_files:
+            review.append(f"Factory dropped {f}")
+            continue
+        if old_files[f] == new_files[nf]:
+            if nf != f:
+                writes[nf] = (d / f).read_bytes()
+                deletes.append(f)
+            continue
+        if md5((d / f).read_bytes()) != old_files[f]:
+            review.append(f"Factory changed {nf}, which we modified: merge by hand")
+            continue
+        writes[nf] = factory(pkg, nf, tgt)
+        if nf != f:
+            deletes.append(f)
+        notes.append(f"{nf}: Factory's")
+    old_norm = {norm_name(n) for n in old_files}
+    for n in sorted(new_files):
+        if norm_name(n) not in old_norm:
+            review.append(f"Factory added {n}")
+
+    ign = cfg.get("spec_ignore", [])
+    s_old = norm_spec(factory(pkg, f"{pkg}.spec", base).decode(), ov, ign)
+    s_new = norm_spec(factory(pkg, f"{pkg}.spec", tgt).decode(), nv, ign)
+    sdiff = list(difflib.unified_diff(s_old, s_new, f"Factory r{base}", f"Factory r{tgt}", lineterm=""))
+    if sdiff:
+        review.append("Factory's spec changed beyond the version: port what applies")
+        report += [f"Factory's spec, revision {base} -> {tgt} (version masked as @V@):",
+                   "", "```diff", *sdiff, "```", ""]
+
+    c_old = factory(pkg, f"{pkg}.changes", base).decode()
+    c_new = factory(pkg, f"{pkg}.changes", tgt).decode()
+    if c_new.endswith(c_old):
+        entries = c_new[: len(c_new) - len(c_old)]
+    else:
+        review.append("Factory rewrote old .changes entries; ours keep the old ones")
+        entries = ""
+
+    sha = None
+    if nv != ov:
+        src = re.search(r"^Source0:\s*(\S+)", spec, re.M)[1]
+        url = re.sub(r"%\{?version\}?", nv, src)
+        data = fetch(url)
+        sha = hashlib.sha256(data).hexdigest()
+        ftar = cfg["tarball"].format(v=nv)
+        if ftar not in new_files:
+            review.append(f"Factory has no {ftar} to compare the GitHub archive with")
+        elif md5(data) != new_files[ftar]:
+            review.append(f"{url} differs from Factory's {ftar}")
+
+    if nv == ov and not writes and not deletes and not review:
+        log(f"{pkg}: revisions {newer[0]}..{tgt} change nothing we carry")
+        out(changed=0, old=ov, new=ov, rev=base, review="")
+        return
+
+    if not a.check:
+        today = datetime.date.today().isoformat()
+        spec = spec.replace(m[0], f"# Factory baseline: revision {tgt}.")
+        if sha:
+            spec = re.sub(r"^(Version:\s*)\S+", rf"\g<1>{nv}", spec, count=1, flags=re.M)
+            spec = re.sub(r"^#!RemoteAsset: sha256:[0-9a-f]+", f"#!RemoteAsset: sha256:{sha}",
+                          spec, count=1, flags=re.M)
+            spec = re.sub(r"^(# Same tarball as Factory's.*)$",
+                          lambda mm: re.sub(r"sha256 checked \d{4}-\d\d-\d\d", f"sha256 checked {today}",
+                                            mm[1].replace(ov, nv)), spec, count=1, flags=re.M)
+        spec_p.write_text(spec)
+        for n, data in writes.items():
+            (d / n).write_bytes(data)
+        for n in deletes:
+            (d / n).unlink()
+        author = os.environ.get("CHANGES_AUTHOR") or "{} <{}>".format(
+            *(subprocess.run(["git", "-C", str(REPO), "config", k], capture_output=True,
+                             text=True, check=False).stdout.strip() for k in ("user.name", "user.email")))
+        stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%a %b %e %H:%M:%S UTC %Y")
+        what = (f"- Update to {nv} from openSUSE:Factory/{pkg} revision {tgt}" if nv != ov
+                else f"- Sync with openSUSE:Factory/{pkg} revision {tgt}")
+        what = textwrap.wrap(what, 67, subsequent_indent="  ", break_on_hyphens=False)
+        lines = ["-" * 67, f"{stamp} - {author}", "", *what, *(f"  * {n}" for n in notes), ""]
+        changes_p.write_text("\n".join(lines) + "\n" + entries + changes_p.read_text())
+
+    if a.report:
+        body = [f"Factory revision {base} ({ov}) -> {tgt} ({nv}).", ""]
+        body += [f"- {r}" for r in review] + [""] + report
+        a.report.write_text("\n".join(body) + "\n")
+    for r in review:
+        log(f"{pkg}: review: {r}")
+    out(changed=1, old=ov, new=nv, rev=tgt, review="; ".join(review))
+
+
+if __name__ == "__main__":
+    main()
