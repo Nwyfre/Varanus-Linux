@@ -7,10 +7,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > `:Kernel` with signed modules and are in `.obs/workflows.yml` (2026-12-09). All their
 > modules load (or ENODEV with no hardware) on kernel-cachyos 7.3.8.1-1.1 in a VM, with and
 > without Secure Boot (2026-12-10, docs/research/kmp.md).
-1. Push `nvidia/`, then apply `obs/packages/varanus-nvidia.meta.xml` to `:Kernel`, add its
-   `trigger_services` step to `.obs/workflows.yml`, push again, and check it builds
-   (rpmlint clean). Also check varanus-base and varanus-gaming rebuild rpmlint-clean with
-   their new rpmlintrc filters (0 errors in local builds, 2026-12-10).
+1. Push the varanus-nvidia `trigger_services` step (`.obs/workflows.yml`) and check the next
+   push that touches `nvidia/` makes a new revision in `:Kernel`.
 2. The daily "KMP sync" ran by hand on 2026-12-10 (`changed=0` for all three); its
    zypper gate, commit and PR paths first run on a real Factory update.
 3. (user action, any time) Boot kernel-cachyos 7.3.8.1-1.1 on hardware, with and without
@@ -136,10 +134,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
   - [ ] Modules load on kernel-cachyos (VM, OBS-signed RPMs, with Secure Boot)
   - [ ] Daily Action: sync Version, sources and patches from Factory
   - [x] Decide which package Requires each KMP (decisions.md "KMP install", 2026-12-10)
-  - [ ] `nvidia/` → varanus-nvidia 0.1.0, noarch meta in `:Kernel`: local build rpmlint clean;
+  - [x] `nvidia/` → varanus-nvidia 0.1.0, noarch meta in `:Kernel`: local build rpmlint clean;
         `tests/varanus-nvidia/install-test.sh` passes in 3 orders (`together`,
         `kernel-first`, `both-kernels`: our KMP at the userspace's version, no
-        `-kmp-default`) (2026-12-10). Not yet on OBS.
+        `-kmp-default`) (2026-12-10). Built on OBS `:Kernel` (0.1.0-1.1, rpmlint 0 errors/0
+        warnings, 2026-12-10).
 - [x] kernel-cachyos provides `kmod(ntsync.ko)` and `kmod(zram.ko)` (local build 2026-12-05)
 - [x] kernel-cachyos: `CONFIG_ZSWAP_DEFAULT_ON` unset (overlay, enforced)
 
@@ -257,7 +256,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       passes in 4 orders: the 3 old ones pull no kernel-cachyos or KMP (34 checks), `with-kernel`
       gets both KMPs and xpadneo/xone, no kernel-default (36 checks) (2026-12-10). Built on OBS
       `:Gaming` (0.5.0-1.1, 2026-12-10); rpmlint had 1 error, `explicit-lib-dependency
-      libvulkan_nouveau-32bit` (since 0.4.0), now filtered in `varanus-gaming-rpmlintrc`.
+      libvulkan_nouveau-32bit` (since 0.4.0), now filtered in `varanus-gaming-rpmlintrc`;
+      0.5.0-2 and varanus-base 0.5.0-2 (new `varanus-base-rpmlintrc`) rebuilt with rpmlint
+      0 errors/0 warnings (2026-12-10).
 
 ## Phase 4: Optimized
 - [ ] `:Optimized` with curated `_link`s to openSUSE:Factory; `x86_64_v3` repo pathing to
