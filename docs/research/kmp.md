@@ -142,3 +142,23 @@ userspace versions come from one `opensuse/tumbleweed` container with NVIDIA's r
 | xpadneo copy reset to r2 (0.10), `--published 0.10.5` | skips r3 (0.10.1 not published), syncs to r4, review: Factory's spec changed License GPL-3.0-only -> GPL-2.0-only |
 
 The workflow itself has not run on GitHub yet.
+
+## Conditional Requires on kernel-cachyos (2026-12-10)
+Question: does a noarch meta with `Requires: (<name>-kmp-cachyos if kernel-cachyos)` pull the
+KMPs only where kernel-cachyos is installed, in either order, with Recommends off?
+Run (OBS RPMs from `build-out/`, kernel 7.3.8.1-1.1, KMPs release 1.1):
+`docker run --rm -v "$PWD/build-out/obs-kernel-7.3.8:/kernel:ro" -v "$PWD/build-out/obs-kmp:/kmp:ro" -v "$PWD/tests/kmp:/t:ro" opensuse/tumbleweed bash /t/conditional-require-test.sh`
+
+| Case | Installed afterwards |
+|---|---|
+| meta alone | none of kernel-cachyos, the KMPs, xpadneo, xone, kernel-default |
+| then `zypper in kernel-cachyos` | kernel-cachyos, xpadneo-kmp-cachyos, xone-kmp-cachyos, xpadneo, xone |
+| kernel-cachyos alone | kernel-cachyos |
+| then the meta | kernel-cachyos, both KMPs, xpadneo, xone |
+| `zypper rm -D xpadneo-kmp-cachyos` (dry run) | would also remove the meta and xpadneo |
+
+- The condition is evaluated in later transactions too: installing kernel-cachyos after the
+  meta brings the KMPs, and the KMPs bring their userspace (their `Requires: <name> = <version>`).
+- Without kernel-cachyos nothing is pulled, so the meta doesn't force our kernel.
+- Removing a KMP takes the meta with it, as for any plain Requires.
+- Not tested: `zypper dup` across a kernel-cachyos version change (a new KMP build per kernel).

@@ -28,6 +28,8 @@ paths:
   `pesign-obs-integration` with the OBS project cert. Never commit keys.
 - KMPs (nvidia-open G07, xpadneo, xone) build against this flavor. Keep the flavor name stable.
   They are KMP-only copies of Factory specs at Factory's versions (decisions.md "KMPs for kernel-cachyos").
+  Installed via `(… -kmp-cachyos if kernel-cachyos)` requires in varanus-gaming and
+  varanus-nvidia, never a plain require (decisions.md "KMP install").
 - Full kernel builds are heavy: prefer OBS over `tools/local-build` and say so before
   starting a local one (about 32 min on 24 cores). Local builds don't fetch `#!RemoteAsset`
   sources: build a copy of the dir in `build-out/` with the tarball + `.asc` added.

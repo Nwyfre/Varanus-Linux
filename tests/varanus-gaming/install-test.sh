@@ -8,8 +8,13 @@
 #   for o in together ananicy-first settings-first; do
 #     docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-gaming:/t:ro" \
 #       opensuse/tumbleweed bash /t/install-test.sh "$o"; done
+# with-kernel: as together, plus kernel-cachyos, whose KMPs varanus-gaming then requires.
+# Also mount the OBS RPMs (tools/tw osc getbinaries) as /kernel and /kmp:
+#   docker run --rm -v "$PWD/build-out:/rpms:ro" -v "$PWD/tests/varanus-gaming:/t:ro" \
+#     -v "$PWD/build-out/obs-kernel-7.3.8:/kernel:ro" -v "$PWD/build-out/obs-kmp:/kmp:ro" \
+#     opensuse/tumbleweed bash /t/install-test.sh with-kernel
 set -uo pipefail
-order=${1:?usage: install-test.sh together|ananicy-first|settings-first}
+order=${1:?usage: install-test.sh together|ananicy-first|settings-first|with-kernel}
 fail=0
 # check <description> <command...>: PASS if the command succeeds.
 check() { local d=$1; shift; if "$@"; then echo "PASS: [$order] $d"; else echo "FAIL: [$order] $d"; fail=1; fi; }
@@ -32,9 +37,15 @@ ours=(/rpms/settings/varanus-settings-[0-9]*.noarch.rpm
       /rpms/base/varanus-base-[0-9]*.noarch.rpm)
 gaming=(/rpms/gaming/varanus-gaming-[0-9]*.noarch.rpm)
 
+if [ "$order" = with-kernel ]; then
+  if ! { zypper -n -q ar -f -t plaindir dir:/kernel kernel && zypper -n -q ar -f -t plaindir dir:/kmp kmp; }; then
+    echo "FAIL: [$order] add /kernel and /kmp repos"; exit 1
+  fi
+fi
 zypper -n -q ref >/dev/null
 case "$order" in
   together)       inst "${ours[@]}" "${gaming[@]}" "${ananicy[@]}" ;;  # what the installer does
+  with-kernel)    inst "${ours[@]}" "${gaming[@]}" "${ananicy[@]}" kernel-cachyos ;;
   # lact comes from Tumbleweed; installing it first is the order the trigger exists for.
   ananicy-first)  inst "${ananicy[@]}" lact; inst "${ours[@]}" "${gaming[@]}" ;;
   settings-first) inst "${ours[@]}"; inst "${gaming[@]}" "${ananicy[@]}" ;;
@@ -60,5 +71,17 @@ check "installed: an AppIndicator typelib (Lutris tray)" \
   quiet bash -c 'rpm -q typelib-1_0-AppIndicator3-0_1 || rpm -q typelib-1_0-AyatanaAppIndicator3-0_1'
 check "/etc/ssl/certs/ca-certificates.crt exists (ca-certificates-steamtricks)" \
   test -s /etc/ssl/certs/ca-certificates.crt
+# The controller KMPs come only with kernel-cachyos (decisions.md "KMP install").
+if [ "$order" = with-kernel ]; then
+  for p in kernel-cachyos xpadneo-kmp-cachyos xone-kmp-cachyos xpadneo xone; do
+    check "installed: $p" quiet rpm -q "$p"
+  done
+else
+  for p in kernel-cachyos xpadneo-kmp-cachyos xone-kmp-cachyos; do
+    check "not installed: $p" quiet bash -c "! rpm -q $p"
+  done
+fi
+check "no kernel-default or -kmp-default" \
+  quiet bash -c '! rpm -qa --qf "%{NAME}\n" | grep -qE "^kernel-default$|-kmp-default$"'
 check "no unsatisfied dependencies (rpm -Va)" quiet bash -c '! rpm -Va --nofiles --nodigest --nosignature 2>&1 | grep -q "Unsatisfied"'
 exit $fail

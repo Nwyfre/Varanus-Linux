@@ -503,8 +503,7 @@ cert that kernel-cachyos trusts (Factory's xone spec doesn't sign).
   sha256 (as kernel-cachyos), so a sync is a version and digest change. A second exception
   to "Source delivery".
 - **NVIDIA:** G07, non-CUDA variant only. G06 (held at 580) and the CUDA flavor are left out.
-- Not settled here: which package `Requires:` the KMPs (varanus-gaming for xpadneo/xone, the
-  first-boot helper for NVIDIA).
+- Which package requires the KMPs: see "KMP install" (2026-12-10).
 
 Reason: least packaging work, no vendor or repo-priority questions, and module versions that
 always match the userspace Tumbleweed and NVIDIA ship.
@@ -512,6 +511,30 @@ Alternatives considered: full copies that also build the userspace packages (ove
 Tumbleweed's names, and Varanus has no vendor or priority policy); an OBS `_link` to
 openSUSE:Factory (not in git, and the flavor change needs a patch anyway); G06 as well;
 the CUDA variant.
+
+### KMP install: varanus-gaming requires the controller KMPs if kernel-cachyos; NVIDIA via a `varanus-nvidia` meta (2026-12-10)
+- **xpadneo, xone:** `varanus-gaming` gets `Requires: (xpadneo-kmp-cachyos if kernel-cachyos)`
+  and the same for xone. The KMPs pull their userspace at the same version. Tested
+  2026-12-10 (docs/research/kmp.md): the KMPs come along whichever of kernel-cachyos and the
+  meta is installed first, and nothing is pulled without kernel-cachyos. A plain require
+  on the userspace isn't enough: Tumbleweed's xpadneo requires an unversioned `xpadneo-kmp`,
+  which `-kmp-default` (and so kernel-default) can satisfy.
+- **NVIDIA:** a new noarch `varanus-nvidia` meta in `:Kernel` requires `nvidia-video-G07`,
+  `nvidia-open-driver-G07-signed-kmp-meta` (both from NVIDIA's repo) and
+  `(nvidia-open-driver-G07-signed-kmp-cachyos if kernel-cachyos)`. The first-boot helper
+  ("Codecs and NVIDIA") adds NVIDIA's repo and installs it; users can also install it by hand.
+  On stock Tumbleweed the -kmp-meta's own require picks `-kmp-default` instead.
+- kernel-default, the fallback while the cert isn't enrolled, gets none of these KMPs: wired
+  pads use the in-kernel xpad driver, and NVIDIA GPUs use nouveau/NVK (varanus-base).
+- Open: the window after NVIDIA's repo publishes a new version and before our KMP syncs
+  (up to a day plus the OBS build), when `nvidia-common-G07` requires a KMP version we don't
+  have yet.
+Reason: Varanus systems get the drivers by default, without forcing kernel-cachyos on
+Tumbleweed users who install `varanus-gaming` through `patterns-varanus`, and NVIDIA's list
+lives in a package that is versioned in git and install-testable.
+Alternatives considered: plain Requires in varanus-gaming (forces kernel-cachyos on pattern
+users); varanus-base (`:Core` would depend on `:Kernel`); the first-boot helper's own NVIDIA
+package list (only the helper path tested, list outside packaging).
 
 ## Open
 - Installer: Calamares (we'd package it) or Agama. Either must queue the MOK cert

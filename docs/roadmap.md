@@ -7,10 +7,12 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > `:Kernel` with signed modules and are in `.obs/workflows.yml` (2026-12-09). All their
 > modules load (or ENODEV with no hardware) on kernel-cachyos 7.3.8.1-1.1 in a VM, with and
 > without Secure Boot (2026-12-10, docs/research/kmp.md).
-1. Push, then run the "KMP sync" workflow once by hand (`gh workflow run kmp-sync.yml`);
-   expect `changed=0` for all three. Then decide which package `Requires:` the KMPs
-   (decisions.md "KMPs for kernel-cachyos", not settled).
-2. (user action, any time) Boot kernel-cachyos 7.3.8.1-1.1 on hardware, with and without
+1. Push, then check varanus-gaming 0.5.0 builds on OBS `:Gaming` (rpmlint clean).
+2. New `varanus-nvidia` noarch meta in `:Kernel` (decisions.md "KMP install"): /new-package,
+   obs meta, `.obs/workflows.yml` step after the meta is applied; install-test with NVIDIA's
+   repo. The daily "KMP sync" ran by hand on 2026-12-10 (`changed=0` for all three); its
+   zypper gate, commit and PR paths first run on a real Factory update.
+3. (user action, any time) Boot kernel-cachyos 7.3.8.1-1.1 on hardware, with and without
    Secure Boot, and check `vulkaninfo --summary` shows the hardware driver, not lavapipe.
    On an NVIDIA GPU also install `nvidia-video-G07 nvidia-open-driver-G07-signed-kmp-meta
    nvidia-open-driver-G07-signed-kmp-cachyos` (NVIDIA repo) and check `nvidia` loads.
@@ -245,6 +247,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
       + rpmlint clean; `tests/varanus-gaming/install-test.sh` passes in all 3 orders
       (2026-12-05). Built on OBS `:Gaming` (game-devices-udev 1.1-1.1, varanus-gaming
       0.2.1), rpmlint 0 errors/0 warnings (2026-12-05)
+- [x] varanus-gaming 0.5.0: `Requires: (xpadneo-kmp-cachyos if kernel-cachyos)` and the same
+      for xone (decisions.md "KMP install"). Local build; `tests/varanus-gaming/install-test.sh`
+      passes in 4 orders: the 3 old ones pull no kernel-cachyos or KMP (34 checks), `with-kernel`
+      gets both KMPs and xpadneo/xone, no kernel-default (36 checks) (2026-12-10). Not yet on OBS.
 
 ## Phase 4: Optimized
 - [ ] `:Optimized` with curated `_link`s to openSUSE:Factory; `x86_64_v3` repo pathing to
