@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-base
-Version:        0.5.0
+Version:        0.6.0
 Release:        0
 Summary:        Varanus Linux essential packages
 License:        MIT
@@ -18,6 +18,18 @@ Source0:        LICENSE
 # Requires, not Recommends: Varanus runs with solver.onlyRequires = true and installs
 # no patterns, so this package is what keeps the essentials installed
 # (docs/decisions.md "Patterns and recommends").
+# - Base system (docs/research/installer.md): without patterns nothing else installs
+#   these, and an installer then makes a system with no zypper and no useradd. They are
+#   what patterns-base-minimal_base and patterns-base-base Require (user(nobody) as
+#   system-user-nobody, ntp-daemon as chrony, build-key as openSUSE-build-key), plus
+#   zypper (only Recommended by patterns-base-base), update-bootloader and sudo.
+# - SELinux: what patterns-base-selinux Requires, with the targeted policy, so the
+#   system keeps Tumbleweed's default LSM (docs/decisions.md "Keep Tumbleweed's safety
+#   defaults").
+# - Tools: a desktop subset of what patterns-base-enhanced_base Recommends (core text and
+#   archive tools, editors, man, hardware and network tools, filesystems including NTFS
+#   and exFAT for game drives, fuse for AppImages, firewalld, fwupd, all locales), and
+#   openssh-clients in place of the pattern's Required openssh (no server on a desktop).
 # - Audio: pipewire Requires rtkit (realtime audio threads), but wireplumber only
 #   Recommends pipewire-pulseaudio, the PulseAudio server that Proton (winepulse) and
 #   most games use, and pipewire-pulseaudio only Recommends pipewire-alsa.
@@ -49,8 +61,44 @@ Source0:        LICENSE
 #   fuzz), which gamescope and every Wayland compositor use.
 Requires:       Mesa-libva
 Requires:       Mesa-vulkan-anti-lag
+Requires:       aaa_base
+Requires:       acl
+Requires:       attr
+Requires:       bash
+Requires:       bash-completion
+Requires:       btrfsprogs
+Requires:       bzip2
+Requires:       ca-certificates-mozilla
+Requires:       chrony
+Requires:       coreutils
+Requires:       coreutils-systemd
+Requires:       cpio
+Requires:       cpupower
+Requires:       cryptsetup
+Requires:       curl
+Requires:       diffutils
+Requires:       dmidecode
+Requires:       dosfstools
+Requires:       e2fsprogs
+Requires:       ethtool
+Requires:       exfatprogs
+Requires:       file
+Requires:       filesystem
+Requires:       findutils
+Requires:       firewalld
+Requires:       fuse
+Requires:       fwupd
 Requires:       gamemode
+Requires:       gawk
+Requires:       glibc
+Requires:       glibc-locale
+Requires:       glibc-locale-base
+Requires:       gpg2
+Requires:       grep
+Requires:       gzip
 Requires:       intel-media-driver
+Requires:       iputils
+Requires:       iw
 Requires:       kernel-firmware-amdgpu
 Requires:       kernel-firmware-ath10k
 Requires:       kernel-firmware-ath11k
@@ -76,27 +124,70 @@ Requires:       kernel-firmware-sound
 Requires:       kernel-firmware-ti
 Requires:       kernel-firmware-ueagle
 Requires:       kernel-firmware-usb-network
+Requires:       kmod
+Requires:       less
 Requires:       libgamemode.so.0
 Requires:       libgamemodeauto.so.0
 Requires:       libinput-udev
+Requires:       libnss_usrfiles2
 Requires:       libvulkan_intel
 Requires:       libvulkan_nouveau
 Requires:       libvulkan_radeon
+Requires:       man
+Requires:       nano
+Requires:       ncurses-utils
+Requires:       ntfs-3g
+Requires:       ntfsprogs
+Requires:       openSUSE-build-key
+Requires:       openssh-clients
+Requires:       pam
+Requires:       pam-config
+Requires:       parted
+Requires:       pciutils
 Requires:       pipewire
 Requires:       pipewire-alsa
 Requires:       pipewire-pulseaudio
+Requires:       policycoreutils
+Requires:       procps
+Requires:       psmisc
+Requires:       rpm
+Requires:       rsync
 Requires:       scx
+Requires:       sed
+Requires:       selinux-autorelabel
+Requires:       selinux-policy-targeted
+Requires:       selinux-tools
+Requires:       shadow
 Requires:       sof-firmware
+Requires:       sudo
+Requires:       system-user-nobody
+Requires:       systemd
+Requires:       tar
+Requires:       terminfo-base
+Requires:       timezone
 Requires:       ucode-amd
 Requires:       ucode-intel
+Requires:       unzip
+Requires:       update-bootloader
+Requires:       usbutils
+Requires:       util-linux
 Requires:       varanus-secureboot
 Requires:       varanus-settings
+Requires:       vim
+Requires:       which
+Requires:       wireless-regdb
 Requires:       wireplumber
+Requires:       wtmpdb
+Requires:       xz
+Requires:       zypper
 BuildArch:      noarch
 
 %description
 Metapackage that hard-requires what every Varanus Linux system needs, since
 Varanus ignores Recommends and installs no patterns:
+- The base system Tumbleweed's base patterns provide: zypper, shadow, rpm,
+  systemd, sudo, update-bootloader, SELinux with the targeted policy, and
+  common command-line, hardware, network and filesystem tools
 - varanus-settings (system defaults)
 - PipeWire with its PulseAudio and ALSA servers, for game and desktop audio
 - GameMode, including the 32-bit libraries for 32-bit games

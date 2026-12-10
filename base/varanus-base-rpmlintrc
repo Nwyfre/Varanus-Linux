@@ -6,3 +6,7 @@ addFilter("explicit-lib-dependency libvulkan_(intel|nouveau|radeon)")
 # libinput-udev holds only udev rules and hwdb data, not a library: libinput10 merely
 # Recommends it, and compositors need it (see the spec comment).
 addFilter("explicit-lib-dependency libinput-udev")
+# libnss_usrfiles2 is the NSS module that reads /usr/etc/{passwd,group,...}; glibc
+# dlopens it through nsswitch.conf, so no soname dependency can pull it in.
+# patterns-base-base Requires it by package name too.
+addFilter("explicit-lib-dependency libnss_usrfiles2")

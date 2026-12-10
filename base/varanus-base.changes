@@ -1,4 +1,20 @@
 -------------------------------------------------------------------
+Thu Dec 10 19:21:02 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.6.0:
+  * Require the base system that Tumbleweed's base patterns
+    provide, since Varanus installs no patterns: what
+    patterns-base-minimal_base and patterns-base-base Require,
+    plus zypper, update-bootloader and sudo. An Agama install
+    without them had no zypper and no useradd, so the first user
+    was never created
+  * Require SELinux (policycoreutils, selinux-policy-targeted,
+    selinux-tools, selinux-autorelabel), as patterns-base-selinux
+  * Require a desktop subset of patterns-base-enhanced_base's
+    tools, including NTFS and exFAT tools, fuse, firewalld, fwupd,
+    glibc-locale and openssh-clients
+
+-------------------------------------------------------------------
 Wed Dec  9 14:01:25 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.5.0:
