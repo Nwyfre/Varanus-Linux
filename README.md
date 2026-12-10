@@ -27,6 +27,7 @@ Varanus Linux is an independent project and is not affiliated with or endorsed b
 | `unpattern/` | `varanus-unpattern`: one-time pattern removal for systems moved from Tumbleweed |
 | `cpu-check/` | `varanus-cpu-check`: refuses installation on CPUs below x86-64-v3 |
 | `needs-x86-64-v3-cpu/` | `varanus-needs-x86-64-v3-cpu`: marker built as RPM arch `x86_64_v3`, required by meta packages |
+| `nvidia/` | `varanus-nvidia`: meta-package requiring NVIDIA's G07 userspace and our KMP if kernel-cachyos (`:Kernel`) |
 | `gaming/` | `varanus-gaming`: meta-package requiring our `:Gaming` packages (`:Gaming`) |
 | `ananicy-cpp/` | `ananicy-cpp` auto nice daemon (`:Gaming`) |
 | `ananicy-rules-cachyos/` | CachyOS rules for ananicy-cpp (`:Gaming`) |

@@ -120,7 +120,10 @@ def host_checks(files: list[str], kinds: dict[str, str]) -> None:
                 err(f, "xmllint: " + r.stderr.strip())
         if k == "spec":
             spec_checks(f, t)
-        if k in {"spec", "xml"} and (m := ENCUMBERED.search(t)):
+        # "# varanus-check: allow-encumbered <reason>" marks a spec that only names such
+        # packages (Requires from a third-party repo) and builds nothing from them.
+        allow_enc = re.search(r"^#\s*varanus-check:\s*allow-encumbered\s+\S", t, re.M)
+        if k in {"spec", "xml"} and not allow_enc and (m := ENCUMBERED.search(t)):
             warn(f, f"mentions '{m.group(0)}': patent-encumbered/non-redistributable software can't be built on public OBS")
 
 

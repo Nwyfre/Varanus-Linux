@@ -3,3 +3,7 @@
 # (an ALSA shim), so "Requires: libpulse.so.0" could let the solver pick it instead of
 # the real PulseAudio client library that Wine's winepulse driver needs.
 addFilter("explicit-lib-dependency libpulse0-32bit")
+# The 32-bit NVK Vulkan driver is a dlopen()ed ICD that the Vulkan loader finds through
+# its JSON manifest. No binary links it, so rpm can't generate the dependency and the
+# package must be named (decisions.md "GPU drivers").
+addFilter("explicit-lib-dependency libvulkan_nouveau-32bit")

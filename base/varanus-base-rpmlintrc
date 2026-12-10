@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Vulkan drivers are dlopen()ed ICDs that the Vulkan loader finds through their JSON
+# manifests. No binary links them, so rpm can't generate the dependency and the packages
+# must be named (decisions.md "GPU drivers").
+addFilter("explicit-lib-dependency libvulkan_(intel|nouveau|radeon)")
+# libinput-udev holds only udev rules and hwdb data, not a library: libinput10 merely
+# Recommends it, and compositors need it (see the spec comment).
+addFilter("explicit-lib-dependency libinput-udev")

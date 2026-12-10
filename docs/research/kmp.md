@@ -162,3 +162,30 @@ Run (OBS RPMs from `build-out/`, kernel 7.3.8.1-1.1, KMPs release 1.1):
 - Without kernel-cachyos nothing is pulled, so the meta doesn't force our kernel.
 - Removing a KMP takes the meta with it, as for any plain Requires.
 - Not tested: `zypper dup` across a kernel-cachyos version change (a new KMP build per kernel).
+
+## varanus-nvidia install test (2026-12-10)
+`tests/varanus-nvidia/install-test.sh` (run command in its header): varanus-nvidia 0.1.0 from
+`tools/local-build nvidia`, NVIDIA's Tumbleweed repo, kernel-cachyos 7.3.8.1-1.1 and
+`nvidia-open-driver-G07-signed-kmp-cachyos` 620.85.02 (OBS release 1.1) from local copies,
+`--no-recommends`.
+
+| Order | NVIDIA userspace | KMP | kernel-default / -kmp-default | Checks |
+|---|---|---|---|---|
+| `together` (meta + kernel-cachyos) | 620.85.02 | `-kmp-cachyos` 620.85.02, vermagic `7.3.8-1-cachyos` | neither | 13/13 PASS |
+| `kernel-first` | 620.85.02 | same | neither | 13/13 PASS |
+| `both-kernels` (+ kernel-default) | 620.85.02 | same | kernel-default only, no `-kmp-default` | 14/14 PASS |
+| `no-kernel` (stock Tumbleweed) | 620.73.04 | `-kmp-default` 620.73.04 | both | informational |
+
+- What NVIDIA's packages pull with Recommends off (NVIDIA repo, 620.85.02-15.1):
+  `nvidia-video-G07` requires `nvidia-gl-G07` (OpenGL, Vulkan ICD, NGX/DLSS, `libnvidia-api`,
+  NVML) and `nvidia-common-G07`; its only Recommends is `switcheroo-control`. NVENC
+  (`libnvidia-encode`), NVDEC (`libnvcuvid`) and `libcuda` are only in `nvidia-compute-G07`,
+  which nothing requires; `nvidia-smi` is in `nvidia-compute-utils-G07`. Steam requires each
+  `nvidia-*-G07-32bit` if the 64-bit package is installed.
+- With kernel-default also installed, `-kmp-default`'s Supplements (`kernel-default and
+  nvidia-open-driver-G07-signed-kmp-meta`) are ignored under `--no-recommends`, and our
+  `-kmp-cachyos` satisfies the `-kmp-meta`.
+- `no-kernel`: Tumbleweed's published `-kmp-default` is still 620.73.04, so zypper installed
+  NVIDIA's 620.73.04 userspace to meet `nvidia-common-G07`'s `-kmp = <version>` require,
+  and pulled kernel-default 7.3.7.
+- Not tested: module loading with a GPU, the first-boot helper path.

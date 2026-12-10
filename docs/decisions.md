@@ -520,8 +520,11 @@ the CUDA variant.
   on the userspace isn't enough: Tumbleweed's xpadneo requires an unversioned `xpadneo-kmp`,
   which `-kmp-default` (and so kernel-default) can satisfy.
 - **NVIDIA:** a new noarch `varanus-nvidia` meta in `:Kernel` requires `nvidia-video-G07`,
-  `nvidia-open-driver-G07-signed-kmp-meta` (both from NVIDIA's repo) and
-  `(nvidia-open-driver-G07-signed-kmp-cachyos if kernel-cachyos)`. The first-boot helper
+  `nvidia-compute-G07` (NVENC, NVDEC, CUDA), `nvidia-compute-utils-G07` (nvidia-smi),
+  `nvidia-open-driver-G07-signed-kmp-meta` (all from NVIDIA's repo), `switcheroo-control`
+  (hybrid-GPU laptops) and `(nvidia-open-driver-G07-signed-kmp-cachyos if kernel-cachyos)`.
+  The compute packages and switcheroo-control were added on 2026-12-10, once the install
+  test showed nothing else pulls them with Recommends off (docs/research/kmp.md). The first-boot helper
   ("Codecs and NVIDIA") adds NVIDIA's repo and installs it; users can also install it by hand.
   On stock Tumbleweed the -kmp-meta's own require picks `-kmp-default` instead.
 - kernel-default, the fallback while the cert isn't enrolled, gets none of these KMPs: wired

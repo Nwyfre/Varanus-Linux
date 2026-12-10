@@ -1,0 +1,7 @@
+-------------------------------------------------------------------
+Thu Dec 10 16:08:12 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Initial package 0.1.0: require nvidia-video-G07, nvidia-compute-G07,
+  nvidia-compute-utils-G07, nvidia-open-driver-G07-signed-kmp-meta and
+  switcheroo-control, plus nvidia-open-driver-G07-signed-kmp-cachyos
+  if kernel-cachyos is installed

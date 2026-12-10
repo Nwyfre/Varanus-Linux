@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Apply once (after nvidia/ is pushed to main):
+     tools/tw osc meta pkg -F obs/packages/varanus-nvidia.meta.xml home:johnny_swingdice:Varanus:Kernel varanus-nvidia -->
+<package name="varanus-nvidia" project="home:johnny_swingdice:Varanus:Kernel">
+  <title>varanus-nvidia</title>
+  <description>Varanus Linux NVIDIA driver packages (metapackage): NVIDIA's G07 userspace and the open kernel module, built for kernel-cachyos when installed. Built from nvidia/ in https://github.com/Nwyfre/Varanus-Linux</description>
+  <scmsync>https://github.com/Nwyfre/Varanus-Linux?subdir=nvidia#main</scmsync>
+</package>
