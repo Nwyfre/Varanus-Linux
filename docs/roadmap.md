@@ -7,8 +7,10 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > `:Kernel` with signed modules and are in `.obs/workflows.yml` (2026-12-09). All their
 > modules load (or ENODEV with no hardware) on kernel-cachyos 7.3.8.1-1.1 in a VM, with and
 > without Secure Boot (2026-12-10, docs/research/kmp.md).
-1. Push the varanus-nvidia `trigger_services` step (`.obs/workflows.yml`) and check the next
-   push that touches `nvidia/` makes a new revision in `:Kernel`.
+1. The varanus-nvidia `trigger_services` step is pushed (ca17d77, 2026-12-10). It is untested:
+   that push didn't touch `nvidia/`, so check the next one that does makes a new revision in
+   `:Kernel` (`tools/tw osc api /source/home:johnny_swingdice:Varanus:Kernel/varanus-nvidia/_history`).
+   OBS reads right after a sync were stale twice on 2026-12-10; re-read before concluding.
 2. The daily "KMP sync" ran by hand on 2026-12-10 (`changed=0` for all three); its
    zypper gate, commit and PR paths first run on a real Factory update.
 3. (user action, any time) Boot kernel-cachyos 7.3.8.1-1.1 on hardware, with and without
