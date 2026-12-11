@@ -230,6 +230,10 @@ Alternatives considered (2026-12-11):
 - Keep `patterns-base-minimal_base`/`-base` installed, as GeckoLinux did, so their Requires
   track Tumbleweed. Rejected for now, since it conflicts with "no patterns". The drift
   job covers the same changes.
+- Recommends on, plus libsolv's `disfavor`/`excludefromweak` for removed packages
+  (2026-12-11, docs/research/disfavor.md). In libsolv it is the ideal: removals stick,
+  new Recommends still arrive, required packages still install. libzypp doesn't expose
+  either job, so it needs an upstream libzypp feature (zypper#240). Revisit if it lands.
 - `solver.cleandepsOnRemove = true` (GeckoLinux). Untested. With many packages marked
   auto-installed (docs/research/unpattern.md) it could remove more than the user expects.
 
@@ -251,7 +255,9 @@ Decisions:
   Recommends with the Varanus install set (our metas' Requires plus the installer's package
   list). It reports packages that are new, renamed or dropped against a reviewed baseline
   kept in the repo. Each one gets a deliberate decision: Requires, or skip with a reason.
-  The first run is the one-time full audit.
+  The first run is the one-time full audit. Built 2026-12-11: `tools/recommends-drift`,
+  baseline `docs/recommends-baseline.txt`, workflow `recommends-drift.yml` keeps one
+  "Recommends drift" issue (docs/research/recommends-drift.md).
 - Audit the Recommends of gaming packages and promote what they truly need
   (e.g. 32-bit Vulkan) to Requires.
 - Provide a one-time "unpattern" helper for existing Tumbleweed users (see "Unpattern helper").
@@ -605,3 +611,10 @@ maintain); a patched Agama (a fork to maintain, with nothing it needs to change 
 
 ## Open
 - Full rebuild vs curated list for `:Optimized`. Start curated.
+- `:Optimized` flags and scope (raised 2026-12-11). CachyOS's v3 repos build with
+  `-O3 -fno-plt -mpclmul`, LTO and `-z now -z pack-relative-relocs`
+  (CachyOS/docker-makepkg `docker-makepkg-v3/makepkg.conf`); Tumbleweed's v3 build is
+  `-O2` + LTO and only `-march` differs, which is all `obs/core.prjconf` changes today.
+  Options: adopt CachyOS's flags for `:Optimized` (with a per-package `-O2` fallback).
+  Scope: skip what Tumbleweed already ships as `-x86-64-v3` hwcaps libraries, and back
+  each rebuild with a benchmark. Undecided.

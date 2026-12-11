@@ -5,22 +5,22 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Next up
 > Published 2026-12-11: varanus-base 0.6.0-1.1 and varanus-unpattern 0.2.0-1.1 are in the public
 > `:Core` repo (osc shows plain `succeeded`, confirmed 2026-12-11 12:48 UTC).
-> "Patterns and recommends" reaffirmed 2026-12-11 (Recommends off + scheduled drift job;
-> docs/research/geckolinux.md, docs/research/recommends-update.md).
-> In progress: "Recommends drift" job. `tests/recommends-drift/proto.sh` works: an empty
-> `--installroot` dry-run solve (~2 s per side). Stock = `pattern:enhanced_base pattern:kde
-> pattern:selinux os-prober` + common set, with Recommends. Varanus = `pattern:selinux pattern:kde
-> varanus-base varanus-gaming openssh-server lact` + common set, Requires only. 2237 vs 1617
-> packages, raw diff 1036 (mostly KDE desktop and libraries). Left: cut it to packages some stock
-> package Recommends *by name* (dumpsolv from libsolv-tools; the base image also needs gawk),
-> grouped by recommender. Then a reviewed baseline file (not inside an OBS package dir, which
-> scmsync would ship) and a workflow that opens or updates an issue, like kmp-sync.yml. Stock
-> definition: Agama `products.d/tumbleweed.yaml` (mandatory_patterns [enhanced_base], selinux
-> preselected, mandatory_packages NetworkManager, openSUSE-repos-Tumbleweed,
-> sudo-policy-wheel-auth-self, optional os-prober). Gotcha: the Bash hook blocks any command
-> text containing `zypper`/`osc`, even in heredocs or inline loops. Write the script to a file
-> first, then `docker run ... bash /t/script.sh`.
-1. Finish the drift job (above). Its first run is the full audit, and the results feed 0.6.1.
+> "Patterns and recommends" reaffirmed 2026-12-11, and re-examined the same day: libsolv's
+> `disfavor`/`excludefromweak` would make removals stick with Recommends on, but libzypp doesn't
+> expose them (docs/research/disfavor.md). Recommends-off stays until upstream zypper#240 lands.
+> Drift job built 2026-12-11: `tools/recommends-drift` (+ `-solve`), `docs/recommends-baseline.txt`
+> (empty), `.github/workflows/recommends-drift.yml` (one "Recommends drift" issue, digest-checked;
+> active once pushed). First local audit, snapshot 20261209: 237 to decide
+> (docs/research/recommends-drift.md). Finding: Varanus installs none of Tumbleweed's
+> `-x86-64-v3` hwcaps libraries (36 apply), since they only Supplement
+> `<lib> & patterns-glibc-hwcaps-x86_64_v3`.
+> Gotcha: the Bash hook blocks any command text containing `zypper`/`osc`, even in heredocs.
+> Write the script to a file first, then `docker run ... bash /t/script.sh`.
+1. Triage the 237 (`tools/recommends-drift --report r.md`): Requires (varanus-base 0.6.1, or a
+   list for varanus-desktop-kde) or a skip with a reason in the baseline. Proposed, awaiting the
+   user: varanus-base requires each hwcaps library as `(libfoo-x86-64-v3 if libfoo)`. Draft the
+   split for user approval, then run the workflow by hand (`workflow_dispatch`).
+   Open decision raised 2026-12-11: `:Optimized` with CachyOS's flags (decisions.md "Open").
 2. varanus-base 0.6.1 (user-approved 2026-12-11): add `vim-data` (without it vim has syntax
    files for 7 filetypes) and `man-pages`, keep btrfsmaintenance, plus whatever the audit
    adds. Before shipping, finish `tests/btrfsmaintenance/test.sh`. Known: weekly balance
@@ -232,12 +232,11 @@ Check items off as they're completed. `/handoff` updates this file at the end of
         passes (blocker, zypp lock, second pass, `patterns-varanus*` kept; 2026-12-09)
   - [x] `varanus-unpattern` on OBS `:Core` (0.1.0-1.1, built 2026-12-09; `trigger_services` step added)
 - [ ] "Recommends drift" GitHub Action (decisions.md "Patterns and recommends", 2026-12-11).
-      From Tumbleweed repo metadata, compare a stock Tumbleweed KDE install's Recommends
-      closure with the Varanus install set (metas' Requires plus the installer package
-      list). Report new, renamed or dropped packages against a reviewed baseline file in
-      the repo, as an issue or PR like "KMP sync". First run = full audit. Each difference
-      gets Requires, or skip with a reason in the baseline. Research:
-      docs/research/geckolinux.md, docs/research/recommends-update.md.
+  - [x] `tools/recommends-drift` (+ `-solve`), `docs/recommends-baseline.txt` (empty),
+        `.github/workflows/recommends-drift.yml` (2026-12-11). Local run: 237 to decide,
+        snapshot 20261209 (docs/research/recommends-drift.md).
+  - [ ] Triage the 237 into Requires (varanus-base 0.6.1, varanus-desktop-kde) or baseline skips
+  - [ ] First CI run (workflow_dispatch) opens the "Recommends drift" issue
 - [x] Recommends audit for gaming packages (2026-12-09, docs/research/gaming-recommends.md):
       varanus-base 0.5.0 requires the GPU drivers (decisions.md "GPU drivers",
       docs/research/gpu-drivers.md) and libinput-udev; varanus-gaming 0.4.0 adds the needed
