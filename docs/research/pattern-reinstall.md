@@ -18,6 +18,10 @@ disables them by default via `no-recommends.conf`), then removed its recommended
 - Tumbleweed's zypp config is the vendor file `/usr/etc/zypp/zypp.conf` plus
   `zypp.conf.d/*.conf`, merged per UAPI.6. Admin overrides go in `/etc/zypp/zypp.conf.d/`.
 
+Follow-up 2026-12-11: a real update (not the `in -f` stand-in above) does the same on both
+`zypper dup` and `zypper up`, for plain packages as well as patterns
+(docs/research/recommends-update.md). How GeckoLinux handled it: docs/research/geckolinux.md.
+
 GeckoLinux (dormant since its Aug 2022 release) avoids this by installing no
 patterns and not auto-installing recommends after installation.
 Sources: https://geckolinux.github.io/ ,

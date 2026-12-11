@@ -9,11 +9,18 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > snapper-zypp-plugin, btrfsmaintenance, purge-kernels-service, the bootloader's snapshot
 > plugin, iproute2, hostname, openSUSE-repos. varanus-unpattern 0.2.0 keeps the hwcaps pattern.
 1. Pushed 2026-12-11: varanus-base r7 (0.6.0) and varanus-unpattern r2 (0.2.0) are on OBS
-   `:Core`; osc results showed `succeeded*` (old sources, rebuild queued) at 11:55 UTC.
-   Re-check `tools/tw osc results home:johnny_swingdice:Varanus:Core varanus-base` (one
-   package per call) until no `*`, and that the public repo lists 0.6.0 and 0.2.0. Then
-   (user action) review the Requires list in `base/varanus-base.spec` (nano and vim both,
-   `man` without `man-pages`, btrfsmaintenance); changes go out as 0.6.1.
+   `:Core`. Both were `finished` (publishing) by the end of the 2026-12-11 session. Confirm
+   with `tools/tw osc results home:johnny_swingdice:Varanus:Core varanus-base` (one package
+   per call) that both show `succeeded` with no `*`, and that the public repo lists 0.6.0 and 0.2.0.
+   Requires review done 2026-12-11 (user): 0.6.1 adds `vim-data` (without it vim has syntax
+   files for 7 filetypes) and `man-pages`, and keeps btrfsmaintenance. Before shipping,
+   finish `tests/btrfsmaintenance/test.sh`. Known so far: weekly balance of `/` (dusage
+   5 10, musage 5) and monthly scrub, both at idle CPU/IO, timers `Persistent=true`.
+   Unknown: whether the timers are enabled after install (needs systemd: a VM or a systemd
+   container). If balance is on, decide in varanus-settings whether to keep it. Then write
+   docs/research/btrfsmaintenance.md.
+   Then the "Recommends drift" job (Phase 2, decisions.md "Patterns and recommends",
+   reaffirmed 2026-12-11). Its first run is the full audit, and it may add more to 0.6.1.
    Next after that: the KIWI ISO with Agama (Phase 5).
 2. KMP leftovers, waiting on outside events: the next push touching `nvidia/` should make a
    new varanus-nvidia revision in `:Kernel` (`tools/tw osc api
@@ -218,6 +225,13 @@ Check items off as they're completed. `/handoff` updates this file at the end of
   - [x] `varanus-unpattern` 0.1.0 (`unpattern/`): local build, `tests/unpattern/install-test.sh`
         passes (blocker, zypp lock, second pass, `patterns-varanus*` kept; 2026-12-09)
   - [x] `varanus-unpattern` on OBS `:Core` (0.1.0-1.1, built 2026-12-09; `trigger_services` step added)
+- [ ] "Recommends drift" GitHub Action (decisions.md "Patterns and recommends", 2026-12-11).
+      From Tumbleweed repo metadata, compare a stock Tumbleweed KDE install's Recommends
+      closure with the Varanus install set (metas' Requires plus the installer package
+      list). Report new, renamed or dropped packages against a reviewed baseline file in
+      the repo, as an issue or PR like "KMP sync". First run = full audit. Each difference
+      gets Requires, or skip with a reason in the baseline. Research:
+      docs/research/geckolinux.md, docs/research/recommends-update.md.
 - [x] Recommends audit for gaming packages (2026-12-09, docs/research/gaming-recommends.md):
       varanus-base 0.5.0 requires the GPU drivers (decisions.md "GPU drivers",
       docs/research/gpu-drivers.md) and libinput-udev; varanus-gaming 0.4.0 adds the needed

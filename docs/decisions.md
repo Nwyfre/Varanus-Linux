@@ -201,12 +201,37 @@ undervolting and hibernation even without Secure Boot); no lockdown (CachyOS's b
 which leaves Secure Boot protecting only the boot itself). Evidence: kernel-cachyos ran
 with lockdown `none` under Secure Boot, docs/research/kernel-cachyos.md "VM boot test".
 
-### Patterns and recommends (adopted from GeckoLinux)
-Verified in a Tumbleweed container on 2026-12-03:
-- A removed package comes back when the *pattern package* (or any package
-  recommending it) is updated, or on `zypper inr`.
-- `solver.onlyRequires = true` prevents this, and so does a package lock.
+### Patterns and recommends: Recommends off, no patterns, drift tracked by a scheduled job (2026-12-03, reaffirmed 2026-12-11)
+Verified in Tumbleweed containers on 2026-12-03 and 2026-12-11
+(docs/research/pattern-reinstall.md, docs/research/recommends-update.md):
+- A removed package comes back on every real `zypper dup` **and** `zypper up` that
+  updates any installed package recommending it, whether a pattern or a plain package.
+  `zypper inr` and reinstalling the recommender do the same.
+- No libzypp setting stops only that (zypper hardcodes the behavior, libzypp 17.38.17).
+  `solver.onlyRequires = true` prevents it, and so do a lock on the removed package or
+  removing every package that recommends it.
 - `zypper rm -t pattern X` removes only the pattern package. Its contents stay installed.
+
+GeckoLinux, the precedent, used the same approach: onlyRequires plus a hand-written
+313-package image list. That list was frozen at install time, its pattern packages stayed
+installed, and it set `solver.cleandepsOnRemove` (docs/research/geckolinux.md). It had no
+technique that avoids the gaps. Its users hit missing packages (issue #142) and painful
+upgrades (#553).
+
+Reason (2026-12-11): onlyRequires is the only way a user's removal sticks. The cost is
+tracking what Tumbleweed delivers only through Recommends, so we automate that tracking
+instead of finding gaps one VM run at a time.
+
+Alternatives considered (2026-12-11):
+- Recommends on, plus a zypp commit plugin that locks what the user removes. No list to
+  maintain, but a larger install. A lock on something later *required* stops `zypper dup`
+  with a conflict the user has to resolve. The plugin would also have to tell user
+  removals apart from dup's own removals. Rejected.
+- Keep `patterns-base-minimal_base`/`-base` installed, as GeckoLinux did, so their Requires
+  track Tumbleweed. Rejected for now, since it conflicts with "no patterns". The drift
+  job covers the same changes.
+- `solver.cleandepsOnRemove = true` (GeckoLinux). Untested. With many packages marked
+  auto-installed (docs/research/unpattern.md) it could remove more than the user expects.
 
 Decisions:
 - The installed system has **no patterns**. The ISO installs explicit package lists.
@@ -221,6 +246,12 @@ Decisions:
   `no-recommends.conf`. We keep our own file so the setting stays under our name and control.
 - `varanus-base` hard-requires the essentials. We track Tumbleweed transitions
   ourselves, since patterns no longer deliver them.
+- Added 2026-12-11: a scheduled "Recommends drift" GitHub Action, built like "KMP sync". From
+  Tumbleweed repo metadata, it compares what a stock Tumbleweed KDE install gets through
+  Recommends with the Varanus install set (our metas' Requires plus the installer's package
+  list). It reports packages that are new, renamed or dropped against a reviewed baseline
+  kept in the repo. Each one gets a deliberate decision: Requires, or skip with a reason.
+  The first run is the one-time full audit.
 - Audit the Recommends of gaming packages and promote what they truly need
   (e.g. 32-bit Vulkan) to Requires.
 - Provide a one-time "unpattern" helper for existing Tumbleweed users (see "Unpattern helper").
