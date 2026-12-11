@@ -4,7 +4,7 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 
 ## Next up
 > Published 2026-12-11: varanus-base 0.6.0-1.1 and varanus-unpattern 0.2.0-1.1 are in the public
-> `:Core` repo (osc shows `succeeded*`, a rebuild queued by OBS, not a failure).
+> `:Core` repo (osc shows plain `succeeded`, confirmed 2026-12-11 12:48 UTC).
 > "Patterns and recommends" reaffirmed 2026-12-11 (Recommends off + scheduled drift job;
 > docs/research/geckolinux.md, docs/research/recommends-update.md).
 > In progress: "Recommends drift" job. `tests/recommends-drift/proto.sh` works: an empty
