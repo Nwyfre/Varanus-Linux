@@ -7,6 +7,7 @@
 #   1. read the first user from Agama's config, as the web UI leaves it
 #   2. add that user to the gamemode and lact groups
 #   3. queue the kernel-cachyos MOK cert with the user's password
+#   4. remove the selinux pattern packages the product selects for Agama's sake
 # The password is never printed: the log only says whether it was readable.
 exec >/var/log/varanus-post.log 2>&1
 echo "== varanus-post $(date -Is)"
@@ -46,6 +47,15 @@ if [ -n "$cert" ] && [ -n "$pw" ] && [ "$hashed" = false ]; then
 fi
 echo "-- MOK: pending after: $(mokutil --list-new 2>&1 | grep -c 'Subject:')"
 echo "-- boot: $(grep -h '^GRUB_DEFAULT' /mnt/etc/default/grub); grubenv: $(grep -h saved_entry /mnt/boot/grub2/grubenv 2>/dev/null || echo none)"
+
+# 4. SELinux: Agama writes security=selinux only when the "selinux" pattern is selected
+# (agama-manager set_selinux_config), so the product selects it. decisions.md "Patterns and
+# recommends" wants no patterns installed: drop the pattern packages, which leaves their
+# contents (all Required by varanus-base) in place.
+echo "-- selinux: $(grep -h '^GRUB_CMDLINE_LINUX_DEFAULT' /mnt/etc/default/grub); $(grep -h '^SELINUX=' /mnt/etc/selinux/config 2>/dev/null || echo no-config)"
+echo "-- selinux: relabel flag: $(for f in /mnt/.autorelabel /mnt/etc/selinux/.autorelabel; do [ -e "$f" ] && printf '%s ' "$f"; done)"
+chroot /mnt rpm -e patterns-base-selinux patterns-base-minimal_base \
+  && echo "RESULT selinux pattern packages removed" || echo "RESULT selinux pattern removal FAIL"
 
 # Test plumbing only: root ssh access to the installed system with the installer's key.
 install -d -m700 /mnt/root/.ssh && cp /root/.ssh/authorized_keys /mnt/root/.ssh/ \

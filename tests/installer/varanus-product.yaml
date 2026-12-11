@@ -15,7 +15,9 @@ software:
     - url: https://download.opensuse.org/update/tumbleweed/
       archs: x86_64
   # decisions.md "Patterns and recommends": no patterns, explicit package lists.
-  mandatory_patterns: []
+  # Exception: Agama writes security=selinux only when the "selinux" pattern is selected
+  # (agama-manager set_selinux_config). The post script removes the pattern packages.
+  mandatory_patterns: [selinux]
   optional_patterns: []
   user_patterns: []
   mandatory_packages:
@@ -23,6 +25,9 @@ software:
     - kernel-cachyos
     - kernel-default
     - lact
+    # Agama doesn't carry the installation repositories over to the installed system;
+    # this package sets up Tumbleweed's repo service there, as in Tumbleweed's product.
+    - openSUSE-repos-Tumbleweed
     - openssh-server
     - sudo-policy-wheel-auth-self
     - varanus-base

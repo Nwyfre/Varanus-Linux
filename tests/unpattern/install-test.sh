@@ -23,7 +23,7 @@ state() { echo "$(patterns | md5sum) $(md5sum <"$AUTO")"; }
 # A desktop-like Tumbleweed install: recommends on, patterns installed.
 rm -f /usr/etc/zypp/zypp.conf.d/no-recommends.conf
 zypper -n -q ref >/dev/null
-zypper -n -q in -t pattern enhanced_base fonts_opt >/dev/null || { echo "FAIL: pattern setup"; exit 1; }
+zypper -n -q in -t pattern enhanced_base fonts_opt x86_64_v3 >/dev/null || { echo "FAIL: pattern setup"; exit 1; }
 zypper -n -q in rpm-build gawk >/dev/null || { echo "FAIL: rpm-build"; exit 1; }
 
 # Two tiny local packages: one that requires a pattern, and a stand-in for our own patterns.
@@ -75,6 +75,7 @@ out=$(varanus-unpattern 2>&1); rc=$?
 check "dry run: exits 0" eq "$rc" 0
 check "dry run: lists patterns-fonts-fonts_opt" grep -q '^  patterns-fonts-fonts_opt$' <<<"$out"
 check "dry run: doesn't list patterns-varanus-test" not grep -q 'patterns-varanus-test' <<<"$out"
+check "dry run: doesn't list the glibc hwcaps pattern" not grep -q 'patterns-glibc-hwcaps' <<<"$out"
 check "dry run: changes nothing" eq "$s0" "$(state)"
 
 sleep 300 & echo $! >/run/zypp.pid
@@ -85,7 +86,7 @@ kill %1; : >/run/zypp.pid
 
 out=$(varanus-unpattern --apply 2>&1); rc=$?
 check "--apply: exits 0" eq "$rc" 0 || echo "$out"
-check "--apply: only patterns-varanus-test left" eq "$(patterns)" patterns-varanus-test
+check "--apply: only the hwcaps pattern and patterns-varanus-test left" eq "$(patterns | tr '\n' ' ')" "patterns-glibc-hwcaps-x86_64_v3 patterns-varanus-test "
 check "--apply: stix-fonts still installed" installed stix-fonts
 check "--apply: stix-fonts no longer auto-installed" not auto stix-fonts
 check "--apply: unneeded list unchanged" eq "$U0" "$(unneeded)"

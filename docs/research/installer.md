@@ -1,6 +1,6 @@
 # Installer: Agama vs Calamares (checked 2026-12-10)
 
-Decision: decisions.md "Installer" (Open until settled from this note).
+Decision: decisions.md "Installer": Agama (settled 2026-12-10 from this note).
 
 What the installer must do (decisions.md): install without patterns and with Requires only;
 add the Varanus OBS repos with their signing key; keep Tumbleweed's btrfs + snapper
@@ -98,7 +98,58 @@ with `storage` loaded, but the install stopped for 2 h on a question. `allowUnsi
 repo covers its metadata only: zypp still asks "Signature verification failed [6-File is
 unsigned]" (class `packageProvideError`, Retry/Ignore) for each unsigned package, and
 `agama questions answers` is refused once installing ("expected Configuring"). The test now
-loads Ignore answers for the local packages before `agama install`. Not yet rerun.
+loads Ignore answers for the local packages before `agama install`.
+
+Runs 4 to 7 (2026-12-10, `MIRROR=1 LOCAL_RPMS=build-out/base`, Secure Boot on, 6-10 min
+each). The preloaded Ignore answers work: the unsigned local package installs without a
+question.
+
+| Check | Run 4 (base 0.6.0) | After the fixes below |
+|---|---|---|
+| First user created, in wheel, gamemode, lact | pass | pass |
+| zypper, shadow in the target | pass | pass |
+| `compress=zstd:1` on `/` (profile `storage`) | pass, fstab `compress=zstd:1` | pass |
+| btrfs root on snapshot 1, snapper `root` config | pass | pass |
+| MOK cert queued with the user's password, enrolled at first boot | pass | pass |
+| SELinux | **disabled**, cmdline `security=` | enforcing (run 5) |
+| Patterns installed | `patterns-glibc-hwcaps-x86_64_v3` only | the same (allowed, below) |
+| snapper-zypp-plugin, grub2-snapper-plugin, btrfsmaintenance, purge-kernels-service, iproute2, hostname | missing (checked in run 5) | installed (run 6) |
+| Tumbleweed repos in the target | **none**: only the four Varanus repos | `openSUSE` service from openSUSE-repos-Tumbleweed (run 7) |
+| `zypper in` makes a pre/post snapshot pair | not possible (no Tumbleweed repos) | pass, `zypp(zypper)` (run 7) |
+
+Run 7 (all fixes, 654 packages, install 5 min): 29 checks, 0 failures; output in
+`build-out/vm/agama-test.out`.
+
+What each fix is, and why it was needed:
+- **SELinux.** Agama decides the LSM from the software selection, not from packages:
+  `set_selinux_config` in `rust/agama-manager/src/actions.rs` (agama-project/agama,
+  read 2026-12-10) writes the kernel argument `security=selinux` only when
+  `IsPatternSelected("selinux")`, else `security=`. The journal shows `kernel_args:
+  {"selinux": "security="}` in run 4. The product now has `mandatory_patterns: [selinux]`
+  and the post script removes `patterns-base-selinux` and `patterns-base-minimal_base`
+  afterwards (their contents are all Required by varanus-base, so they stay). Run 5:
+  `security=selinux` in `GRUB_CMDLINE_LINUX_DEFAULT`, `SELINUX=enforcing`,
+  `/etc/selinux/.autorelabel` set, `getenforce` Enforcing after boot, no selinux pattern left.
+- **hwcaps pattern.** `patterns-glibc-hwcaps-x86_64_v3` (55 bytes, Requires glibc) is
+  installed although nothing selects it. It Supplements `glibc and
+  namespace:modalias(cpu:...)`, a hardware condition, and zypp applies those even with
+  `onlyRequired`. Plain package Supplements are not applied: `grub2-snapper-plugin`
+  Supplements `(grub2 or grub2-common) and snapper`, both installed, and stayed out.
+  (Inferred from these runs; libzypp's solver flags not read.) The test allows it.
+- **Snapshot and base tools.** Agama adds `snapper` itself (journal: "Selecting
+  resolvable: snapper"), nothing more. Tumbleweed gets the rest from weak dependencies and
+  patterns: snapper Recommends snapper-zypp-plugin, btrfsprogs Recommends btrfsmaintenance,
+  patterns-base-bootloader Requires `(grub2-snapper-plugin if snapper)`,
+  patterns-base-base Requires purge-kernels-service and Recommends iproute2 and hostname.
+  varanus-base 0.6.0 now Requires them, the boot menu plugin as
+  `(grub2-snapper-plugin if grub2-x86_64-efi)` and `(sdbootutil-snapper if sdbootutil)`.
+- **Tumbleweed repos.** Agama doesn't write the product's `installation_repositories` into
+  the target. Tumbleweed's product lists `openSUSE-repos-Tumbleweed` in
+  `mandatory_packages`; it adds the `openSUSE` repo index service (repo-oss, repo-non-oss,
+  repo-openh264, update-tumbleweed). Checked by hand on the run 6 disk: with it installed,
+  `zypper in tree` works and snapper shows the pair `zypp(zypper)`. Our product now lists
+  it too, and varanus-base Requires the capability `openSUSE-repos` (any flavor, e.g. the
+  `-NVIDIA` one) so it can't be removed.
 
 Test harness notes: the first run's MOK step failed because QEMU `sendkey` needs `minus`
 for `-` (fixed with `typetext` in `tests/lib/vm.sh`); MokManager then showed "Password
@@ -130,5 +181,9 @@ Read from `calamares-3.4.2-1.3` (Tumbleweed Oss, 2026-12-10); not run.
 - Agama product schema: `/usr/share/agama/products.d/tumbleweed.yaml` in
   `agama-products-opensuse` (on the ISO above).
 - Agama profile keys used: `agama config show` / `agama config load` on the ISO above.
+- Agama SELinux switch: https://github.com/agama-project/agama/blob/master/rust/agama-manager/src/actions.rs
+  (`set_selinux_config`, read 2026-12-10), consistent with the run 4 journal.
+- Pattern contents: `tools/tw-pkg info patterns-base-base patterns-base-bootloader
+  patterns-base-selinux patterns-base-minimal_base` (2026-12-10).
 - Calamares: the `calamares-3.4.2-1.3` RPM's `usr/lib64/calamares/modules/` (bootloader,
   packages, mount, unpackfs `main.py`).

@@ -9,8 +9,10 @@ set -euo pipefail
 AUTO=/var/lib/zypp/AutoInstalled
 LOCK=/run/zypp.pid
 STATE_DIR=/var/lib/varanus-unpattern
-# Our own opt-in patterns stay.
-KEEP_RE='^patterns-varanus'
+# Our own opt-in patterns stay, and so does the glibc hwcaps trigger, which zypp adds on a
+# matching CPU and which pulls in the optimized glibc libraries (decisions.md "Patterns and
+# recommends").
+KEEP_RE='^patterns-(varanus|glibc-hwcaps-)'
 export LC_ALL=C
 
 usage() {

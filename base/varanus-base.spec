@@ -59,6 +59,16 @@ Source0:        LICENSE
 #   libvulkan_radeon Recommends (docs/research/gpu-drivers.md).
 # - libinput-udev: libinput10 only Recommends its udev rules (device groups, touchpad
 #   fuzz), which gamescope and every Wayland compositor use.
+# - Snapshots and kernel cleanup (docs/research/installer.md, Agama run 2026-12-10): Agama
+#   adds only snapper. Tumbleweed gets snapper-zypp-plugin (zypper pre/post snapshots)
+#   from snapper's Recommends, btrfsmaintenance from btrfsprogs' Recommends, the boot
+#   menu's snapshot plugin from patterns-base-bootloader, and purge-kernels-service from
+#   patterns-base-base. The snapshot plugin follows whichever bootloader is installed.
+# - iproute2 (ip, ss) and hostname: only Recommended by patterns-base-base.
+# - openSUSE-repos: Tumbleweed's repo definitions. Any flavor (-Tumbleweed from the
+#   installer, -Tumbleweed-NVIDIA, Slowroll) satisfies it; without one nothing updates.
+Requires:       (grub2-snapper-plugin if grub2-x86_64-efi)
+Requires:       (sdbootutil-snapper if sdbootutil)
 Requires:       Mesa-libva
 Requires:       Mesa-vulkan-anti-lag
 Requires:       aaa_base
@@ -66,6 +76,7 @@ Requires:       acl
 Requires:       attr
 Requires:       bash
 Requires:       bash-completion
+Requires:       btrfsmaintenance
 Requires:       btrfsprogs
 Requires:       bzip2
 Requires:       ca-certificates-mozilla
@@ -96,7 +107,9 @@ Requires:       glibc-locale-base
 Requires:       gpg2
 Requires:       grep
 Requires:       gzip
+Requires:       hostname
 Requires:       intel-media-driver
+Requires:       iproute2
 Requires:       iputils
 Requires:       iw
 Requires:       kernel-firmware-amdgpu
@@ -139,6 +152,7 @@ Requires:       ncurses-utils
 Requires:       ntfs-3g
 Requires:       ntfsprogs
 Requires:       openSUSE-build-key
+Requires:       openSUSE-repos
 Requires:       openssh-clients
 Requires:       pam
 Requires:       pam-config
@@ -150,6 +164,7 @@ Requires:       pipewire-pulseaudio
 Requires:       policycoreutils
 Requires:       procps
 Requires:       psmisc
+Requires:       purge-kernels-service
 Requires:       rpm
 Requires:       rsync
 Requires:       scx
@@ -158,6 +173,8 @@ Requires:       selinux-autorelabel
 Requires:       selinux-policy-targeted
 Requires:       selinux-tools
 Requires:       shadow
+Requires:       snapper
+Requires:       snapper-zypp-plugin
 Requires:       sof-firmware
 Requires:       sudo
 Requires:       system-user-nobody

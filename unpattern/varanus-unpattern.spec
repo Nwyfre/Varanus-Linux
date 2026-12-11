@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-unpattern
-Version:        0.1.0
+Version:        0.2.0
 Release:        0
 Summary:        Remove software patterns from a system moved to Varanus Linux
 License:        MIT

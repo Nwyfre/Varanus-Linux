@@ -3,21 +3,14 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> In progress: installer decision (Open). Results so far in `docs/research/installer.md`:
-> stock Agama + our product/profile installs, boots kernel-cachyos under Secure Boot, and
-> the post script enrolls the MOK cert with the first user's password. Calamares' zypp
-> backend is broken (`--quiet-install`) and it lacks snapper/SELinux/MOK. Run 2 showed the
-> no-patterns install lacked zypper, shadow (Agama silently failed to create the user) and
-> SELinux, so `varanus-base` 0.6.0 (committed, NOT on OBS yet) Requires the
-> base system, SELinux and a tools subset (user to review the list). Run 3 (with it via
-> `LOCAL_RPMS`) hung on Agama's unsigned-package question; the script now preloads answers.
-1. Rerun `tests/installer/mirror-repos.py` (if `build-out/vm/varanus-mirror` is gone) then
-   `MIRROR=1 LOCAL_RPMS=build-out/base tests/installer/agama-vm-test.sh` (~10 min; rebuild
-   with `tools/local-build base` first). Check: user created and in groups, SELinux enforcing
-   without the `selinux` pattern (if `security=` stays empty, set it ourselves), zypper present,
-   `/` has `compress=zstd:1` with the snapshot layout intact. Add results to the research
-   note, then /decide the installer (Agama expected). (user action) review the tools list
-   in `base/varanus-base.spec` before it goes to OBS.
+> Installer decided 2026-12-10: stock Agama + our product file, image profile and post
+> script (decisions.md "Installer"). VM run 7 passes all 29 checks
+> (docs/research/installer.md). Runs 4-7 added to varanus-base 0.6.0 (still NOT on OBS):
+> snapper-zypp-plugin, btrfsmaintenance, purge-kernels-service, the bootloader's snapshot
+> plugin, iproute2, hostname, openSUSE-repos. varanus-unpattern 0.2.0 keeps the hwcaps pattern.
+1. (user action) Review the Requires list in `base/varanus-base.spec`; then push base 0.6.0
+   and unpattern 0.2.0 to OBS and check they build. Next after that: the KIWI ISO with
+   Agama (Phase 5).
 2. KMP leftovers, waiting on outside events: the next push touching `nvidia/` should make a
    new varanus-nvidia revision in `:Kernel` (`tools/tw osc api
    /source/home:johnny_swingdice:Varanus:Kernel/varanus-nvidia/_history`; re-read, OBS reads
@@ -279,16 +272,19 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Phase 5: Images + release
 - [ ] varanus-desktop-kde, branding, release package. Decide the GTK/WebKit desktop
       Recommends left out of the gaming audit (docs/research/gaming-recommends.md)
-- [ ] Installer decision (Calamares vs Agama): VM test `tests/installer/agama-vm-test.sh` in progress (see Next up)
-- [ ] Push varanus-base 0.6.0 (base system, SELinux, tools Requires) to OBS after review and the VM rerun
-- [ ] Installer: queue the kernel-cachyos MOK cert with the user's new password and explain
-      MokManager (decisions.md "kernel-cachyos MOK enrollment")
-- [ ] Installer/first-boot: add the first user to the `gamemode` group (GameMode's
-      polkit rule and renice limit only apply to it; docs/system-config.md) and the
-      `lact` group (lactd only accepts GPU changes from it: `admin_group` in
-      `/etc/lact/config.yaml`)
-- [ ] KIWI live ISO (one description with a profile per desktop)
-- [ ] Image/installer: Btrfs zstd compression in fstab (decisions.md "Keep Tumbleweed's safety defaults")
+- [x] Installer decision: stock Agama + Varanus product file, image profile, post script
+      (2026-12-10, decisions.md "Installer"; VM test `tests/installer/agama-vm-test.sh` run 7
+      passes all 29 checks, docs/research/installer.md)
+- [ ] Push varanus-base 0.6.0 (base system, SELinux, tools, snapshot tooling, openSUSE-repos
+      Requires) and varanus-unpattern 0.2.0 (keeps the hwcaps pattern) to OBS, after the
+      user reviews the base list
+- [ ] KIWI live ISO (one description with a profile per desktop) carrying Agama and our
+      three installer files, turned from the prototypes in `tests/installer/` into packaged
+      files. They already do, in the VM: the MOK cert queued with the user's new password
+      (decisions.md "kernel-cachyos MOK enrollment"), the first user in `gamemode` and `lact`
+      (docs/system-config.md), `compress=zstd:1`, SELinux. Still to do there: explain the
+      MokManager screen to the user; decide whether the image profile or a `varanus-repos`
+      package adds our repos; put our packages on the ISO (OBS home repos serve ~40 KB/s)
 - [ ] Image: `GRUB_DEFAULT=saved` and `GRUB_DISABLE_SUBMENU=y` in `/etc/default/grub`
       (decisions.md "Default boot kernel", "GRUB menu")
 - [ ] Image: decide whether recovery entries add `nomodeset` (`GRUB_CMDLINE_LINUX_RECOVERY`;

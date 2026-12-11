@@ -210,6 +210,11 @@ Verified in a Tumbleweed container on 2026-12-03:
 
 Decisions:
 - The installed system has **no patterns**. The ISO installs explicit package lists.
+  Changed 2026-12-10, two exceptions (docs/research/installer.md):
+  `patterns-glibc-hwcaps-x86_64_v3` stays. zypp adds it on any x86-64-v3 CPU even with
+  onlyRequires (hardware Supplements), and its only job is to bring in the v3 glibc
+  libraries. The installer selects the `selinux` pattern so Agama writes `security=selinux`,
+  then removes the pattern packages (see "Installer").
 - `varanus-settings` ships `/usr/etc/zypp/zypp.conf.d/50-varanus.conf` with
   `solver.onlyRequires = true`. Users override it in `/etc/zypp/zypp.conf.d/`.
   Tumbleweed's `zypp-no-recommends` (microos-tools) ships the same setting as
@@ -334,7 +339,8 @@ root has a password, `--root-pw` still enrolls the cert, as for kernel-default.
 Reason: SUSE's `--root-pw` enrollment fails silently when root is locked (common with
 sudo-only setups), and the cert must be enrolled again when it is renewed (the OBS project
 cert expires 2029-02-10) and on systems not installed with our installer; this covers all three.
-The installer half waits on the installer decision (Open).
+The installer half is the Agama post script (see "Installer"; verified in a VM with
+Secure Boot on, 2026-12-10).
 Alternatives considered: require a root password (installer sets one; breaks silently if
 root is locked later, and at cert renewal); our own scriptlet that queues the cert with the
 first `wheel` user's password hash via `--hash-file` (automatic, but ambiguous with several
@@ -434,7 +440,9 @@ run it once with sudo. It shows the plan by default and acts only with `--apply`
 `varanus-settings`, so `solver.onlyRequires` is in effect. `varanus-base` doesn't require it,
 because fresh Varanus installs have no patterns.
 With `--apply` it:
-1. Removes every installed `patterns-*` package except Varanus's own (`patterns-varanus*`).
+1. Removes every installed `patterns-*` package except Varanus's own (`patterns-varanus*`)
+   and, since 0.2.0 (2026-12-10), the glibc hwcaps trigger (`patterns-glibc-hwcaps-*`, see
+   "Patterns and recommends").
    It runs a dry run first and stops, listing the packages, if anything else would go.
 2. Takes the packages that became `zypper packages --unneeded` (comparing the lists from
    before and after) out of `/var/lib/zypp/AutoInstalled`, so they count as user-installed.
@@ -539,7 +547,30 @@ Alternatives considered: plain Requires in varanus-gaming (forces kernel-cachyos
 users); varanus-base (`:Core` would depend on `:Kernel`); the first-boot helper's own NVIDIA
 package list (only the helper path tested, list outside packaging).
 
+### Installer: stock Agama with a Varanus product file, image profile and post script (2026-12-10)
+The ISO runs the unmodified Agama installer and adds three files of ours:
+- A product file in `/usr/share/agama/products.d/`: `mandatory_patterns: [selinux]` and no
+  other patterns, an explicit `mandatory_packages` list (varanus-base, the kernels,
+  NetworkManager, openSUSE-repos-Tumbleweed, ...), classic GRUB, Tumbleweed's btrfs
+  snapshot layout.
+- An image profile Agama loads before the user arrives: `software.onlyRequired`, the
+  Varanus repos with the OBS signing key fingerprint, `/` with `compress=zstd:1` (Agama
+  ignores a product's `mount_options`), the post script.
+- A post script: adds the first user to `gamemode` and `lact`, queues the kernel-cachyos
+  MOK cert with the password the user just set (`agama config show` has it), and removes
+  the selinux pattern packages.
+Prototypes: `tests/installer/varanus-product.yaml`, `varanus-post.sh` and the profile in
+`agama-vm-test.sh`. Packaging them into the KIWI ISO is a Phase 5 task.
+Agama turns SELinux on only when the `selinux` pattern is selected, so the product selects
+it and the post script removes the two pattern packages (their contents are varanus-base
+Requires). Agama doesn't copy installation repos to the target, hence
+openSUSE-repos-Tumbleweed.
+Reason: Agama already does what Tumbleweed's install needs (snapper root-on-snapshot,
+SELinux, shim/GRUB, Secure Boot) and the VM test passes every installer requirement with
+stock Agama (docs/research/installer.md, run 7, 2026-12-10).
+Alternatives considered: Calamares (ships no openSUSE configuration, its zypp backend fails
+on current zypper, no snapper, SELinux or MOK handling: all of it would be ours to write and
+maintain); a patched Agama (a fork to maintain, with nothing it needs to change yet).
+
 ## Open
-- Installer: Calamares (we'd package it) or Agama. Either must queue the MOK cert
-  (see "kernel-cachyos MOK enrollment").
 - Full rebuild vs curated list for `:Optimized`. Start curated.

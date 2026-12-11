@@ -214,8 +214,11 @@ if [ "$SB" = 1 ]; then
   g "mokutil --list-enrolled | grep -q 'OBS Project'" && ok "OBS cert enrolled with the user's password" || bad "OBS cert not enrolled"
 fi
 grep -qx Enforcing <<<"$(g getenforce)" && ok "SELinux enforcing" || bad "SELinux: $(g getenforce 2>&1)"
-pats=$(g "rpm -qa 'patterns-*'")
-[ -z "$pats" ] && ok "no patterns installed" || bad "patterns installed: $(tr '\n' ' ' <<<"$pats")"
+# patterns-glibc-hwcaps-x86_64_v3 is let through: zypp adds it on any x86-64-v3 CPU through its
+# Supplements (glibc + CPU modalias), even with onlyRequired.
+pats=$(g "rpm -qa 'patterns-*' | grep -v '^patterns-glibc-hwcaps-'")
+[ -z "$pats" ] && ok "no patterns installed (hwcaps trigger aside: $(g "rpm -qa 'patterns-glibc-hwcaps-*'"))" \
+  || bad "patterns installed: $(tr '\n' ' ' <<<"$pats")"
 echo "  packages installed: $(g 'rpm -qa | wc -l')"
 inr=$(g "zypper -n --no-refresh inr --dry-run 2>/dev/null | grep -cE '^ *[a-z0-9]' ")
 echo "  zypper inr --dry-run would add Recommends: $(g "zypper -n --no-refresh inr --dry-run 2>/dev/null | grep -E 'NEW package|new packages? to install'" | tr '\n' ' ') ($inr lines)"
@@ -233,6 +236,19 @@ for grp in wheel gamemode lact; do
   [[ $ids == *"($grp)"* ]] && ok "$USERNAME in $grp" || bad "$USERNAME not in $grp"
 done
 g "rpm -q kernel-cachyos kernel-default varanus-base varanus-settings varanus-secureboot lact shadow" | sed 's/^/    /'
+# What Tumbleweed gets from Recommends and patterns, and varanus-base now Requires.
+for p in snapper-zypp-plugin grub2-snapper-plugin btrfsmaintenance purge-kernels-service iproute2 hostname; do
+  g "rpm -q $p" >/dev/null && ok "$p installed" || bad "$p missing"
+done
+# Tumbleweed's repos: Agama doesn't carry its installation repos over; openSUSE-repos-* does.
+grep -q ' openSUSE .* ris' <<<"$(g "zypper -n ls")" && ok "Tumbleweed repo service present ($(g "rpm -q --whatprovides openSUSE-repos"))" \
+  || bad "no Tumbleweed repo service: $(g "zypper -n ls" | tail -3)"
+# snapper-zypp-plugin at work: a zypper install makes a pre/post snapshot pair.
+before=$(g "snapper --no-dbus list --columns number | tail -1")
+g "zypper -n in --no-recommends tree" >/dev/null 2>&1
+after=$(g "snapper --no-dbus list --type pre-post --columns pre-number,post-number,description | tail -1")
+[[ $after == *zypp* ]] && ok "zypper install made a pre/post snapshot pair (last before: $before; now: $(xargs <<<"$after"))" \
+  || bad "no zypp snapshot after zypper install: $after"
 
 echo "fails: $fails (logs and screenshots in $W)"
 exit "$fails"

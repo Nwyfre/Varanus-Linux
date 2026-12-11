@@ -13,6 +13,14 @@ Thu Dec 10 19:21:02 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
   * Require a desktop subset of patterns-base-enhanced_base's
     tools, including NTFS and exFAT tools, fuse, firewalld, fwupd,
     glibc-locale and openssh-clients
+  * Require what keeps snapshots and kernels managed, which
+    Tumbleweed gets from Recommends and patterns: snapper,
+    snapper-zypp-plugin, btrfsmaintenance, purge-kernels-service,
+    and the boot menu snapshot plugin of the installed bootloader
+    (grub2-snapper-plugin or sdbootutil-snapper)
+  * Require iproute2 and hostname
+  * Require openSUSE-repos, Tumbleweed's repository definitions,
+    which an Agama install doesn't otherwise keep
 
 -------------------------------------------------------------------
 Wed Dec  9 14:01:25 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
