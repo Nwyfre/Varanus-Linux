@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Report what stock Tumbleweed installs only through Recommends/Supplements and Varanus
+doesn't, against a reviewed baseline. Run by .github/workflows/recommends-drift.yml; also
+runnable by hand (needs docker).
+
+  tools/recommends-drift [--baseline FILE] [--report FILE] [--details FILE]
+                         [--keep DIR | --from DIR]
+
+Varanus runs with solver.onlyRequires, so whatever Tumbleweed delivers only through weak
+dependencies is missing unless a Varanus meta package Requires it (docs/decisions.md
+"Patterns and recommends"). tools/recommends-drift-solve solves both installs into empty
+roots in a throwaway opensuse/tumbleweed container, and libsolv's testsolv says why each
+stock package is there. A package needs a decision when it is only in the stock install,
+got there through a Recommends or Supplements, and a package Varanus installs is what
+recommends or supplements it. Each gets one: add it to a meta package's Requires, or
+skip it with a reason in the baseline. Packages recommended only by packages Varanus
+doesn't install are listed for information: they need a decision once their recommender
+is required. A baseline entry that matches nothing to decide is stale (dropped, renamed,
+or now installed by Varanus).
+Hardware Supplements (modalias) depend on the machine that solves: a CI runner has no GPU.
+
+Baseline lines: "<package or fnmatch glob> <reason>"; "#" starts a comment.
+Prints key=value lines: snapshot= review=<count> stale=<count> digest=<hash of both lists>.
+"""
+import argparse
+import fnmatch
+import hashlib
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from collections import defaultdict
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+BASELINE = REPO / "docs/recommends-baseline.txt"
+# The installer's product file; its mandatory patterns and packages are the Varanus set.
+PRODUCT = REPO / "tests/installer/varanus-product.yaml"
+# What Agama adds for every install (storage and boot), and the release package of the
+# product (base_product: openSUSE). Without a product, the solver picks Aeon-release.
+AGAMA = "openSUSE-release kernel-default snapper btrfsprogs grub2-x86_64-efi shim"
+# Stock: Agama's products.d/tumbleweed.yaml (mandatory_patterns [enhanced_base],
+# selinux preselected, mandatory_packages, optional os-prober) with KDE Plasma chosen.
+STOCK = (f"pattern:enhanced_base pattern:selinux pattern:kde os-prober NetworkManager "
+         f"openSUSE-repos-Tumbleweed sudo-policy-wheel-auth-self {AGAMA}")
+# Added to the product's list: varanus-gaming, and pattern:kde solved with Requires only
+# as the stand-in for varanus-desktop-kde until that package exists.
+VARANUS_EXTRA = "varanus-gaming pattern:kde"
+HWCAPS = "-x86-64-v3"  # glibc-hwcaps library variants: <lib>-x86-64-v3
+
+
+def die(msg):
+    print(f"recommends-drift: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def varanus_set():
+    text = PRODUCT.read_text()
+    m = re.search(r"^\s*mandatory_patterns:\s*\[([^\]]*)\]", text, re.M)
+    patterns = [f"pattern:{p.strip()}" for p in m.group(1).split(",") if p.strip()] if m else []
+    m = re.search(r"^(\s*)mandatory_packages:\s*\n((?:\1\s+(?:-.*|#.*)\n)+)", text, re.M)
+    if not m:
+        die(f"no mandatory_packages list in {PRODUCT.relative_to(REPO)}")
+    pkgs = [ln.strip()[1:].strip() for ln in m.group(2).splitlines() if ln.strip().startswith("-")]
+    return " ".join(patterns + pkgs + VARANUS_EXTRA.split() + AGAMA.split())
+
+
+def solve(outdir):
+    env = {**os.environ, "STOCK": STOCK, "VARANUS": varanus_set()}
+    r = subprocess.run(
+        ["docker", "run", "--rm", "-e", "STOCK", "-e", "VARANUS",
+         "-v", f"{REPO / 'tools/recommends-drift-solve'}:/solve:ro", "-v", f"{outdir}:/out",
+         "opensuse/tumbleweed", "bash", "-c", "bash /solve /out; rc=$?; chmod -R a+rwX /out; exit $rc"],
+        env=env, check=False)
+    if r.returncode:
+        die("the solve in the container failed (see above)")
+
+
+def name(solvable):
+    """'foo-bar-1.2-3.1.x86_64@repo-oss' -> 'foo-bar'."""
+    return solvable.split("@")[0].rsplit(".", 1)[0].rsplit("-", 2)[0]
+
+
+def parse(path):
+    installed, reasons = set(), defaultdict(list)  # reasons[pkg] = [(kind, dep, by)]
+    for line in Path(path).read_text().splitlines():
+        f = line.split()
+        if f[:1] == ["+install"]:
+            installed.add(name(f[1]))
+        elif f[:1] == ["+reason"] and f[2] in ("recommended", "supplemented"):
+            # @SYSTEM: a hardware Supplements (modalias) matched the machine solving.
+            by = "this machine's hardware" if f[-1] == "@SYSTEM" else name(f[-1])
+            reasons[name(f[1])].append((f[2], " ".join(f[3:-1]), by))
+    # pattern:/product: solvables are mirrored by their patterns-*/-release packages.
+    installed = {p for p in installed if not p.startswith(("pattern:", "product:"))}
+    return installed, reasons
+
+
+def load_baseline(path):
+    entries = []
+    for n, line in enumerate(Path(path).read_text().splitlines(), 1):
+        line = line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        glob, _, reason = line.partition(" ")
+        if not reason.strip():
+            die(f"{path}:{n}: '{glob}' has no reason")
+        entries.append((glob, reason.strip()))
+    return entries
+
+
+def fmt_groups(groups, weak):
+    """'- **by** (n): a, b (s)' per recommender, most packages first."""
+    lines = []
+    for by, pkgs in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        items = [p + (" (s)" if all(k == "supplemented" for k, _, b in weak[p] if b == by) else "")
+                 for p in sorted(pkgs, key=str.lower)]
+        lines.append(f"- **{by}** ({len(pkgs)}): " + ", ".join(items))
+    return "\n".join(lines)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--baseline", default=str(BASELINE))
+    ap.add_argument("--report", help="write the markdown report here")
+    ap.add_argument("--details", help="write every weak reason as TSV here")
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--keep", help="keep the solver output in this directory")
+    g.add_argument("--from", dest="src", help="reuse solver output from an earlier --keep")
+    a = ap.parse_args()
+
+    if a.src:
+        out = Path(a.src)
+    else:
+        out = Path(a.keep) if a.keep else Path(tempfile.mkdtemp(prefix="recommends-drift."))
+        out.mkdir(parents=True, exist_ok=True)
+        solve(out.resolve())
+    stock, weak = parse(out / "stock.res")
+    varanus, _ = parse(out / "varanus.res")
+    snapshot = (out / "snapshot").read_text().strip() or "unknown"
+    baseline = load_baseline(a.baseline)
+
+    only_stock = stock - varanus
+    roots = {p for p in only_stock if p in weak}
+    decide, info, skipped = defaultdict(set), defaultdict(set), defaultdict(set)
+    hwcaps = set()
+    review = set()
+    for p in roots:
+        on_varanus = sorted({b for _, _, b in weak[p] if b in varanus})
+        if p.endswith(HWCAPS):
+            if p[: -len(HWCAPS)] not in varanus:
+                continue  # follows its library, which Varanus doesn't install
+            review.add(p)
+            target = None
+        elif on_varanus:
+            review.add(p)
+            target = on_varanus
+        else:
+            for b in {b for _, _, b in weak[p]}:
+                info[b].add(p)
+            continue
+        hit = next((gl for gl, _ in baseline if fnmatch.fnmatchcase(p, gl)), None)
+        if hit:
+            skipped[hit].add(p)
+        elif target is None:
+            hwcaps.add(p)
+        else:
+            for b in target:
+                decide[b].add(p)
+    new = {p for ps in decide.values() for p in ps} | hwcaps
+    stale = [(gl, r) for gl, r in baseline if gl not in skipped]
+    digest = hashlib.sha256("\n".join(sorted(new) + ["--"] + [gl for gl, _ in stale]).encode()).hexdigest()[:16]
+
+    if a.details:
+        with open(a.details, "w") as f:
+            f.write("package\tkind\tdependency\tby\tby_on_varanus\n")
+            for p in sorted(roots):
+                for k, d, b in weak[p]:
+                    f.write(f"{p}\t{k}\t{d}\t{b}\t{'yes' if b in varanus else 'no'}\n")
+
+    if a.report:
+        rel = os.path.relpath(a.baseline, REPO)
+        r = [f"<!-- recommends-drift digest: {digest} -->",
+             f"Tumbleweed snapshot **{snapshot}**. A stock KDE install has {len(stock)} packages and "
+             f"Varanus {len(varanus)}. Of the {len(only_stock)} only on stock, {len(roots)} come "
+             f"through a Recommends or Supplements; the rest are what those require.",
+             "",
+             f"## Needs a decision ({len(new)})"]
+        if new:
+            r += ["Stock Tumbleweed installs these only because a package Varanus installs "
+                  "recommends them; Varanus (`solver.onlyRequires`) doesn't. For each: add it to "
+                  f"a meta package's `Requires:`, or skip it with a reason in `{rel}`. "
+                  "(s) = through a Supplements.", "", fmt_groups(decide, weak)]
+            if hwcaps:
+                r += ["", f"x86-64-v3 variants of libraries Varanus installs ({len(hwcaps)}). They "
+                      "come through a Supplements on `patterns-glibc-hwcaps-x86_64_v3`, which a "
+                      "Requires-only solve skips: " + ", ".join(sorted(hwcaps, key=str.lower))]
+        else:
+            r += ["Nothing."]
+        r += ["", f"## Stale baseline entries ({len(stale)})"]
+        r += ([f"Nothing to decide matches these any more (dropped, renamed, or now installed "
+               f"by Varanus). Remove them from `{rel}`, or re-point a renamed one.", ""]
+              + [f"- `{gl}`: {why}" for gl, why in stale]) if stale else ["Nothing."]
+        n_info = len({p for ps in info.values() for p in ps})
+        r += ["", f"<details><summary>Recommended only by packages Varanus doesn't install "
+              f"({n_info})</summary>", "", "These need a decision only if their recommender "
+              "is added.", "", fmt_groups(info, weak), "", "</details>"]
+        n_skip = len({p for ps in skipped.values() for p in ps})
+        r += ["", f"<details><summary>Skipped per the baseline ({n_skip})</summary>", ""]
+        r += [f"- `{gl}`: " + ", ".join(sorted(ps)) for gl, ps in sorted(skipped.items())]
+        r += ["", "</details>", "",
+              "Made by `tools/recommends-drift` (docs/decisions.md \"Patterns and recommends\")."]
+        text = "\n".join(r) + "\n"
+        if len(text) > 60000:  # GitHub caps an issue body at 65536 characters
+            i = next(n for n, ln in enumerate(r) if ln.startswith("<details>"))
+            text = "\n".join(r[:i] + ["(The informational lists are too long for an issue: "
+                                     "run tools/recommends-drift --report.)"]) + "\n"
+        Path(a.report).write_text(text)
+
+    print(f"snapshot={snapshot}\nreview={len(new)}\nstale={len(stale)}\ndigest={digest}")
+
+
+if __name__ == "__main__":
+    main()

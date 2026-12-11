@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Packages stock Tumbleweed installs through Recommends/Supplements that Varanus
+# deliberately leaves out. Checked by tools/recommends-drift (scheduled:
+# .github/workflows/recommends-drift.yml). One per line: <package or fnmatch glob> <reason>.
+# Background: docs/decisions.md "Patterns and recommends".

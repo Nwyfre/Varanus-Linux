@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: MIT
+# Track what stock Tumbleweed installs only through Recommends/Supplements and Varanus
+# (solver.onlyRequires) doesn't (decisions.md "Patterns and recommends"). Daily:
+# tools/recommends-drift solves a stock KDE install and the Varanus install from current
+# repo metadata in a throwaway opensuse/tumbleweed container and compares them against
+# docs/recommends-baseline.txt.
+# - Something to decide, or a stale baseline entry: open the "Recommends drift" issue,
+#   or update its body when the list changed (the report's digest line tells).
+# - Nothing left: close the issue.
+# Idempotent: with no change in what needs a decision, it does nothing.
+
+name: Recommends drift
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: recommends-drift
+  cancel-in-progress: false
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compare stock Tumbleweed with Varanus
+        run: |
+          tools/recommends-drift --report "$RUNNER_TEMP/report.md" \
+            --details "$RUNNER_TEMP/details.tsv" | tee "$RUNNER_TEMP/result"
+          {
+            cat "$RUNNER_TEMP/report.md"
+            echo
+            echo "<details><summary>Every weak dependency of the packages only on stock</summary>"
+            echo; echo '```'; cat "$RUNNER_TEMP/details.tsv"; echo '```'; echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          val() { sed -n "s/^$1=//p" "$RUNNER_TEMP/result"; }
+          snapshot=$(val snapshot) review=$(val review) stale=$(val stale) digest=$(val digest)
+          title="Recommends drift"
+          num=$(gh issue list --state open --search "in:title \"$title\"" --json number,title \
+            --jq "map(select(.title == \"$title\")) | .[0].number // empty")
+          if [ "$review" = 0 ] && [ "$stale" = 0 ]; then
+            if [ -n "$num" ]; then
+              gh issue close "$num" --comment "Nothing left to decide as of Tumbleweed snapshot $snapshot."
+            fi
+            echo "Nothing to decide."
+            exit 0
+          fi
+          if [ -z "$num" ]; then
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/report.md"
+            exit 0
+          fi
+          old=$(gh issue view "$num" --json body --jq .body)
+          if grep -qF "recommends-drift digest: $digest" <<<"$old"; then
+            echo "Issue #$num is up to date."
+          else
+            gh issue edit "$num" --body-file "$RUNNER_TEMP/report.md"
+            gh issue comment "$num" --body "Updated for Tumbleweed snapshot $snapshot: $review to decide, $stale stale baseline entries."
+          fi

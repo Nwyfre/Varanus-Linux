@@ -1,0 +1,57 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# Container half of tools/recommends-drift: runs inside a throwaway opensuse/tumbleweed
+# container, never on a real system. Solves two installs into empty --installroots
+# (dry run, nothing is installed) and replays each through libsolv's testsolv, which
+# prints why every package is in the result:
+#   <out>/stock.res    stock Tumbleweed, Recommends on, with reasons
+#   <out>/varanus.res  Varanus, Recommends off (solver.onlyRequires)
+#   <out>/snapshot     the Tumbleweed snapshot (openSUSE-release version) both were solved on
+# The package sets come from tools/recommends-drift as STOCK=... and VARANUS=... (env).
+#
+#   recommends-drift-solve OUTDIR
+set -euo pipefail
+
+out=${1:?usage: recommends-drift-solve OUTDIR}
+: "${STOCK:?}" "${VARANUS:?}"
+Z=zypper
+OBS=https://download.opensuse.org/repositories/home:/johnny_swingdice:/Varanus:
+
+# Our packages are RPM arch x86_64_v3, which libzypp hides on older CPUs: the Varanus
+# side would then fail with "nothing provides varanus-needs-x86-64-v3-cpu".
+if ! grep -q 'x86-64-v3 (supported' <<<"$(/lib64/ld-linux-x86-64.so.2 --help)"; then
+  echo "recommends-drift-solve: this CPU is below x86-64-v3; the Varanus packages can't be solved" >&2
+  exit 1
+fi
+
+$Z -n -q in --no-recommends libsolv-tools >/dev/null
+for sub in Core Gaming Kernel; do
+  # Metadata only, nothing is installed: no gpgcheck needed for a dry run.
+  $Z -n -q ar -G -p 90 "$OBS/$sub/x86_64_v3/" "varanus-$sub" >/dev/null
+done
+$Z -n -q --gpg-auto-import-keys ref >/dev/null
+
+# solve NAME RECOMMENDS-FLAG ITEMS...: zypper writes the solver testcase without
+# installing anything; testsolv then reports the transaction, problems and reasons.
+solve() {
+  local name=$1 flag=$2 root tc=/var/log/zypper.solverTestCase; shift 2
+  root=$(mktemp -d)
+  rm -rf "$tc"
+  # shellcheck disable=SC2086  # $flag is one word or empty
+  $Z -n --installroot "$root" in -D $flag --debug-solver "$@" > "$out/$name.zypper" 2>&1
+  sed 's/^result .*/result transaction,problems,reason <inline>/' "$tc/testcase.t" > "$tc/drift.t"
+  # testsolv exits 1 when its result differs from the testcase's (always, here).
+  (cd "$tc" && testsolv drift.t > "$out/$name.res") || true
+  if ! grep -q '^+install ' "$out/$name.res" || grep -q '^+problem' "$out/$name.res"; then
+    echo "recommends-drift-solve: the $name solve failed:" >&2
+    grep -E '^\+problem|^\+' "$out/$name.res" | head -20 >&2 || true
+    tail -20 "$out/$name.zypper" >&2
+    exit 1
+  fi
+}
+
+# shellcheck disable=SC2086  # word-split on purpose: the sets are package lists
+solve stock --recommends $STOCK
+# shellcheck disable=SC2086
+solve varanus --no-recommends $VARANUS
+sed -n 's/^+install openSUSE-release-\([0-9][^-]*\)-.*/\1/p' "$out/stock.res" > "$out/snapshot"
