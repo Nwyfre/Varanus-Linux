@@ -8,9 +8,13 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > (docs/research/installer.md). Runs 4-7 added to varanus-base 0.6.0 (still NOT on OBS):
 > snapper-zypp-plugin, btrfsmaintenance, purge-kernels-service, the bootloader's snapshot
 > plugin, iproute2, hostname, openSUSE-repos. varanus-unpattern 0.2.0 keeps the hwcaps pattern.
-1. (user action) Review the Requires list in `base/varanus-base.spec`; then push base 0.6.0
-   and unpattern 0.2.0 to OBS and check they build. Next after that: the KIWI ISO with
-   Agama (Phase 5).
+1. Pushed 2026-12-11: varanus-base r7 (0.6.0) and varanus-unpattern r2 (0.2.0) are on OBS
+   `:Core`; osc results showed `succeeded*` (old sources, rebuild queued) at 11:55 UTC.
+   Re-check `tools/tw osc results home:johnny_swingdice:Varanus:Core varanus-base` (one
+   package per call) until no `*`, and that the public repo lists 0.6.0 and 0.2.0. Then
+   (user action) review the Requires list in `base/varanus-base.spec` (nano and vim both,
+   `man` without `man-pages`, btrfsmaintenance); changes go out as 0.6.1.
+   Next after that: the KIWI ISO with Agama (Phase 5).
 2. KMP leftovers, waiting on outside events: the next push touching `nvidia/` should make a
    new varanus-nvidia revision in `:Kernel` (`tools/tw osc api
    /source/home:johnny_swingdice:Varanus:Kernel/varanus-nvidia/_history`; re-read, OBS reads
@@ -275,9 +279,9 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 - [x] Installer decision: stock Agama + Varanus product file, image profile, post script
       (2026-12-10, decisions.md "Installer"; VM test `tests/installer/agama-vm-test.sh` run 7
       passes all 29 checks, docs/research/installer.md)
-- [ ] Push varanus-base 0.6.0 (base system, SELinux, tools, snapshot tooling, openSUSE-repos
-      Requires) and varanus-unpattern 0.2.0 (keeps the hwcaps pattern) to OBS, after the
-      user reviews the base list
+- [x] Push varanus-base 0.6.0 (base system, SELinux, tools, snapshot tooling, openSUSE-repos
+      Requires) and varanus-unpattern 0.2.0 (keeps the hwcaps pattern) to OBS (pushed
+      2026-12-11; confirm the builds finish, list review still to do)
 - [ ] KIWI live ISO (one description with a profile per desktop) carrying Agama and our
       three installer files, turned from the prototypes in `tests/installer/` into packaged
       files. They already do, in the VM: the MOK cert queued with the user's new password
