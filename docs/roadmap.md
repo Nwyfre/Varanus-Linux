@@ -16,6 +16,18 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > `<lib> & patterns-glibc-hwcaps-x86_64_v3`.
 > Gotcha: the Bash hook blocks any command text containing `zypper`/`osc`, even in heredocs.
 > Write the script to a file first, then `docker run ... bash /t/script.sh`.
+> In progress (2026-12-11): base-distro survey and dnf5. Done: docs/research/base-candidates.md
+> (Void, OpenMandriva, PCLinuxOS, AerynOS, MocaccinoOS ruled out: no signed Secure Boot and/or
+> no OBS; Tumbleweed's v3 is only 122 hwcaps packages, so v3 is base-neutral via `:Optimized`),
+> docs/research/dnf-weak.md (dnf5 `exclude_from_weak_autodetect` keeps removed Recommends away).
+> Measured: on stock TW a removal returns about every 3 weeks (plasma6-workspace) to 7 weeks
+> (patterns-kde), `build-out/hist.sh`. Left: finish docs/research/tw-dnf5.md. dnf5 on
+> Tumbleweed reads zypp repo files with `reposdir=/etc/zypp/repos.d` but fails the repomd GPG
+> check (no `gpgkey=`); add keys and rerun `tests/tw-dnf5/test.sh`.
+0. (user decision) After tw-dnf5: record "Base: Tumbleweed reaffirmed 2026-12-11" via /decide
+   (offered; reasons: current + tested + user-facing, and no established gaming derivative,
+   unlike Fedora/Nobara, Arch/CachyOS, Debian/PikaOS), and whether dnf5 is a viable
+   package manager for Varanus (would replace Recommends-off plus drift tracking).
 1. Triage the 237 (`tools/recommends-drift --report r.md`): Requires (varanus-base 0.6.1, or a
    list for varanus-desktop-kde) or a skip with a reason in the baseline. Proposed, awaiting the
    user: varanus-base requires each hwcaps library as `(libfoo-x86-64-v3 if libfoo)`. Draft the

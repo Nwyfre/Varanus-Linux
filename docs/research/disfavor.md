@@ -35,6 +35,8 @@ package `needy` Requires `leaf-a`. zypper wrote each command's solver testcase
 - The upstream route: propose a libzypp feature (e.g. a "weak lock" stored like locks and
   passed as `SOLVER_DISFAVOR`/`EXCLUDEFROMWEAK`, plus `zypper rm --weak-lock`) on zypper#240.
   If it lands, Varanus could turn Recommends back on.
+- Precedent (2026-12-11): dnf5 already ships this as `exclude_from_weak_autodetect`, on by
+  default, with the same results as `excludefromweak` here (docs/research/dnf-weak.md).
 
 Sources: https://github.com/openSUSE/zypper/issues/240 ,
 https://github.com/openSUSE/libzypp/blob/master/maintainer-docs/04-solver.md
