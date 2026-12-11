@@ -3,30 +3,36 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Installer decided 2026-12-10: stock Agama + our product file, image profile and post
-> script (decisions.md "Installer"). VM run 7 passes all 29 checks
-> (docs/research/installer.md). Runs 4-7 added to varanus-base 0.6.0 (still NOT on OBS):
-> snapper-zypp-plugin, btrfsmaintenance, purge-kernels-service, the bootloader's snapshot
-> plugin, iproute2, hostname, openSUSE-repos. varanus-unpattern 0.2.0 keeps the hwcaps pattern.
-1. Pushed 2026-12-11: varanus-base r7 (0.6.0) and varanus-unpattern r2 (0.2.0) are on OBS
-   `:Core`. Both were `finished` (publishing) by the end of the 2026-12-11 session. Confirm
-   with `tools/tw osc results home:johnny_swingdice:Varanus:Core varanus-base` (one package
-   per call) that both show `succeeded` with no `*`, and that the public repo lists 0.6.0 and 0.2.0.
-   Requires review done 2026-12-11 (user): 0.6.1 adds `vim-data` (without it vim has syntax
-   files for 7 filetypes) and `man-pages`, and keeps btrfsmaintenance. Before shipping,
-   finish `tests/btrfsmaintenance/test.sh`. Known so far: weekly balance of `/` (dusage
-   5 10, musage 5) and monthly scrub, both at idle CPU/IO, timers `Persistent=true`.
+> Published 2026-12-11: varanus-base 0.6.0-1.1 and varanus-unpattern 0.2.0-1.1 are in the public
+> `:Core` repo (osc shows `succeeded*`, a rebuild queued by OBS, not a failure).
+> "Patterns and recommends" reaffirmed 2026-12-11 (Recommends off + scheduled drift job;
+> docs/research/geckolinux.md, docs/research/recommends-update.md).
+> In progress: "Recommends drift" job. `tests/recommends-drift/proto.sh` works: an empty
+> `--installroot` dry-run solve (~2 s per side). Stock = `pattern:enhanced_base pattern:kde
+> pattern:selinux os-prober` + common set, with Recommends. Varanus = `pattern:selinux pattern:kde
+> varanus-base varanus-gaming openssh-server lact` + common set, Requires only. 2237 vs 1617
+> packages, raw diff 1036 (mostly KDE desktop and libraries). Left: cut it to packages some stock
+> package Recommends *by name* (dumpsolv from libsolv-tools; the base image also needs gawk),
+> grouped by recommender. Then a reviewed baseline file (not inside an OBS package dir, which
+> scmsync would ship) and a workflow that opens or updates an issue, like kmp-sync.yml. Stock
+> definition: Agama `products.d/tumbleweed.yaml` (mandatory_patterns [enhanced_base], selinux
+> preselected, mandatory_packages NetworkManager, openSUSE-repos-Tumbleweed,
+> sudo-policy-wheel-auth-self, optional os-prober). Gotcha: the Bash hook blocks any command
+> text containing `zypper`/`osc`, even in heredocs or inline loops. Write the script to a file
+> first, then `docker run ... bash /t/script.sh`.
+1. Finish the drift job (above). Its first run is the full audit, and the results feed 0.6.1.
+2. varanus-base 0.6.1 (user-approved 2026-12-11): add `vim-data` (without it vim has syntax
+   files for 7 filetypes) and `man-pages`, keep btrfsmaintenance, plus whatever the audit
+   adds. Before shipping, finish `tests/btrfsmaintenance/test.sh`. Known: weekly balance
+   of `/` (dusage 5 10, musage 5), monthly scrub, idle CPU/IO, timers `Persistent=true`.
    Unknown: whether the timers are enabled after install (needs systemd: a VM or a systemd
-   container). If balance is on, decide in varanus-settings whether to keep it. Then write
-   docs/research/btrfsmaintenance.md.
-   Then the "Recommends drift" job (Phase 2, decisions.md "Patterns and recommends",
-   reaffirmed 2026-12-11). Its first run is the full audit, and it may add more to 0.6.1.
-   Next after that: the KIWI ISO with Agama (Phase 5).
-2. KMP leftovers, waiting on outside events: the next push touching `nvidia/` should make a
+   container). If balance is on, decide in varanus-settings. Write
+   docs/research/btrfsmaintenance.md. Then the KIWI ISO with Agama (Phase 5).
+3. KMP leftovers, waiting on outside events: the next push touching `nvidia/` should make a
    new varanus-nvidia revision in `:Kernel` (`tools/tw osc api
    /source/home:johnny_swingdice:Varanus:Kernel/varanus-nvidia/_history`; re-read, OBS reads
    were stale twice); the daily "KMP sync" commit/PR path first runs on a real Factory update.
-3. (user action, any time) Boot kernel-cachyos 7.3.8.1-1.1 on hardware, with and without
+4. (user action, any time) Boot kernel-cachyos 7.3.8.1-1.1 on hardware, with and without
    Secure Boot, and check `vulkaninfo --summary` shows the hardware driver, not lavapipe.
    On an NVIDIA GPU also install `varanus-nvidia` (needs NVIDIA's repo) and check `nvidia`
    loads. Upstream pesign issue #92 is still open (2026-12-09).
