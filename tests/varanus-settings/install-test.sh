@@ -50,5 +50,14 @@ check "preset: enable scx.service" grep -qx 'enable scx.service' /usr/lib/system
 # scx installed after us: its own %post applies our preset (docs/research/sched-ext.md).
 zypper -n -q in scx >/dev/null
 check "scx installed afterwards: scx.service enabled" quiet systemctl is-enabled scx.service
+# btrfsmaintenance installed after us: its %post presets its units with our file on disk
+# (docs/research/btrfsmaintenance.md).
+zypper -n -q in btrfsmaintenance >/dev/null
+for t in btrfs-trim btrfs-defrag; do
+  check "btrfsmaintenance installed afterwards: $t.timer disabled" not quiet systemctl is-enabled "$t.timer"
+done
+for t in btrfs-balance btrfs-scrub; do
+  check "btrfsmaintenance installed afterwards: $t.timer enabled" quiet systemctl is-enabled "$t.timer"
+done
 check "rpm -V clean" rpm -V varanus-settings
 exit $fail

@@ -140,6 +140,18 @@ python313-curses optional Python module nothing Varanus installs needs
 python313-dbm optional Python module nothing Varanus installs needs
 python313-pip pip into the system Python is unsupported
 gtk3-immodule-* input method for one script, installed with that language
+mkfontscale legacy X11 core-font index; fonts-config and fontconfig work without it (tested 2026-12-12)
+jack-dbus starts the classic JACK server; PipeWire provides JACK (pipewire-jack)
+
+# Translations (docs/research/lang-onlyrequires.md): these provide locale(<pkg>:<lang>),
+# so onlyRequires still installs them for the user's languages. The audit solves in
+# English, where they do nothing. List names, not "*-lang": a translation package without
+# locale() (qtkeychain-qt6-lang) is lost in every language and must stay visible.
+kf6-kauth-lang installed through locale() for the user's languages
+kf6-kuserfeedback-lang installed through locale() for the user's languages
+libKF6Baloo6-lang installed through locale() for the user's languages
+snapper-lang installed through locale() for the user's languages
+desktop-translations installed through locale() for the user's languages
 
 # Required by varanus-base as "(X if Y)", where Y isn't in the Varanus install. Stale
 # (delete it) once Y is installed and X comes with it.

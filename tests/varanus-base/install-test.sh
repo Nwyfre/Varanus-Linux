@@ -58,5 +58,23 @@ for p in libvulkan_radeon libvulkan_intel libvulkan_nouveau Mesa-vulkan-anti-lag
          Mesa-libva intel-media-driver libinput-udev; do
   check "$p installed" installed "$p"
 done
+# btrfsmaintenance comes in the same transaction as varanus-settings; the settings
+# trigger re-applies the preset (docs/research/btrfsmaintenance.md).
+for t in btrfs-trim btrfs-defrag; do
+  check "$t.timer disabled by 80-varanus.preset" not quiet systemctl is-enabled "$t.timer"
+done
+for t in btrfs-balance btrfs-scrub; do
+  check "$t.timer enabled" quiet systemctl is-enabled "$t.timer"
+done
+# Conditional Requires "(X if Y)" (docs/research/recommends-drift.md): X arrives with Y.
+check "man-pages-posix installed (with man-pages)" installed man-pages-posix
+for p in qt6-translations qtkeychain-qt6-lang; do
+  check "$p not installed without its Qt library" not installed "$p"
+done
+zypper -n -q in -y libQt6Core6 libqt6keychain1 >/dev/null || { echo "FAIL: install Qt libraries"; fail=1; }
+# Translations without locale() provides (docs/research/lang-onlyrequires.md).
+for p in qt6-translations qtkeychain-qt6-lang; do
+  check "$p installed with its Qt library" installed "$p"
+done
 check "rpm -V clean" rpm -V varanus-base
 exit $fail

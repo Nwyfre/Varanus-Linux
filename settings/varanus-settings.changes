@@ -1,4 +1,16 @@
 -------------------------------------------------------------------
+Sat Dec 12 14:47:50 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.6.1:
+  * 80-varanus.preset: disable btrfs-trim.timer and
+    btrfs-defrag.timer. Tumbleweed's presets enable them and they
+    run monthly until the sysconfig is edited; fstrim.timer
+    already trims weekly and defrag has no paths. Balance and
+    scrub stay enabled
+  * Re-apply the preset when btrfsmaintenance is installed in the
+    same transaction, as for scx
+
+-------------------------------------------------------------------
 Wed Dec  9 15:24:04 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.6.0:

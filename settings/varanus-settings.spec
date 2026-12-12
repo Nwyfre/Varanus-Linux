@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-settings
-Version:        0.6.0
+Version:        0.6.1
 Release:        0
 Summary:        Varanus Linux system defaults for gaming and performance
 License:        MIT
@@ -47,6 +47,8 @@ Desktop-agnostic vendor defaults for Varanus Linux:
 - sched-ext CPU scheduler service (scx.service) enabled by preset.
 - ananicy-cpp auto nice daemon (ananicy-cpp.service) enabled by preset.
 - LACT GPU control daemon (lactd.service) enabled by preset.
+- btrfsmaintenance's trim and defrag timers disabled by preset: fstrim.timer
+  already trims every filesystem weekly, and defrag has nothing configured.
 
 Every file lives under /usr. Override any of them from /etc.
 
@@ -90,6 +92,12 @@ fi
 # Same as for scx: lact (from Tumbleweed, pulled in by varanus-gaming).
 if [ "$1" -eq 1 ] && [ "$2" -eq 1 ]; then
   systemctl preset lactd.service >/dev/null 2>&1 || :
+fi
+
+%triggerin -- btrfsmaintenance
+# Same as for scx: btrfsmaintenance (from Tumbleweed, required by varanus-base).
+if [ "$1" -eq 1 ] && [ "$2" -eq 1 ]; then
+  systemctl preset btrfs-trim.timer btrfs-defrag.timer >/dev/null 2>&1 || :
 fi
 
 %files

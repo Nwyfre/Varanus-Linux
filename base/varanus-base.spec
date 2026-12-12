@@ -9,7 +9,7 @@
 #
 
 Name:           varanus-base
-Version:        0.6.1
+Version:        0.6.2
 Release:        0
 Summary:        Varanus Linux essential packages
 License:        MIT
@@ -77,7 +77,13 @@ Source0:        LICENSE
 #   What stock Tumbleweed gets through a plain Supplements "A and B", which onlyRequires
 #   ignores, is required as "(X if A)", so it still arrives only with A: bash
 #   completions, nmtui, Bluetooth tethering, the dconf GSettings backend (GTK apps such
-#   as Steam keep no settings without it), AVIF/HEIC decoders, container SELinux policy.
+#   as Steam keep no settings without it), AVIF/HEIC decoders, container SELinux policy,
+#   POSIX man pages.
+# - Translations (docs/research/lang-onlyrequires.md): onlyRequires still installs each
+#   -lang package that provides locale(<pkg>:<lang>) for the requested languages, but
+#   qt6-translations (Qt's own dialogs and buttons) and qtkeychain-qt6-lang provide no
+#   locale() and arrive only through Recommends, so they would be missing in every
+#   language.
 #   The rest of the audit is skipped with a reason in docs/recommends-baseline.txt.
 # - glibc-hwcaps libraries: Tumbleweed builds some libraries a second time for x86-64-v3
 #   (<lib>-x86-64-v3, loaded from glibc-hwcaps/x86-64-v3 instead of <lib>). They only
@@ -132,11 +138,14 @@ Requires:       (libvorbisfile3-x86-64-v3 if libvorbisfile3)
 Requires:       (libxmlb2-x86-64-v3 if libxmlb2)
 Requires:       (libz1-x86-64-v3 if libz1)
 Requires:       (libzstd1-x86-64-v3 if libzstd1)
+Requires:       (man-pages-posix if man-pages)
 Requires:       (mbimcli-bash-completion if libmbim)
 Requires:       (openconnect-bash-completion if openconnect)
 Requires:       (powerprofilesctl-bash-completion if power-profiles-daemon)
 Requires:       (python313-base-x86-64-v3 if python313-base)
 Requires:       (python313-x86-64-v3 if python313)
+Requires:       (qt6-translations if libQt6Core6)
+Requires:       (qtkeychain-qt6-lang if libqt6keychain1)
 Requires:       (sdbootutil-snapper if sdbootutil)
 Requires:       (udisks2-bash-completion if udisks2)
 Requires:       (wireplumber-bash-completion if wireplumber)

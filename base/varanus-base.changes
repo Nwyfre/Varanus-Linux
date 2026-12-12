@@ -1,4 +1,15 @@
 -------------------------------------------------------------------
+Sat Dec 12 14:37:17 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.6.2:
+  * Require qt6-translations with libQt6Core6 and
+    qtkeychain-qt6-lang with libqt6keychain1: neither provides
+    locale(), so with Recommends off they were missing in every
+    language and Qt's own dialogs stayed English
+  * Require man-pages-posix with man-pages, which stock
+    Tumbleweed gets through a plain Supplements
+
+-------------------------------------------------------------------
 Sat Dec 12 14:13:56 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.6.1 (Recommends audit, snapshot 20261210):

@@ -32,7 +32,12 @@ Translation packages only the Recommends install has, beyond the above: none-loc
   English install, where they do nothing. These are the audit's held `-lang` items: skips.
 - `qt6-translations` is lost in every language: no `locale()` provides, only libQt6Core6's
   Recommends. Without it Qt's own strings (standard dialog buttons, file dialogs) stay
-  English. Fix: `(qt6-translations if libQt6Core6)` in varanus-base (proposed, not applied).
+  English. Fix: `(qt6-translations if libQt6Core6)` in varanus-base 0.6.2 (decided with the
+  user 2026-12-12).
+- Same for `qtkeychain-qt6-lang` (checked 2026-12-12 with tools/tw-pkg): it provides only
+  `qtkeychain-qt6-lang-all`, no `locale()`, and only libqt6keychain1 Recommends it. Fix:
+  `(qtkeychain-qt6-lang if libqt6keychain1)` in varanus-base 0.6.2. So a `*-lang` glob in
+  the drift baseline would be wrong; the baseline lists the checked names.
 - Unverified: that an Agama install in another language sets zypp's requested locales
   (`/var/lib/zypp/RequestedLocales`) on the installed system. Check in the installer VM test.
 - Cosmetic: the script's `requested:` line prints empty (its parse of `zypper locales`

@@ -71,6 +71,30 @@ hold. A dry-run Requires-only install of the Varanus set with the locally built 
 (1618 before), and contains all 74. The real check is the drift job after 0.6.1 is published:
 it should report only the 8 on hold.
 
+### After 0.6.1 was published (run 2026-12-12, snapshot 20261210)
+`tools/recommends-drift` (local, published 0.6.1) reported 11, not 8: the 8 on hold plus
+3 second-order items. 0.6.1 started requiring `fonts-config` (through a new Requires),
+`man-pages` and `pipewire-jack`, so their own Recommends/Supplements now count. Decided with
+the user:
+
+| Package | Recommended by | Decision |
+|---|---|---|
+| `mkfontscale` | fonts-config | skip: only the legacy X11 core-font index (`fonts.scale`/`fonts.dir`). Tested: fonts-config logs "mkfontscale is not available" and exits 0, and fontconfig still lists every font (repro below) |
+| `jack-dbus` | pipewire-jack | skip: it starts the classic JACK server through `libjackserver`, and PipeWire already provides JACK. pipewire-jack itself Provides `jack-daemon` |
+| `man-pages-posix` | man-pages (s) | varanus-base 0.6.2 `(man-pages-posix if man-pages)` |
+| `qt6-translations` | libQt6Core6 | varanus-base 0.6.2 `(qt6-translations if libQt6Core6)` (lang-onlyrequires.md) |
+| `qtkeychain-qt6-lang` | libqt6keychain1 | varanus-base 0.6.2: no `locale()` provides (only `qtkeychain-qt6-lang-all`), so like qt6-translations it is lost in every language |
+| 4 `-lang`, `desktop-translations` | (various) | skip: they provide `locale()` and arrive for the user's languages |
+| `plymouth-dracut` | dracut (s) | still on hold (branding, Phase 5) |
+
+Lesson: every new plain Requires can bring second-order drift. Re-run the report after each
+varanus-base release, not only on new snapshots.
+
+mkfontscale repro: in an opensuse/tumbleweed container, install `fonts-config dejavu-fonts`
+with `--no-recommends`, run `fonts-config`, then `fc-list | wc -l` (22 fonts, no
+`fonts.scale`). Side finding: fonts-config calls `find` without requiring findutils
+(varanus-base requires findutils).
+
 Open from the triage: the audit solves in English, so `-lang` packages that arrive through
 locale Supplements (`(foo and locale(de))`-style) never appear in it. Whether onlyRequires
 ignores those too is untested. If it does, non-English Varanus installs lack most translations.

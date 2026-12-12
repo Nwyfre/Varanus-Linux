@@ -20,3 +20,11 @@ enable ananicy-cpp.service
 # talks to this daemon, so it does nothing while the daemon is off. Only members of
 # the "lact" group may change GPU settings (admin_group in /etc/lact/config.yaml).
 enable lactd.service
+
+# btrfsmaintenance (required by varanus-base): Tumbleweed's presets enable all four of its
+# timers, and until /etc/sysconfig/btrfsmaintenance is edited they all run monthly. Trim
+# repeats util-linux's weekly fstrim.timer (which also covers /), and defrag has no paths
+# to work on. Tumbleweed itself disables both once the sysconfig is applied (their PERIOD
+# is "none"). Balance and scrub stay on. docs/research/btrfsmaintenance.md
+disable btrfs-trim.timer
+disable btrfs-defrag.timer
