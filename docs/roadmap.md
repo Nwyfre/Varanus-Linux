@@ -3,11 +3,11 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Ready 2026-12-12, not yet pushed (scmsync from GitHub `main` publishes them): varanus-base
-> 0.6.2 (`(man-pages-posix if man-pages)`, `(qt6-translations if libQt6Core6)`,
-> `(qtkeychain-qt6-lang if libqt6keychain1)`) and varanus-settings 0.6.1 (preset disables
-> btrfs-trim.timer and btrfs-defrag.timer; docs/research/btrfsmaintenance.md). Both pass
-> lint, local build and their install tests.
+> Published 2026-12-12 (commit 0d51ed8, `:Core` published): varanus-base 0.6.2-1.1
+> (`(man-pages-posix if man-pages)`, `(qt6-translations if libQt6Core6)`,
+> `(qtkeychain-qt6-lang if libqt6keychain1)`) and varanus-settings 0.6.1-1.1 (preset disables
+> btrfs-trim.timer and btrfs-defrag.timer; docs/research/btrfsmaintenance.md). Drift re-run
+> afterwards (snapshot 20261210): 1 to review, `plymouth-dracut` (on hold, branding), 0 stale.
 > Drift after 0.6.1 (docs/research/recommends-drift.md "After 0.6.1"): 11, not 8. 3 were
 > second-order (Recommends of packages 0.6.1 newly requires), triaged with the user. Re-run
 > the report after every varanus-base release.
@@ -17,9 +17,20 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Brave from Brave's RPM repo, others at first boot (decisions.md "Browser").
 > Gotcha: the Bash hook blocks any command text containing `zypper`/`osc`, even in heredocs.
 > Write the script to a file first, then `docker run ... bash /t/script.sh`.
-1. After the push: `tools/tw osc results home:johnny_swingdice:Varanus:Core` for
-   varanus-base and varanus-settings, then `tools/recommends-drift`. It should report only
-   `plymouth-dracut` (on hold for branding, Phase 5).
+1. (user action) Name and trademark. The user proposed "Varanus OS" instead of "Varanus Linux"
+   (not decided). USPTO reg. 5458992 "VARANUS" (Class 9, accessories) was cancelled
+   2024-11-15 (no Section 8; the user checked TSDR), so it doesn't block a filing. Left: search
+   tmsearch.uspto.gov for live VARANUS marks in Classes 9/42; unregistered use by VARANUS LLC
+   and a "Varanus" gaming mouse (GamKoo/XG); then a clearance opinion (USPTO Law School Clinic
+   program or an attorney) and a filing in Apeirux Studio LLC's name (intent-to-use?).
+   Then /decide the name. A rename touches ~99 lines: docs, OBS titles and TRADEMARKS.md
+   (legal, needs the user's OK) now, package text at each package's next version bump. Keep
+   the GitHub repo name: ~30 OBS scmsync URLs point at it.
+   Branding concepts (logo, Plymouth splash) were shared in chat, not saved in the repo.
+   Palette sampled from them: navy `#060b12`, surface `#1a2836`, teal `#12a4bc`, deep teal
+   `#0b7285`, steel `#6a8599`, amber `#ec9a1e`, light `#dae4ec`. Contrast: navy text on teal
+   buttons (white on teal fails, 2.97:1); light themes need deep teal. Splash notes: script
+   theme, throbber instead of a progress bar, no text, needs a password-prompt state.
 2. Check that Agama sets zypp's RequestedLocales on a non-English install (installer VM
    test; docs/research/lang-onlyrequires.md). btrfsmaintenance leftovers, need hardware:
    whether missed monthly balance/scrub fire right at boot (Persistent catch-up), and
@@ -235,6 +246,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
         snapshot 20261209 (docs/research/recommends-drift.md).
   - [x] Triage the 237 into Requires (varanus-base 0.6.1, varanus-desktop-kde) or baseline skips
         (2026-12-12; 8 on hold: translations, plymouth-dracut)
+  - [x] Post-0.6.1 drift (3 second-order items) and translations resolved: varanus-base 0.6.2
+        (2026-12-12). Drift now: only plymouth-dracut (branding)
   - [ ] First CI run (workflow_dispatch) opens the "Recommends drift" issue
 - [x] Recommends audit for gaming packages (2026-12-09, docs/research/gaming-recommends.md):
       varanus-base 0.5.0 requires the GPU drivers (decisions.md "GPU drivers",
