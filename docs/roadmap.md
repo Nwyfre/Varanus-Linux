@@ -16,18 +16,22 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > `<lib> & patterns-glibc-hwcaps-x86_64_v3`.
 > Gotcha: the Bash hook blocks any command text containing `zypper`/`osc`, even in heredocs.
 > Write the script to a file first, then `docker run ... bash /t/script.sh`.
-> In progress (2026-12-11): base-distro survey and dnf5. Done: docs/research/base-candidates.md
-> (Void, OpenMandriva, PCLinuxOS, AerynOS, MocaccinoOS ruled out: no signed Secure Boot and/or
-> no OBS; Tumbleweed's v3 is only 122 hwcaps packages, so v3 is base-neutral via `:Optimized`),
-> docs/research/dnf-weak.md (dnf5 `exclude_from_weak_autodetect` keeps removed Recommends away).
-> Measured: on stock TW a removal returns about every 3 weeks (plasma6-workspace) to 7 weeks
-> (patterns-kde), `build-out/hist.sh`. Left: finish docs/research/tw-dnf5.md. dnf5 on
-> Tumbleweed reads zypp repo files with `reposdir=/etc/zypp/repos.d` but fails the repomd GPG
-> check (no `gpgkey=`); add keys and rerun `tests/tw-dnf5/test.sh`.
-0. (user decision) After tw-dnf5: record "Base: Tumbleweed reaffirmed 2026-12-11" via /decide
+> Done 2026-12-11/12: base-distro survey (docs/research/base-candidates.md: Void, OpenMandriva,
+> PCLinuxOS, AerynOS, MocaccinoOS ruled out: no signed Secure Boot and/or no OBS; Tumbleweed's
+> v3 is only 122 hwcaps packages, so v3 is base-neutral via `:Optimized`) and dnf5
+> (dnf-weak.md, tw-dnf5.md). dnf5 works on TW via `rpm-repos-openSUSE-Tumbleweed`; after an
+> onlyRequires install it keeps skipped and removed Recommends out, while new Recommends and
+> hwcaps libs (with their lib update) arrive. dnf5 has no `disfavor`, only `exclude_from_weak`.
+> zypper can't be removed (openSUSE-repos-Tumbleweed, purge-kernels-service Require it), so both
+> would coexist. Session conclusion, awaiting the user: keep zypper + onlyRequires + drift job;
+> most of the 237 are probably skips, so dnf5's advantage is small. Untested: real
+> `patterns-kde` snapshot test with dnf5, `exclude_from_weak` list, renames, dnf5 pattern removal.
+> Gentoo (official binhost with x86-64-v3, signed shim) not yet in base-candidates.md; would
+> need a stage3 container test (KDE + Steam dry run, USE-flag mismatches).
+0. (user decision) Record "Base: Tumbleweed reaffirmed 2026-12-11" via /decide
    (offered; reasons: current + tested + user-facing, and no established gaming derivative,
-   unlike Fedora/Nobara, Arch/CachyOS, Debian/PikaOS), and whether dnf5 is a viable
-   package manager for Varanus (would replace Recommends-off plus drift tracking).
+   unlike Fedora/Nobara, Arch/CachyOS, Debian/PikaOS), and whether Varanus adopts dnf5 as
+   the user-facing package manager (would replace the drift triage; see tw-dnf5.md "Costs").
 1. Triage the 237 (`tools/recommends-drift --report r.md`): Requires (varanus-base 0.6.1, or a
    list for varanus-desktop-kde) or a skip with a reason in the baseline. Proposed, awaiting the
    user: varanus-base requires each hwcaps library as `(libfoo-x86-64-v3 if libfoo)`. Draft the
