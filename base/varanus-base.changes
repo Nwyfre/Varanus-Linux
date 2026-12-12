@@ -1,4 +1,25 @@
 -------------------------------------------------------------------
+Sat Dec 12 14:13:56 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
+
+- Update to 0.6.1 (Recommends audit, snapshot 20261210):
+  * Require what stock Tumbleweed gets only through Recommends
+    and every desktop needs: alsa-ucm-conf, power-profiles-daemon,
+    upower, switcheroo-control, libtss2-rc0, libtss2-tcti-device0,
+    logrotate, lsof, zypper-needs-restarting, xfsprogs,
+    publicsuffix, dirmngr, audit, pam_pwquality, lastlog2,
+    system-user-bin, system-user-daemon, terminfo, terminfo-screen,
+    terminfo-iterm, glibc-gconv-modules-extra, pipewire-jack,
+    vim-data and man-pages
+  * Require what Tumbleweed delivers through plain Supplements,
+    which solver.onlyRequires ignores, only when the supplemented
+    package is installed: bash completions, NetworkManager-tui,
+    NetworkManager-bluetooth, gsettings-backend-dconf,
+    gstreamer-plugin-pipewire, libva-glx2, xorg-x11-fonts-core,
+    container-selinux, libheif-dav1d and libheif-ffmpeg
+  * Require the x86-64-v3 glibc-hwcaps build of each of 36
+    libraries when that library is installed
+
+-------------------------------------------------------------------
 Thu Dec 10 19:21:02 UTC 2026 - Johnny Swingdice <eirikr_hjorn@zohomail.com>
 
 - Update to 0.6.0:

@@ -10,3 +10,7 @@ addFilter("explicit-lib-dependency libinput-udev")
 # dlopens it through nsswitch.conf, so no soname dependency can pull it in.
 # patterns-base-base Requires it by package name too.
 addFilter("explicit-lib-dependency libnss_usrfiles2")
+# libtss2-rc0 and libtss2-tcti-device0 are dlopen()ed by systemd for TPM2 (cryptenroll,
+# TPM unlock, PCR measurements); udev only Recommends them, so no soname dependency
+# pulls them in (docs/research/recommends-drift.md).
+addFilter("explicit-lib-dependency libtss2-(rc0|tcti-device0)")

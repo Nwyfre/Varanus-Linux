@@ -56,8 +56,22 @@ Sources and versions: decisions.md "Gaming package set" (audited 2026-12-05).
   (GOverlay); varanus-base 0.5.0 adds libinput-udev. GTK/WebKit desktop Recommends (gvfs,
   udisks2, xdg-desktop-portal-gtk, fonts) are left to `varanus-desktop-kde`
 
+## varanus-desktop-kde (Phase 5)
+- Package list from the Recommends audit (2026-12-12): the entries marked
+  `varanus-desktop-kde (planned)` in `docs/recommends-baseline.txt` (KDE apps, SDDM, Plasma
+  add-ons, KWallet PAM, Breeze, fonts and sounds for GTK apps, gvfs, ...).
+  Not in the audit but needed: `flatpak`, `flatpak-remote-flathub`, `discover6-backend-flatpak`,
+  `google-noto-coloremoji-fonts`
+- Baloo (`kf6-baloo-file`) with a vendor default that excludes game libraries (Steam, Lutris,
+  Heroic, Bottles folders) and turns off content indexing, so installing a game doesn't
+  trigger indexing I/O (user, 2026-12-12). Check where KF6 Baloo reads a vendor/system
+  default before implementing
+- Browser: Brave from Brave's RPM repo (decisions.md "Browser"). Check that
+  plasma6-browser-integration's native messaging host is found by Brave
+
 ## First-boot helper (standalone, not KDE-specific)
 - Opt-in: Packman (codecs), NVIDIA repo + driver. Neither can be built or bundled on public OBS
+- Browsers: Chrome, Chromium, Firefox, Vivaldi (decisions.md "Browser")
 
 ## Left out of the KDE edition (installable later, never locked)
 - Kontact/Akonadi suite (KMail, KOrganizer, …), bundled KDE games

@@ -104,6 +104,17 @@ repositories").
 - Gaming tooling and settings must not assume KDE. For example, the first-boot helper
   should be a standalone app, not a KDE-only tool.
 
+### Base: Tumbleweed (reaffirmed 2026-12-12)
+Varanus stays an add-on to Tumbleweed and does not move to another base.
+Reason: Tumbleweed is current, tested, and is the distro users actually run. Nobody else has
+built a gaming distro on it yet, while Fedora has Nobara, Arch has CachyOS and Debian has PikaOS.
+Alternatives considered (docs/research/base-candidates.md, 2026-12-11): Void, OpenMandriva
+ROME, PCLinuxOS, AerynOS and MocaccinoOS. All were ruled out for lacking signed Secure Boot
+and/or OBS support. Moving would lose OBS, Secure Boot and the work built on them, and
+Tumbleweed's own v3 builds are only 122 hwcaps packages, so v3 doesn't depend on the base.
+Not surveyed: Gentoo (official binhost with x86-64-v3, signed shim). Assessing it needs a
+stage3 container test. Revisit only if a Tumbleweed blocker appears.
+
 ### Build infrastructure: public OBS (build.opensuse.org)
 OBS builds, signs, and publishes all packages, repos, and the ISO. A few gaps get
 small external helpers:
@@ -234,6 +245,14 @@ Alternatives considered (2026-12-11):
   (2026-12-11, docs/research/disfavor.md). In libsolv it is the ideal: removals stick,
   new Recommends still arrive, required packages still install. libzypp doesn't expose
   either job, so it needs an upstream libzypp feature (zypper#240). Revisit if it lands.
+- dnf5 as the package manager users work with (rejected 2026-12-12, docs/research/dnf-weak.md,
+  docs/research/tw-dnf5.md). Tumbleweed ships dnf5 and it works there. After an onlyRequires
+  install, its `exclude_from_weak_autodetect` keeps skipped and removed Recommends out, while
+  new Recommends still arrive. Costs: zypper can't be removed, so both would coexist with two
+  repo configs; zypp commit plugins (snapper, permissions, reboot check, btrfs defrag) don't run
+  on dnf5 transactions; two kernel pruners would need reconciling; and Agama installs with
+  libzypp anyway. The drift triage it would save is expected to be small, since most of the
+  237 first-audit packages are probably skips.
 - `solver.cleandepsOnRemove = true` (GeckoLinux). Untested. With many packages marked
   auto-installed (docs/research/unpattern.md) it could remove more than the user expects.
 
@@ -250,6 +269,11 @@ Decisions:
   `no-recommends.conf`. We keep our own file so the setting stays under our name and control.
 - `varanus-base` hard-requires the essentials. We track Tumbleweed transitions
   ourselves, since patterns no longer deliver them.
+- Added 2026-12-12: `varanus-base` requires each Tumbleweed `-x86-64-v3` hwcaps library
+  conditionally, as `(libfoo-x86-64-v3 if libfoo)`. Tumbleweed delivers them only through
+  Supplements of `<lib> = <version> & patterns-glibc-hwcaps-x86_64_v3`. Plain Supplements
+  don't apply under onlyRequires (only hardware ones do), so a Varanus install gets none of
+  them (docs/research/recommends-drift.md). The drift job reports new ones.
 - Added 2026-12-11: a scheduled "Recommends drift" GitHub Action, built like "KMP sync". From
   Tumbleweed repo metadata, it compares what a stock Tumbleweed KDE install gets through
   Recommends with the Varanus install set (our metas' Requires plus the installer's package
@@ -266,6 +290,24 @@ Decisions:
 ### Codecs and NVIDIA: first-boot opt-in
 Public OBS forbids patent-encumbered and non-redistributable software, so the ISO
 can't bundle them. A first-boot helper adds Packman and NVIDIA's repo.
+
+### Browser: Brave preinstalled from Brave's RPM repo; others offered at first boot (2026-12-12)
+- Brave (`brave-browser`) is preinstalled from Brave's own repo
+  (`https://brave-browser-rpm-release.s3.brave.com/x86_64/`, key `brave-core.asc`), the
+  install method Brave documents for openSUSE. Tumbleweed doesn't ship it (checked
+  2026-12-12). We ship only the repo definition and key, never Brave's binaries, so
+  nothing non-redistributable is built or hosted on OBS. Whether the image profile or a
+  `varanus-repos` package carries the repo is the same open question as for our own repos
+  (roadmap Phase 5).
+- The first-boot helper offers Chrome, Chromium, Firefox and Vivaldi. Chromium and Firefox
+  come from Tumbleweed; Chrome and Vivaldi need their vendors' repos, added only when chosen.
+- Unlike Packman and NVIDIA ("Codecs and NVIDIA"), this third-party repo is on by default.
+  Reason: the user's choice of default browser (2026-12-12).
+- Reported by users, unverified: profile-lock errors (a stale
+  `~/.config/BraveSoftware/Brave-Browser/SingletonLock`) and crashes tied to the GPU shader
+  cache on Tumbleweed (workaround `--disable-gpu-shader-disk-cache`). Test before shipping.
+Alternatives considered: Firefox from Tumbleweed (stock KDE's default); Brave from Flathub;
+LibreWolf (not for now: no Tumbleweed package, Firefox-sized to rebuild on OBS).
 
 ### Keep Tumbleweed's safety defaults
 SELinux, firewalld, Btrfs + snapper, and CPU mitigations stay on. Add zstd Btrfs

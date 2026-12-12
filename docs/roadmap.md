@@ -5,45 +5,29 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 ## Next up
 > Published 2026-12-11: varanus-base 0.6.0-1.1 and varanus-unpattern 0.2.0-1.1 are in the public
 > `:Core` repo (osc shows plain `succeeded`, confirmed 2026-12-11 12:48 UTC).
-> "Patterns and recommends" reaffirmed 2026-12-11, and re-examined the same day: libsolv's
-> `disfavor`/`excludefromweak` would make removals stick with Recommends on, but libzypp doesn't
-> expose them (docs/research/disfavor.md). Recommends-off stays until upstream zypper#240 lands.
-> Drift job built 2026-12-11: `tools/recommends-drift` (+ `-solve`), `docs/recommends-baseline.txt`
-> (empty), `.github/workflows/recommends-drift.yml` (one "Recommends drift" issue, digest-checked;
-> active once pushed). First local audit, snapshot 20261209: 237 to decide
-> (docs/research/recommends-drift.md). Finding: Varanus installs none of Tumbleweed's
-> `-x86-64-v3` hwcaps libraries (36 apply), since they only Supplement
-> `<lib> & patterns-glibc-hwcaps-x86_64_v3`.
+> Decided 2026-12-12 (decisions.md): "Base: Tumbleweed (reaffirmed)"; zypper + onlyRequires +
+> drift job kept and dnf5 rejected (listed as an alternative under "Patterns and recommends");
+> varanus-base requires each hwcaps library as `(libfoo-x86-64-v3 if libfoo)`. Recommends-off
+> stays until upstream zypper#240 (libsolv `disfavor`) lands. Gentoo is still unsurveyed (it
+> would need a stage3 container test); revisit only if Tumbleweed hits a blocker.
+> Triaged 2026-12-12 with the user (docs/research/recommends-drift.md "Triage"): 79 into
+> varanus-base 0.6.1 (written, built locally, rpmlint clean, not pushed), 48 parked for
+> varanus-desktop-kde and 102 skips in `docs/recommends-baseline.txt`, 8 on hold. Browser
+> decided: Brave from Brave's RPM repo, others at first boot (decisions.md "Browser").
 > Gotcha: the Bash hook blocks any command text containing `zypper`/`osc`, even in heredocs.
 > Write the script to a file first, then `docker run ... bash /t/script.sh`.
-> Done 2026-12-11/12: base-distro survey (docs/research/base-candidates.md: Void, OpenMandriva,
-> PCLinuxOS, AerynOS, MocaccinoOS ruled out: no signed Secure Boot and/or no OBS; Tumbleweed's
-> v3 is only 122 hwcaps packages, so v3 is base-neutral via `:Optimized`) and dnf5
-> (dnf-weak.md, tw-dnf5.md). dnf5 works on TW via `rpm-repos-openSUSE-Tumbleweed`; after an
-> onlyRequires install it keeps skipped and removed Recommends out, while new Recommends and
-> hwcaps libs (with their lib update) arrive. dnf5 has no `disfavor`, only `exclude_from_weak`.
-> zypper can't be removed (openSUSE-repos-Tumbleweed, purge-kernels-service Require it), so both
-> would coexist. Session conclusion, awaiting the user: keep zypper + onlyRequires + drift job;
-> most of the 237 are probably skips, so dnf5's advantage is small. Untested: real
-> `patterns-kde` snapshot test with dnf5, `exclude_from_weak` list, renames, dnf5 pattern removal.
-> Gentoo (official binhost with x86-64-v3, signed shim) not yet in base-candidates.md; would
-> need a stage3 container test (KDE + Steam dry run, USE-flag mismatches).
-0. (user decision) Record "Base: Tumbleweed reaffirmed 2026-12-11" via /decide
-   (offered; reasons: current + tested + user-facing, and no established gaming derivative,
-   unlike Fedora/Nobara, Arch/CachyOS, Debian/PikaOS), and whether Varanus adopts dnf5 as
-   the user-facing package manager (would replace the drift triage; see tw-dnf5.md "Costs").
-1. Triage the 237 (`tools/recommends-drift --report r.md`): Requires (varanus-base 0.6.1, or a
-   list for varanus-desktop-kde) or a skip with a reason in the baseline. Proposed, awaiting the
-   user: varanus-base requires each hwcaps library as `(libfoo-x86-64-v3 if libfoo)`. Draft the
-   split for user approval, then run the workflow by hand (`workflow_dispatch`).
-   Open decision raised 2026-12-11: `:Optimized` with CachyOS's flags (decisions.md "Open").
-2. varanus-base 0.6.1 (user-approved 2026-12-11): add `vim-data` (without it vim has syntax
-   files for 7 filetypes) and `man-pages`, keep btrfsmaintenance, plus whatever the audit
-   adds. Before shipping, finish `tests/btrfsmaintenance/test.sh`. Known: weekly balance
+1. varanus-base 0.6.1 (spec and .changes written 2026-12-12: the audit's 79 plus `vim-data`
+   and `man-pages`; btrfsmaintenance kept). Before shipping, finish
+   `tests/btrfsmaintenance/test.sh`. Known: weekly balance
    of `/` (dusage 5 10, musage 5), monthly scrub, idle CPU/IO, timers `Persistent=true`.
    Unknown: whether the timers are enabled after install (needs systemd: a VM or a systemd
    container). If balance is on, decide in varanus-settings. Write
-   docs/research/btrfsmaintenance.md. Then the KIWI ISO with Agama (Phase 5).
+   docs/research/btrfsmaintenance.md. After the push (user OK), run the drift workflow by
+   hand (`workflow_dispatch`): it should report only the 8 on hold.
+2. The 8 on hold: /experiment whether onlyRequires drops locale-Supplemented `-lang` packages
+   (a de_DE install); then decide the 7 translation items. `plymouth-dracut` goes with
+   branding (Phase 5). Open decision raised 2026-12-11: `:Optimized` with CachyOS's flags
+   (decisions.md "Open"). Then the KIWI ISO with Agama (Phase 5).
 3. KMP leftovers, waiting on outside events: the next push touching `nvidia/` should make a
    new varanus-nvidia revision in `:Kernel` (`tools/tw osc api
    /source/home:johnny_swingdice:Varanus:Kernel/varanus-nvidia/_history`; re-read, OBS reads
@@ -251,7 +235,8 @@ Check items off as they're completed. `/handoff` updates this file at the end of
   - [x] `tools/recommends-drift` (+ `-solve`), `docs/recommends-baseline.txt` (empty),
         `.github/workflows/recommends-drift.yml` (2026-12-11). Local run: 237 to decide,
         snapshot 20261209 (docs/research/recommends-drift.md).
-  - [ ] Triage the 237 into Requires (varanus-base 0.6.1, varanus-desktop-kde) or baseline skips
+  - [x] Triage the 237 into Requires (varanus-base 0.6.1, varanus-desktop-kde) or baseline skips
+        (2026-12-12; 8 on hold: translations, plymouth-dracut)
   - [ ] First CI run (workflow_dispatch) opens the "Recommends drift" issue
 - [x] Recommends audit for gaming packages (2026-12-09, docs/research/gaming-recommends.md):
       varanus-base 0.5.0 requires the GPU drivers (decisions.md "GPU drivers",
