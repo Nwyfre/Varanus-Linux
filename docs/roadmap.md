@@ -19,10 +19,14 @@ Check items off as they're completed. `/handoff` updates this file at the end of
 > Write the script to a file first, then `docker run ... bash /t/script.sh`.
 1. (user action) Name and trademark. The user proposed "Varanus OS" instead of "Varanus Linux"
    (not decided). USPTO reg. 5458992 "VARANUS" (Class 9, accessories) was cancelled
-   2024-11-15 (no Section 8; the user checked TSDR), so it doesn't block a filing. Left: search
-   tmsearch.uspto.gov for live VARANUS marks in Classes 9/42; unregistered use by VARANUS LLC
+   2024-11-15 (no Section 8; the user checked TSDR), so it doesn't block a filing. The user's
+   tmsearch.uspto.gov searches (2026-12-12, live + pending): Classes 9/42, and wordmark
+   `VARANUS` and `*VARANUS*` in all classes, found no VARANUS mark. Left: unregistered use by VARANUS LLC
    and a "Varanus" gaming mouse (GamKoo/XG); then a clearance opinion (USPTO Law School Clinic
-   program or an attorney) and a filing in Apeirux Studio LLC's name (intent-to-use?).
+   program or an attorney) and a filing in Apeirux Studio LLC's name. Filing basis to ask them:
+   free public downloads count as use in commerce (Planetary Motion v. Techsplosion, 11th
+   Cir. 2001; recalled, verify), so "Varanus Linux" may already qualify for use-based
+   filing, while "Varanus OS" would be intent-to-use until an ISO ships under that name.
    Then /decide the name. A rename touches ~99 lines: docs, OBS titles and TRADEMARKS.md
    (legal, needs the user's OK) now, package text at each package's next version bump. Keep
    the GitHub repo name: ~30 OBS scmsync URLs point at it.
