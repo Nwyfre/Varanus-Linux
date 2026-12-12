@@ -3,29 +3,32 @@
 Check items off as they're completed. `/handoff` updates this file at the end of each session.
 
 ## Next up
-> Published 2026-12-11: varanus-base 0.6.0-1.1 and varanus-unpattern 0.2.0-1.1 are in the public
-> `:Core` repo (osc shows plain `succeeded`, confirmed 2026-12-11 12:48 UTC).
+> Published 2026-12-12: varanus-base 0.6.1-1.1 in the public `:Core` repo (osc `succeeded`,
+> RPM on download.opensuse.org by 14:30 UTC). It shipped before the btrfsmaintenance test
+> was finished (the user pushed); that test is still open.
 > Decided 2026-12-12 (decisions.md): "Base: Tumbleweed (reaffirmed)"; zypper + onlyRequires +
 > drift job kept and dnf5 rejected (listed as an alternative under "Patterns and recommends");
 > varanus-base requires each hwcaps library as `(libfoo-x86-64-v3 if libfoo)`. Recommends-off
 > stays until upstream zypper#240 (libsolv `disfavor`) lands. Gentoo is still unsurveyed (it
 > would need a stage3 container test); revisit only if Tumbleweed hits a blocker.
 > Triaged 2026-12-12 with the user (docs/research/recommends-drift.md "Triage"): 79 into
-> varanus-base 0.6.1 (written, built locally, rpmlint clean, not pushed), 48 parked for
+> varanus-base 0.6.1, 48 parked for
 > varanus-desktop-kde and 102 skips in `docs/recommends-baseline.txt`, 8 on hold. Browser
 > decided: Brave from Brave's RPM repo, others at first boot (decisions.md "Browser").
 > Gotcha: the Bash hook blocks any command text containing `zypper`/`osc`, even in heredocs.
 > Write the script to a file first, then `docker run ... bash /t/script.sh`.
-1. varanus-base 0.6.1 (spec and .changes written 2026-12-12: the audit's 79 plus `vim-data`
-   and `man-pages`; btrfsmaintenance kept). Before shipping, finish
-   `tests/btrfsmaintenance/test.sh`. Known: weekly balance
+1. Run the drift workflow by hand (`workflow_dispatch`, user OK: GitHub write) or locally
+   (`tools/recommends-drift --report r.md`): with 0.6.1 published it should report only
+   the 8 on hold. Then finish `tests/btrfsmaintenance/test.sh`. Known: weekly balance
    of `/` (dusage 5 10, musage 5), monthly scrub, idle CPU/IO, timers `Persistent=true`.
    Unknown: whether the timers are enabled after install (needs systemd: a VM or a systemd
    container). If balance is on, decide in varanus-settings. Write
-   docs/research/btrfsmaintenance.md. After the push (user OK), run the drift workflow by
-   hand (`workflow_dispatch`): it should report only the 8 on hold.
-2. The 8 on hold: /experiment whether onlyRequires drops locale-Supplemented `-lang` packages
-   (a de_DE install); then decide the 7 translation items. `plymouth-dracut` goes with
+   docs/research/btrfsmaintenance.md.
+2. The 8 on hold. Translations tested 2026-12-12 (docs/research/lang-onlyrequires.md):
+   locale `-lang` packages still arrive under onlyRequires, so the 6 `-lang` items and
+   `desktop-translations` become baseline skips; `qt6-translations` is lost in every
+   language. Proposed, awaiting the user: varanus-base 0.6.2 `(qt6-translations if
+   libQt6Core6)`. Also check Agama sets RequestedLocales. `plymouth-dracut` goes with
    branding (Phase 5). Open decision raised 2026-12-11: `:Optimized` with CachyOS's flags
    (decisions.md "Open"). Then the KIWI ISO with Agama (Phase 5).
 3. KMP leftovers, waiting on outside events: the next push touching `nvidia/` should make a
