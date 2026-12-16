@@ -1,4 +1,11 @@
 -------------------------------------------------------------------
+Wed Dec 16 01:06:02 UTC 2026 - github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+
+- Update to CachyOS 7.3.9-1 (CachyOS/linux cachyos-7.3.9-1,
+  linux-cachyos-bore 876d316c7081)
+  * 0008-sched-bore-cachy.patch: kernel-patches 8f8ba9553e08
+
+-------------------------------------------------------------------
 Wed Dec  9 16:37:47 UTC 2026 - github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
 
 - Update to CachyOS 7.3.8-1 (CachyOS/linux cachyos-7.3.8-1,
